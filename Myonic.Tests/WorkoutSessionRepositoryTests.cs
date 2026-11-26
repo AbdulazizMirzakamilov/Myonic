@@ -374,4 +374,38 @@ public class WorkoutSessionRepositoryTests : IAsyncLifetime
         Assert.Equal(32, loadedWe2.Sets[1].Weight);
         Assert.Equal(34, loadedWe2.Sets[2].Weight);
     }
+
+    [Fact]
+    public async Task ConcurrentStartSessionFromProgramWorkout_LeavesOnlySingleActiveSession()
+    {
+        var tasks = Enumerable.Range(0, 5)
+            .Select(_ => _sessionRepo.StartSessionFromProgramWorkoutAsync(_programWorkoutId));
+
+        var sessionIds = await Task.WhenAll(tasks);
+
+        var conn = await _db.GetConnectionAsync();
+        var activeSessions = await conn.Table<WorkoutSession>()
+            .Where(s => s.FinishedAt == null)
+            .ToListAsync();
+
+        Assert.Single(activeSessions);
+        Assert.Contains(activeSessions[0].Id, sessionIds);
+
+        await _sessionRepo.DiscardSessionAsync(activeSessions[0].Id);
+        Assert.Null(await _sessionRepo.GetActiveSessionSummaryAsync());
+    }
+
+    [Fact]
+    public async Task DiscardSession_ClearsDanglingActiveSessions_SoNoActiveRemains()
+    {
+        var conn = await _db.GetConnectionAsync();
+        var s1 = new WorkoutSession { Title = "Dangling 1", StartedAt = DateTime.UtcNow.AddMinutes(-10) };
+        var s2 = new WorkoutSession { Title = "Dangling 2", StartedAt = DateTime.UtcNow };
+        await conn.InsertAsync(s1);
+        await conn.InsertAsync(s2);
+
+        await _sessionRepo.DiscardSessionAsync(s2.Id);
+
+        Assert.Null(await _sessionRepo.GetActiveSessionSummaryAsync());
+    }
 }

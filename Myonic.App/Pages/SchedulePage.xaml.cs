@@ -60,22 +60,6 @@ public partial class SchedulePage : ContentPage
         }
     }
 
-    private async void OnWorkoutDetailClicked(object? sender, EventArgs e)
-    {
-        if (sender is VisualElement { BindingContext: CalendarWorkoutItem workout })
-        {
-            await _viewModel.OpenWorkoutDetailAsync(workout);
-        }
-    }
-
-    private async void OnStartWorkoutClicked(object? sender, EventArgs e)
-    {
-        if (sender is VisualElement { BindingContext: CalendarWorkoutItem workout })
-        {
-            await _viewModel.StartPlannedWorkoutAsync(workout);
-        }
-    }
-
     // NOTE: Swipe gestures were removed to ensure maximum performance, responsiveness,
     // and seamless vertical scrolling across mobile devices and desktop.
     // If swipe-based navigation is desired in the future, gestures can be re-attached

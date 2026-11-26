@@ -139,6 +139,7 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
     private readonly IThemeService _themeService;
     private readonly Action<bool> _themeChangedHandler;
     private bool _isDisposed;
+    private bool _isStartingWorkout;
 
     private static readonly CultureInfo RussianCulture = new("ru-RU");
 
@@ -672,26 +673,34 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task StartPlannedWorkoutAsync(CalendarWorkoutItem? workout)
     {
-        if (workout == null || !workout.ProgramWorkoutId.HasValue) return;
+        if (_isStartingWorkout || workout == null || !workout.ProgramWorkoutId.HasValue) return;
 
-        // Check if there's already an active session
-        var active = await _sessionRepo.GetActiveSessionSummaryAsync();
-        if (active != null)
+        _isStartingWorkout = true;
+        try
         {
-            var proceed = await Shell.Current.DisplayAlertAsync(
-                "Тренировка уже идет",
-                $"Сейчас активна тренировка «{active.Title}». Открыть её?",
-                "Открыть", "Отмена");
-            if (proceed)
+            // Check if there's already an active session
+            var active = await _sessionRepo.GetActiveSessionSummaryAsync();
+            if (active != null)
             {
-                await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={active.Id}");
+                var proceed = await Shell.Current.DisplayAlertAsync(
+                    "Тренировка уже идет",
+                    $"Сейчас активна тренировка «{active.Title}». Открыть её?",
+                    "Открыть", "Отмена");
+                if (proceed)
+                {
+                    await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={active.Id}");
+                }
+                return;
             }
-            return;
-        }
 
-        var sessionId = await _sessionRepo.StartSessionFromProgramWorkoutAsync(workout.ProgramWorkoutId.Value, workout.ScheduledWorkoutId);
-        ActiveWorkoutTracker.NotifySessionStarted(sessionId, workout.Title);
-        await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={sessionId}");
+            var sessionId = await _sessionRepo.StartSessionFromProgramWorkoutAsync(workout.ProgramWorkoutId.Value, workout.ScheduledWorkoutId);
+            ActiveWorkoutTracker.NotifySessionStarted(sessionId, workout.Title);
+            await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={sessionId}");
+        }
+        finally
+        {
+            _isStartingWorkout = false;
+        }
     }
 
     public event Action<CalendarWorkoutItem>? RequestRescheduleDateSelection;
@@ -791,33 +800,43 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public async Task StartFreeWorkoutAsync()
     {
-        var active = await _sessionRepo.GetActiveSessionSummaryAsync();
-        if (active != null)
+        if (_isStartingWorkout) return;
+
+        _isStartingWorkout = true;
+        try
         {
-            var proceed = await Shell.Current.DisplayAlertAsync(
-                "Тренировка уже идет",
-                $"Сейчас активна тренировка «{active.Title}». Открыть её?",
-                "Открыть", "Отмена");
-            if (proceed)
+            var active = await _sessionRepo.GetActiveSessionSummaryAsync();
+            if (active != null)
             {
-                await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={active.Id}");
+                var proceed = await Shell.Current.DisplayAlertAsync(
+                    "Тренировка уже идет",
+                    $"Сейчас активна тренировка «{active.Title}». Открыть её?",
+                    "Открыть", "Отмена");
+                if (proceed)
+                {
+                    await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={active.Id}");
+                }
+                return;
             }
-            return;
+
+            var name = await Shell.Current.DisplayPromptAsync(
+                "Свободная тренировка",
+                "Введите название тренировки (или оставьте по умолчанию):",
+                "Начать", "Отмена",
+                initialValue: "Свободная тренировка",
+                maxLength: 50);
+
+            if (name == null) return; // User cancelled
+
+            var title = string.IsNullOrWhiteSpace(name) ? "Свободная тренировка" : name.Trim();
+            var sessionId = await _sessionRepo.StartEmptySessionAsync(title);
+            ActiveWorkoutTracker.NotifySessionStarted(sessionId, title);
+            await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={sessionId}");
         }
-
-        var name = await Shell.Current.DisplayPromptAsync(
-            "Свободная тренировка",
-            "Введите название тренировки (или оставьте по умолчанию):",
-            "Начать", "Отмена",
-            initialValue: "Свободная тренировка",
-            maxLength: 50);
-
-        if (name == null) return; // User cancelled
-
-        var title = string.IsNullOrWhiteSpace(name) ? "Свободная тренировка" : name.Trim();
-        var sessionId = await _sessionRepo.StartEmptySessionAsync(title);
-        ActiveWorkoutTracker.NotifySessionStarted(sessionId, title);
-        await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={sessionId}");
+        finally
+        {
+            _isStartingWorkout = false;
+        }
     }
 
     [RelayCommand]

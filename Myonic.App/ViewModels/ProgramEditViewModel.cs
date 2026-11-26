@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
+using Myonic.Services;
 using System.Collections.ObjectModel;
 
 namespace Myonic.ViewModels;
@@ -13,14 +14,18 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
 {
     private readonly ITrainingProgramRepository _repository;
     private readonly IWorkoutSessionRepository _sessionRepository;
+    private readonly IActiveWorkoutTracker? _activeWorkoutTracker;
     private TrainingProgram? _program;   // null = программа ещё не создана
+    private bool _isStartingWorkout;
 
     public ProgramEditViewModel(
         ITrainingProgramRepository repository,
-        IWorkoutSessionRepository sessionRepository)
+        IWorkoutSessionRepository sessionRepository,
+        IActiveWorkoutTracker? activeWorkoutTracker = null)
     {
         _repository = repository;
         _sessionRepository = sessionRepository;
+        _activeWorkoutTracker = activeWorkoutTracker;
     }
 
     public ObservableCollection<WorkoutListItem> Workouts { get; } = [];
@@ -145,13 +150,37 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
     [RelayCommand]
     private async Task StartWorkoutAsync(WorkoutListItem item)
     {
-        if (item is null) return;
-        var sessionId = await _sessionRepository.StartSessionFromProgramWorkoutAsync(item.Id);
-        await Shell.Current.GoToAsync(
-            nameof(ActiveWorkoutPage),
-            new Dictionary<string, object>
+        if (_isStartingWorkout || item is null) return;
+
+        _isStartingWorkout = true;
+        try
+        {
+            var active = await _sessionRepository.GetActiveSessionSummaryAsync();
+            if (active != null)
             {
-                ["sessionId"] = sessionId
-            });
+                var proceed = await Shell.Current.DisplayAlertAsync(
+                    "Тренировка уже идет",
+                    $"Сейчас активна тренировка «{active.Title}». Открыть её?",
+                    "Открыть", "Отмена");
+                if (proceed)
+                {
+                    await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={active.Id}");
+                }
+                return;
+            }
+
+            var sessionId = await _sessionRepository.StartSessionFromProgramWorkoutAsync(item.Id);
+            _activeWorkoutTracker?.NotifySessionStarted(sessionId, item.Name);
+            await Shell.Current.GoToAsync(
+                nameof(ActiveWorkoutPage),
+                new Dictionary<string, object>
+                {
+                    ["sessionId"] = sessionId
+                });
+        }
+        finally
+        {
+            _isStartingWorkout = false;
+        }
     }
 }

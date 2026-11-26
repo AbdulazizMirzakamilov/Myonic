@@ -199,6 +199,7 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
     private IDispatcherTimer? _timer;
     private DateTime _startedAt;
     private int _sessionId;
+    private bool _isEndingSession;
 
     [ObservableProperty]
     private string _title = "Тренировка";
@@ -319,47 +320,78 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
     [RelayCommand]
     public async Task FinishSessionAsync()
     {
-        var totalSets = Exercises.Sum(e => e.Sets.Count);
-
-        var confirm = await Shell.Current.DisplayAlertAsync(
-            "Завершение тренировки",
-            $"Завершить тренировку?\nВыполнено подходов: {totalSets}\nВремя: {DurationText}",
-            "Завершить", "Продолжить");
-
-        if (!confirm) return;
-
-        StopTimer();
-        var finishedSessionId = _sessionId;
-        await _repository.FinishSessionAsync(finishedSessionId);
+        if (_isEndingSession) return;
+        _isEndingSession = true;
         try
         {
-            var notifService = _serviceProvider.GetService<Myonic.Core.Services.INotificationService>();
-            if (notifService != null)
+            var totalSets = Exercises.Sum(e => e.Sets.Count);
+
+            var confirm = await Shell.Current.DisplayAlertAsync(
+                "Завершение тренировки",
+                $"Завершить тренировку?\nВыполнено подходов: {totalSets}\nВремя: {DurationText}",
+                "Завершить", "Продолжить");
+
+            if (!confirm) return;
+
+            StopTimer();
+            var finishedSessionId = _sessionId;
+            await _repository.FinishSessionAsync(finishedSessionId);
+            try
             {
-                _ = notifService.SyncScheduledRemindersAsync();
+                var notifService = _serviceProvider.GetService<Myonic.Core.Services.INotificationService>();
+                if (notifService != null)
+                {
+                    _ = notifService.SyncScheduledRemindersAsync();
+                }
             }
+            catch { }
+            _activeWorkoutTracker.NotifySessionFinished();
+            _hapticService.TriggerSuccess();
+            await Shell.Current.DisplayAlertAsync("Отличная работа!", "Тренировка завершена! Открываем итоги тренировки.", "OK");
+            await ExitToScheduleAsync();
+            await Shell.Current.GoToAsync($"{nameof(WorkoutSessionDetailPage)}?sessionId={finishedSessionId}");
         }
-        catch { }
-        _activeWorkoutTracker.NotifySessionFinished();
-        _hapticService.TriggerSuccess();
-        await Shell.Current.DisplayAlertAsync("Отличная работа!", "Тренировка завершена! Открываем итоги тренировки.", "OK");
-        await Shell.Current.GoToAsync("//SchedulePage");
-        await Shell.Current.GoToAsync($"{nameof(WorkoutSessionDetailPage)}?sessionId={finishedSessionId}");
+        finally
+        {
+            _isEndingSession = false;
+        }
     }
 
     [RelayCommand]
     public async Task DiscardSessionAsync()
     {
-        var confirm = await Shell.Current.DisplayAlertAsync(
-            "Отмена тренировки",
-            "Вы уверены, что хотите отменить тренировку? Все записанные подходы будут удалены.",
-            "Отменить тренировку", "Вернуться");
+        if (_isEndingSession) return;
+        _isEndingSession = true;
+        try
+        {
+            var confirm = await Shell.Current.DisplayAlertAsync(
+                "Отмена тренировки",
+                "Вы уверены, что хотите отменить тренировку? Все записанные подходы будут удалены.",
+                "Отменить тренировку", "Вернуться");
 
-        if (!confirm) return;
+            if (!confirm) return;
 
-        StopTimer();
-        await _repository.DiscardSessionAsync(_sessionId);
-        _activeWorkoutTracker.NotifySessionFinished();
-        await Shell.Current.GoToAsync("//SchedulePage");
+            StopTimer();
+            await _repository.DiscardSessionAsync(_sessionId);
+            _activeWorkoutTracker.NotifySessionFinished();
+            await ExitToScheduleAsync();
+        }
+        finally
+        {
+            _isEndingSession = false;
+        }
+    }
+
+    private static async Task ExitToScheduleAsync()
+    {
+        if (Shell.Current.CurrentPage is ActiveWorkoutPage)
+        {
+            await Shell.Current.GoToAsync("..");
+        }
+
+        if (Shell.Current.CurrentPage is not SchedulePage)
+        {
+            await Shell.Current.GoToAsync("//SchedulePage");
+        }
     }
 }

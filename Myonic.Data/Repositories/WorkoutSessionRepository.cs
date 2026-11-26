@@ -33,75 +33,89 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
     public async Task<int> StartSessionFromProgramWorkoutAsync(int programWorkoutId, int? scheduledWorkoutId = null)
     {
         var db = await _database.GetConnectionAsync();
+        var sessionId = 0;
 
-        var programWorkout = await db.FindAsync<ProgramWorkout>(programWorkoutId)
-            ?? throw new ArgumentException($"Тренировка с ID {programWorkoutId} не найдена.");
-
-        // Закрываем любые предыдущие незавершённые сессии
-        var oldActive = await db.Table<WorkoutSession>()
-            .Where(s => s.FinishedAt == null)
-            .ToListAsync();
-        foreach (var o in oldActive)
+        await db.RunInTransactionAsync(conn =>
         {
-            o.FinishedAt = DateTime.UtcNow;
-            await db.UpdateAsync(o);
-        }
+            var programWorkout = conn.Find<ProgramWorkout>(programWorkoutId)
+                ?? throw new ArgumentException($"Тренировка с ID {programWorkoutId} не найдена.");
 
-        var session = new WorkoutSession
-        {
-            Title = programWorkout.Name,
-            ScheduledWorkoutId = scheduledWorkoutId,
-            StartedAt = DateTime.UtcNow
-        };
-        await db.InsertAsync(session);
+            var now = DateTime.UtcNow;
 
-        var exercises = await db.Table<ProgramExercise>()
-            .Where(pe => pe.ProgramWorkoutId == programWorkoutId)
-            .OrderBy(pe => pe.Order)
-            .ToListAsync();
-
-        foreach (var pe in exercises)
-        {
-            var we = new WorkoutExercise
+            // Закрываем любые предыдущие незавершённые сессии атомарно в той же транзакции
+            var oldActive = conn.Table<WorkoutSession>()
+                .Where(s => s.FinishedAt == null)
+                .ToList();
+            foreach (var o in oldActive)
             {
-                WorkoutSessionId = session.Id,
-                ExerciseId = pe.ExerciseId,
-                Order = pe.Order,
-                PlannedSets = pe.Sets,
-                PlannedReps = pe.Reps,
-                PlannedRepsMax = pe.RepsMax,
-                PlannedWeight = pe.Weight,
-                PlannedRpe = pe.Rpe,
-                PlannedRpeMax = pe.RpeMax,
-                PlannedRestSeconds = pe.RestSeconds,
-                Notes = pe.Notes
-            };
-            await db.InsertAsync(we);
-        }
+                o.FinishedAt = now;
+                conn.Update(o);
+            }
 
-        return session.Id;
+            var session = new WorkoutSession
+            {
+                Title = programWorkout.Name,
+                ScheduledWorkoutId = scheduledWorkoutId,
+                StartedAt = now
+            };
+            conn.Insert(session);
+            sessionId = session.Id;
+
+            var exercises = conn.Table<ProgramExercise>()
+                .Where(pe => pe.ProgramWorkoutId == programWorkoutId)
+                .OrderBy(pe => pe.Order)
+                .ToList();
+
+            foreach (var pe in exercises)
+            {
+                var we = new WorkoutExercise
+                {
+                    WorkoutSessionId = session.Id,
+                    ExerciseId = pe.ExerciseId,
+                    Order = pe.Order,
+                    PlannedSets = pe.Sets,
+                    PlannedReps = pe.Reps,
+                    PlannedRepsMax = pe.RepsMax,
+                    PlannedWeight = pe.Weight,
+                    PlannedRpe = pe.Rpe,
+                    PlannedRpeMax = pe.RpeMax,
+                    PlannedRestSeconds = pe.RestSeconds,
+                    Notes = pe.Notes
+                };
+                conn.Insert(we);
+            }
+        });
+
+        return sessionId;
     }
 
     public async Task<int> StartEmptySessionAsync(string title)
     {
         var db = await _database.GetConnectionAsync();
+        var sessionId = 0;
 
-        var oldActive = await db.Table<WorkoutSession>()
-            .Where(s => s.FinishedAt == null)
-            .ToListAsync();
-        foreach (var o in oldActive)
+        await db.RunInTransactionAsync(conn =>
         {
-            o.FinishedAt = DateTime.UtcNow;
-            await db.UpdateAsync(o);
-        }
+            var now = DateTime.UtcNow;
+            var oldActive = conn.Table<WorkoutSession>()
+                .Where(s => s.FinishedAt == null)
+                .ToList();
+            foreach (var o in oldActive)
+            {
+                o.FinishedAt = now;
+                conn.Update(o);
+            }
 
-        var session = new WorkoutSession
-        {
-            Title = string.IsNullOrWhiteSpace(title) ? "Свободная тренировка" : title.Trim(),
-            StartedAt = DateTime.UtcNow
-        };
-        await db.InsertAsync(session);
-        return session.Id;
+            var session = new WorkoutSession
+            {
+                Title = string.IsNullOrWhiteSpace(title) ? "Свободная тренировка" : title.Trim(),
+                StartedAt = now
+            };
+            conn.Insert(session);
+            sessionId = session.Id;
+        });
+
+        return sessionId;
     }
 
     public async Task<SessionExerciseDetail> AddExerciseToSessionAsync(int sessionId, int exerciseId)
@@ -322,11 +336,29 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
     public async Task DiscardSessionAsync(int sessionId)
     {
         var db = await _database.GetConnectionAsync();
-        var session = await db.FindAsync<WorkoutSession>(sessionId);
+        await db.RunInTransactionAsync(conn =>
+        {
+            DiscardSessionInternal(conn, sessionId);
+
+            // Подчищаем возможные дублирующие незавершённые сессии
+            var danglingIds = conn.Table<WorkoutSession>()
+                .Where(s => s.FinishedAt == null)
+                .Select(s => s.Id)
+                .ToList();
+            foreach (var danglingId in danglingIds)
+            {
+                DiscardSessionInternal(conn, danglingId);
+            }
+        });
+    }
+
+    private static void DiscardSessionInternal(SQLite.SQLiteConnection conn, int sessionId)
+    {
+        var session = conn.Find<WorkoutSession>(sessionId);
         if (session == null) return;
 
         // Удаляем все личные рекорды, зафиксированные в этой отменяемой сессии
-        await db.ExecuteAsync("""
+        conn.Execute("""
             DELETE FROM PersonalRecord
             WHERE SetEntryId IN (
                 SELECT se.Id FROM SetEntry se
@@ -335,17 +367,17 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
             )
             """, sessionId);
 
-        var workoutExercises = await db.Table<WorkoutExercise>()
+        var workoutExercises = conn.Table<WorkoutExercise>()
             .Where(we => we.WorkoutSessionId == sessionId)
-            .ToListAsync();
+            .ToList();
 
         foreach (var we in workoutExercises)
         {
-            await db.Table<SetEntry>().DeleteAsync(s => s.WorkoutExerciseId == we.Id);
-            await db.DeleteAsync(we);
+            conn.Table<SetEntry>().Delete(s => s.WorkoutExerciseId == we.Id);
+            conn.Delete(we);
         }
 
-        await db.DeleteAsync(session);
+        conn.Delete(session);
     }
 
     public async Task<int> GetCompletedSessionsCountAsync()
