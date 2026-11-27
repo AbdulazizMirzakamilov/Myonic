@@ -7,12 +7,12 @@ public class WeeklyVolumeBarDrawable : IDrawable
 {
     public List<WeeklyVolumePoint> Points { get; set; } = [];
 
-    public Color BarColor { get; set; } = Color.FromArgb("#C4F135"); // KineticVolt
-    public Color PeakBarColor { get; set; } = Color.FromArgb("#E5FF7F");
-    public Color EmptyBarColor { get; set; } = Color.FromArgb("#1F242D");
-    public Color GridColor { get; set; } = Color.FromArgb("#2A313E");
-    public Color TextColor { get; set; } = Color.FromArgb("#94A3B8");
-    public Color ValueTextColor { get; set; } = Color.FromArgb("#FFFFFF");
+    public Color BarColor { get; set; } = Color.FromArgb("#06474A");
+    public Color PeakBarColor { get; set; } = Color.FromArgb("#16C7C7");
+    public Color EmptyBarColor { get; set; } = Color.FromArgb("#E8FAF8");
+    public Color GridColor { get; set; } = Color.FromArgb("#E6ECEA");
+    public Color TextColor { get; set; } = Color.FromArgb("#849391");
+    public Color ValueTextColor { get; set; } = Color.FromArgb("#102E2D");
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
@@ -127,11 +127,11 @@ public class WeeklyVolumeBarDrawable : IDrawable
     private void ApplyThemeColors()
     {
         bool isDark = ChartThemeColors.IsDarkTheme;
-        BarColor = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
-        PeakBarColor = isDark ? Color.FromArgb("#E5FF7F") : Color.FromArgb("#84CC16");
-        EmptyBarColor = ChartThemeColors.GetColor("KineticWell", isDark ? Color.FromArgb("#1F242D") : Color.FromArgb("#F8FAFC"));
-        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#2A313E") : Color.FromArgb("#CBD5E1"));
-        TextColor = ChartThemeColors.GetColor("KineticTextMuted", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
-        ValueTextColor = ChartThemeColors.GetColor("KineticText", isDark ? Colors.White : Color.FromArgb("#0F172A"));
+        BarColor = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#16C7C7") : Color.FromArgb("#06474A"));
+        PeakBarColor = ChartThemeColors.GetColor("KineticAccent", Color.FromArgb("#16C7C7"));
+        EmptyBarColor = ChartThemeColors.GetColor("KineticWell", isDark ? Color.FromArgb("#0B4A4D") : Color.FromArgb("#E8FAF8"));
+        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#165A5D") : Color.FromArgb("#E6ECEA"));
+        TextColor = ChartThemeColors.GetColor("KineticTextMuted", Color.FromArgb("#849391"));
+        ValueTextColor = ChartThemeColors.GetColor("KineticText", isDark ? Color.FromArgb("#F2F7F6") : Color.FromArgb("#102E2D"));
     }
 }

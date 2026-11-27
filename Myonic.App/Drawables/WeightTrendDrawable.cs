@@ -5,11 +5,11 @@ public record WeightDataPoint(DateTime Date, double Weight);
 public class WeightTrendDrawable : IDrawable
 {
     public List<WeightDataPoint> DataPoints { get; set; } = [];
-    public Color LineColor { get; set; } = Color.FromArgb("#C4F135");
-    public Color FillColor { get; set; } = Color.FromArgb("#26C4F135");
-    public Color GridColor { get; set; } = Color.FromArgb("#2AFFFFFF");
-    public Color TextColor { get; set; } = Color.FromArgb("#80FFFFFF");
-    public Color DotColor { get; set; } = Color.FromArgb("#C4F135");
+    public Color LineColor { get; set; } = Color.FromArgb("#06474A");
+    public Color FillColor { get; set; } = Color.FromArgb("#2E16C7C7");
+    public Color GridColor { get; set; } = Color.FromArgb("#E6ECEA");
+    public Color TextColor { get; set; } = Color.FromArgb("#849391");
+    public Color DotColor { get; set; } = Color.FromArgb("#16C7C7");
     public Color DotCoreColor { get; set; } = Colors.White;
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
@@ -179,12 +179,13 @@ public class WeightTrendDrawable : IDrawable
     private void ApplyThemeColors()
     {
         bool isDark = ChartThemeColors.IsDarkTheme;
-        var volt = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
-        LineColor = volt;
-        DotColor = volt;
-        FillColor = volt.WithAlpha(0.15f);
-        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#2A313E") : Color.FromArgb("#CBD5E1"));
-        TextColor = ChartThemeColors.GetColor("KineticTextMuted", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
-        DotCoreColor = ChartThemeColors.GetColor("KineticSurface", isDark ? Color.FromArgb("#171A21") : Colors.White);
+        var primary = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#16C7C7") : Color.FromArgb("#06474A"));
+        var accent = ChartThemeColors.GetColor("KineticAccent", Color.FromArgb("#16C7C7"));
+        LineColor = primary;
+        DotColor = accent;
+        FillColor = accent.WithAlpha(0.18f);
+        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#165A5D") : Color.FromArgb("#E6ECEA"));
+        TextColor = ChartThemeColors.GetColor("KineticTextMuted", Color.FromArgb("#849391"));
+        DotCoreColor = ChartThemeColors.GetColor("KineticSurface", isDark ? Color.FromArgb("#073638") : Colors.White);
     }
 }

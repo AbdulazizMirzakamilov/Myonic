@@ -14,7 +14,7 @@ public class ActiveNavBgConverter : IValueConverter
             {
                 return volt;
             }
-            return Color.FromArgb("#CCFF00");
+            return Color.FromArgb("#06474A");
         }
         return Colors.Transparent;
     }
@@ -33,14 +33,14 @@ public class ActiveNavTextColorConverter : IValueConverter
             {
                 return voltText;
             }
-            return Color.FromArgb("#0F1115");
+            return Color.FromArgb("#FFFFFF");
         }
 
         if (Application.Current?.Resources.TryGetValue("KineticTextSecondary", out var sec) == true)
         {
             return sec;
         }
-        return Color.FromArgb("#94A3B8");
+        return Color.FromArgb("#5E706E");
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -57,7 +57,7 @@ public class ActiveNavStrokeConverter : IValueConverter
             {
                 return volt;
             }
-            return Color.FromArgb("#CCFF00");
+            return Color.FromArgb("#06474A");
         }
         return Colors.Transparent;
     }

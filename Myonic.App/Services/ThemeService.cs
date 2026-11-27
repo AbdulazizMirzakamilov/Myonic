@@ -4,23 +4,22 @@ namespace Myonic.Services;
 
 public class ThemeService : IThemeService
 {
-    private const string ThemePreferenceKey = "app_theme_mode";
+    private const string ThemePreferenceKey = "app_theme_mode_v2";
 
-    public AppThemeMode CurrentThemeMode { get; private set; } = AppThemeMode.Dark;
-    public bool IsDark { get; private set; } = true;
+    public AppThemeMode CurrentThemeMode { get; private set; } = AppThemeMode.Light;
+    public bool IsDark { get; private set; }
     public event Action<bool>? ThemeChanged;
 
     public void Initialize()
     {
-        var saved = Preferences.Get(ThemePreferenceKey, (int)AppThemeMode.Dark);
+        var saved = Preferences.Get(ThemePreferenceKey, (int)AppThemeMode.Light);
         CurrentThemeMode = Enum.IsDefined(typeof(AppThemeMode), saved)
             ? (AppThemeMode)saved
-            : AppThemeMode.Dark;
+            : AppThemeMode.Light;
 
         var app = Application.Current;
         if (app != null)
         {
-            // Listen to OS system theme changes in real time for Auto/System mode
             app.RequestedThemeChanged += (s, e) =>
             {
                 if (CurrentThemeMode == AppThemeMode.System)
@@ -49,7 +48,7 @@ public class ThemeService : IThemeService
         if (mode == AppThemeMode.System)
         {
             app.UserAppTheme = AppTheme.Unspecified;
-            dark = app.RequestedTheme != AppTheme.Light;
+            dark = app.RequestedTheme == AppTheme.Dark;
         }
         else
         {
@@ -62,58 +61,68 @@ public class ThemeService : IThemeService
         var res = app.Resources;
         if (dark)
         {
-            // Dark (Kinetic Obsidian) Palette
-            res["KineticCanvas"] = Color.FromArgb("#0F1115");
-            res["KineticSurface"] = Color.FromArgb("#171A21");
-            res["KineticWell"] = Color.FromArgb("#1F242D");
-            res["KineticSurfaceHigh"] = Color.FromArgb("#282A2E");
-            res["KineticBorder"] = Color.FromArgb("#2A313E");
-            res["KineticBorderSubtle"] = Color.FromArgb("#232832");
+            // Dark Teal Companion Palette (harmonized with DDX teal identity)
+            res["KineticCanvas"] = Color.FromArgb("#042325");
+            res["KineticSurface"] = Color.FromArgb("#073638");
+            res["KineticWell"] = Color.FromArgb("#0B4A4D");
+            res["KineticSurfaceHigh"] = Color.FromArgb("#105B5E");
+            res["KineticBorder"] = Color.FromArgb("#165A5D");
+            res["KineticBorderSubtle"] = Color.FromArgb("#114B4E");
 
-            res["KineticVolt"] = Color.FromArgb("#CCFF00"); // Signature Kinetic Volt neon lime
-            res["KineticVoltMuted"] = Color.FromArgb("#9AC600");
-            res["KineticVoltText"] = Color.FromArgb("#0F1115");
+            res["KineticVolt"] = Color.FromArgb("#16C7C7");
+            res["KineticVoltMuted"] = Color.FromArgb("#10A3A3");
+            res["KineticVoltText"] = Color.FromArgb("#042325");
+            res["KineticPrimaryLight"] = Color.FromArgb("#0B4A4D");
+            res["KineticAccent"] = Color.FromArgb("#16C7C7");
+            res["KineticAccentLight"] = Color.FromArgb("#0B4A4D");
 
-            res["KineticEmerald"] = Color.FromArgb("#10B981");
-            res["KineticIceBlue"] = Color.FromArgb("#38BDF8");
-            res["KineticCrimson"] = Color.FromArgb("#FF385C");
+            res["KineticEmerald"] = Color.FromArgb("#27AE80");
+            res["KineticIceBlue"] = Color.FromArgb("#16C7C7");
+            res["KineticWarning"] = Color.FromArgb("#FF8A32");
+            res["KineticCrimson"] = Color.FromArgb("#E65B5B");
 
-            res["KineticText"] = Color.FromArgb("#FFFFFF");
-            res["KineticTextSecondary"] = Color.FromArgb("#94A3B8");
-            res["KineticTextMuted"] = Color.FromArgb("#64748B");
+            res["KineticText"] = Color.FromArgb("#F2F7F6");
+            res["KineticTextSecondary"] = Color.FromArgb("#B5C8C6");
+            res["KineticTextMuted"] = Color.FromArgb("#849391");
         }
         else
         {
-            // Light (Clean Slate) Palette
-            // Deep contrast, warm slate foundation, premium lime/emerald button with sharp dark text
-            res["KineticCanvas"] = Color.FromArgb("#F1F5F9");
+            // Light DDX Fitness Palette (Primary Theme)
+            res["KineticCanvas"] = Color.FromArgb("#F6F7F6");
             res["KineticSurface"] = Color.FromArgb("#FFFFFF");
-            res["KineticWell"] = Color.FromArgb("#E2E8F0");
-            res["KineticSurfaceHigh"] = Color.FromArgb("#CBD5E1");
-            res["KineticBorder"] = Color.FromArgb("#CBD5E1");
-            res["KineticBorderSubtle"] = Color.FromArgb("#E2E8F0");
+            res["KineticWell"] = Color.FromArgb("#E8FAF8");
+            res["KineticSurfaceHigh"] = Color.FromArgb("#DDF5F2");
+            res["KineticBorder"] = Color.FromArgb("#E6ECEA");
+            res["KineticBorderSubtle"] = Color.FromArgb("#E6ECEA");
 
-            res["KineticVolt"] = Color.FromArgb("#65A30D"); // Athletic green for light mode
-            res["KineticVoltMuted"] = Color.FromArgb("#4D7C0F");
-            res["KineticVoltText"] = Color.FromArgb("#FFFFFF"); // Crisp white text on volt button
+            res["KineticVolt"] = Color.FromArgb("#06474A");
+            res["KineticVoltMuted"] = Color.FromArgb("#073638");
+            res["KineticVoltText"] = Color.FromArgb("#FFFFFF");
+            res["KineticPrimaryLight"] = Color.FromArgb("#DDF5F2");
+            res["KineticAccent"] = Color.FromArgb("#16C7C7");
+            res["KineticAccentLight"] = Color.FromArgb("#E8FAF8");
 
-            res["KineticEmerald"] = Color.FromArgb("#059669");
-            res["KineticIceBlue"] = Color.FromArgb("#0284C7");
-            res["KineticCrimson"] = Color.FromArgb("#E11D48");
+            res["KineticEmerald"] = Color.FromArgb("#27AE80");
+            res["KineticIceBlue"] = Color.FromArgb("#0A8789");
+            res["KineticWarning"] = Color.FromArgb("#FF8A32");
+            res["KineticCrimson"] = Color.FromArgb("#E65B5B");
 
-            res["KineticText"] = Color.FromArgb("#0F172A"); // High-contrast slate-900
-            res["KineticTextSecondary"] = Color.FromArgb("#334155"); // Clear slate-700
-            res["KineticTextMuted"] = Color.FromArgb("#64748B"); // Slate-500
+            res["KineticText"] = Color.FromArgb("#102E2D");
+            res["KineticTextSecondary"] = Color.FromArgb("#5E706E");
+            res["KineticTextMuted"] = Color.FromArgb("#849391");
         }
 
         // Update Brushes
         res["KineticCanvasBrush"] = new SolidColorBrush((Color)res["KineticCanvas"]);
         res["KineticSurfaceBrush"] = new SolidColorBrush((Color)res["KineticSurface"]);
         res["KineticWellBrush"] = new SolidColorBrush((Color)res["KineticWell"]);
+        res["KineticPrimaryLightBrush"] = new SolidColorBrush((Color)res["KineticPrimaryLight"]);
         res["KineticBorderBrush"] = new SolidColorBrush((Color)res["KineticBorder"]);
         res["KineticVoltBrush"] = new SolidColorBrush((Color)res["KineticVolt"]);
+        res["KineticAccentBrush"] = new SolidColorBrush((Color)res["KineticAccent"]);
         res["KineticEmeraldBrush"] = new SolidColorBrush((Color)res["KineticEmerald"]);
         res["KineticIceBlueBrush"] = new SolidColorBrush((Color)res["KineticIceBlue"]);
+        res["KineticWarningBrush"] = new SolidColorBrush((Color)res["KineticWarning"]);
         res["KineticCrimsonBrush"] = new SolidColorBrush((Color)res["KineticCrimson"]);
         res["KineticTextBrush"] = new SolidColorBrush((Color)res["KineticText"]);
         res["KineticTextSecondaryBrush"] = new SolidColorBrush((Color)res["KineticTextSecondary"]);
@@ -147,8 +156,8 @@ public class ThemeService : IThemeService
                     window.ClearFlags(Android.Views.WindowManagerFlags.TranslucentStatus);
 
                     var barColor = isDark
-                        ? Android.Graphics.Color.ParseColor("#0F1115")
-                        : Android.Graphics.Color.ParseColor("#FFFFFF");
+                        ? Android.Graphics.Color.ParseColor("#042325")
+                        : Android.Graphics.Color.ParseColor("#F6F7F6");
 
 #pragma warning disable CA1422
                     window.SetStatusBarColor(barColor);
@@ -169,7 +178,6 @@ public class ThemeService : IThemeService
         }
         catch
         {
-            // Fallback for safety across OEM Android skins
         }
     }
 #endif

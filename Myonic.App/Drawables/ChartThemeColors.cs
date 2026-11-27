@@ -1,4 +1,5 @@
 using Microsoft.Maui.Graphics;
+using Myonic.Services;
 
 namespace Myonic.Drawables;
 
@@ -16,11 +17,15 @@ internal static class ChartThemeColors
     {
         get
         {
+            var themeService = IPlatformApplication.Current?.Services?.GetService<IThemeService>();
+            if (themeService != null)
+                return themeService.IsDark;
+
             var app = Application.Current;
-            if (app == null) return true;
+            if (app == null) return false;
             if (app.UserAppTheme != AppTheme.Unspecified)
                 return app.UserAppTheme == AppTheme.Dark;
-            return app.RequestedTheme != AppTheme.Light;
+            return app.RequestedTheme == AppTheme.Dark;
         }
     }
 }

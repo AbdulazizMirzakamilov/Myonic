@@ -11,6 +11,8 @@ namespace Myonic
         private bool _isTrainingActive;
         private bool _isOneRepMaxActive;
         private bool _isProfileActive;
+        private Border? _hoveredBorder;
+        private Border? _pressedBorder;
 
         public bool IsScheduleActive
         {
@@ -73,13 +75,64 @@ namespace Myonic
                     MainThread.BeginInvokeOnMainThread(NotifyThemeChanged);
                 };
             }
+
+            UpdateAllSidebarItemStates();
         }
 
-        public async void OnNavButtonClicked(object? sender, EventArgs e)
+        public async void OnSidebarItemTapped(object? sender, TappedEventArgs e)
         {
-            if (sender is Button btn && btn.ClassId is string route)
+            if (sender is Border border && border.ClassId is string route)
             {
                 await NavigateDesktopAsync(route);
+            }
+        }
+
+        public void OnSidebarPointerEntered(object? sender, PointerEventArgs e)
+        {
+            if (sender is Border border)
+            {
+                _hoveredBorder = border;
+                UpdateAllSidebarItemStates();
+            }
+        }
+
+        public void OnSidebarPointerExited(object? sender, PointerEventArgs e)
+        {
+            if (sender is Border border)
+            {
+                bool changed = false;
+                if (_hoveredBorder == border)
+                {
+                    _hoveredBorder = null;
+                    changed = true;
+                }
+                if (_pressedBorder == border)
+                {
+                    _pressedBorder = null;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    UpdateAllSidebarItemStates();
+                }
+            }
+        }
+
+        public void OnSidebarPointerPressed(object? sender, PointerEventArgs e)
+        {
+            if (sender is Border border)
+            {
+                _pressedBorder = border;
+                UpdateAllSidebarItemStates();
+            }
+        }
+
+        public void OnSidebarPointerReleased(object? sender, PointerEventArgs e)
+        {
+            if (sender is Border border && _pressedBorder == border)
+            {
+                _pressedBorder = null;
+                UpdateAllSidebarItemStates();
             }
         }
 
@@ -141,6 +194,7 @@ namespace Myonic
             IsTrainingActive = training;
             IsOneRepMaxActive = oneRepMax;
             IsProfileActive = profile;
+            UpdateAllSidebarItemStates();
         }
 
         public void ResetSubpagesToRoot()
@@ -180,6 +234,91 @@ namespace Myonic
             OnPropertyChanged(nameof(IsTrainingActive));
             OnPropertyChanged(nameof(IsOneRepMaxActive));
             OnPropertyChanged(nameof(IsProfileActive));
+            UpdateAllSidebarItemStates();
+        }
+
+        private void UpdateAllSidebarItemStates()
+        {
+            ApplyNavItemState(ScheduleNavBorder, ScheduleNavLabel, IsScheduleActive);
+            ApplyNavItemState(TrainingNavBorder, TrainingNavLabel, IsTrainingActive);
+            ApplyNavItemState(OneRepMaxNavBorder, OneRepMaxNavLabel, IsOneRepMaxActive);
+            ApplyNavItemState(ProfileNavBorder, ProfileNavLabel, IsProfileActive);
+            ApplyFooterState(FooterNavBorder);
+        }
+
+        private void ApplyNavItemState(Border? border, Label? label, bool isSelected)
+        {
+            if (border == null || label == null) return;
+
+            if (isSelected)
+            {
+                var volt = GetThemeColor("KineticVolt", Color.FromArgb("#06474A"));
+                var voltText = GetThemeColor("KineticVoltText", Colors.White);
+                border.BackgroundColor = volt;
+                border.Stroke = new SolidColorBrush(volt);
+                label.TextColor = voltText;
+                label.FontAttributes = FontAttributes.Bold;
+                return;
+            }
+
+            if (_pressedBorder == border)
+            {
+                border.BackgroundColor = GetThemeColor("KineticSurfaceHigh", Color.FromArgb("#DDF5F2"));
+                border.Stroke = Brush.Transparent;
+                label.TextColor = GetThemeColor("KineticText", Color.FromArgb("#102E2D"));
+                label.FontAttributes = FontAttributes.None;
+                return;
+            }
+
+            if (_hoveredBorder == border)
+            {
+                border.BackgroundColor = GetThemeColor("KineticWell", Color.FromArgb("#E8FAF8"));
+                border.Stroke = Brush.Transparent;
+                label.TextColor = GetThemeColor("KineticText", Color.FromArgb("#102E2D"));
+                label.FontAttributes = FontAttributes.None;
+                return;
+            }
+
+            border.BackgroundColor = Colors.Transparent;
+            border.Stroke = Brush.Transparent;
+            label.TextColor = GetThemeColor("KineticTextSecondary", Color.FromArgb("#5E706E"));
+            label.FontAttributes = FontAttributes.None;
+        }
+
+        private void ApplyFooterState(Border? footer)
+        {
+            if (footer == null) return;
+
+            var borderBrush = new SolidColorBrush(GetThemeColor("KineticBorder", Color.FromArgb("#E6ECEA")));
+
+            if (_pressedBorder == footer)
+            {
+                footer.BackgroundColor = GetThemeColor("KineticBorder", Color.FromArgb("#E6ECEA"));
+                footer.Stroke = borderBrush;
+                return;
+            }
+
+            if (_hoveredBorder == footer)
+            {
+                footer.BackgroundColor = GetThemeColor("KineticSurfaceHigh", Color.FromArgb("#DDF5F2"));
+                footer.Stroke = borderBrush;
+                return;
+            }
+
+            footer.BackgroundColor = GetThemeColor("KineticWell", Color.FromArgb("#E8FAF8"));
+            footer.Stroke = borderBrush;
+        }
+
+        private static Color GetThemeColor(string key, Color fallback)
+        {
+            if (Application.Current?.Resources != null
+                && Application.Current.Resources.TryGetValue(key, out var value)
+                && value is Color color)
+            {
+                return color;
+            }
+
+            return fallback;
         }
 
         private bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)

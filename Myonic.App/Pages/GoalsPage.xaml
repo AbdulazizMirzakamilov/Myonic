@@ -266,7 +266,7 @@
                                                     Padding="8,2"
                                                     VerticalOptions="Center">
                                                 <Label Text="ДОСТИГНУТО"
-                                                       TextColor="{AppThemeBinding Light=#FFFFFF, Dark=#0A0D12}"
+                                                       TextColor="{DynamicResource KineticVoltText}"
                                                        FontSize="10"
                                                        FontAttributes="Bold"
                                                        VerticalOptions="Center" />

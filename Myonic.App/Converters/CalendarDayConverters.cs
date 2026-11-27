@@ -17,7 +17,7 @@ public static class CalendarThemeHelper
         var app = Application.Current;
         if (app?.UserAppTheme == AppTheme.Dark) return true;
         if (app?.UserAppTheme == AppTheme.Light) return false;
-        return app?.RequestedTheme != AppTheme.Light;
+        return app?.RequestedTheme == AppTheme.Dark;
     }
 
     public static Color GetThemeColor(string key, Color fallback)
@@ -37,14 +37,9 @@ public class DayBgColorConverter : IValueConverter
         bool isSelected = value is true;
         bool isDark = CalendarThemeHelper.IsDark();
 
-        if (isSelected)
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
-        }
-        else
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticWell", isDark ? Color.FromArgb("#1F242D") : Color.FromArgb("#E2E8F0"));
-        }
+        return isSelected
+            ? CalendarThemeHelper.GetThemeColor("KineticVolt", isDark ? Color.FromArgb("#16C7C7") : Color.FromArgb("#06474A"))
+            : CalendarThemeHelper.GetThemeColor("KineticWell", isDark ? Color.FromArgb("#0B4A4D") : Color.FromArgb("#E8FAF8"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -57,14 +52,9 @@ public class DayTextColorConverter : IValueConverter
         bool isSelected = value is true;
         bool isDark = CalendarThemeHelper.IsDark();
 
-        if (isSelected)
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticVoltText", isDark ? Color.FromArgb("#0F1115") : Color.FromArgb("#FFFFFF"));
-        }
-        else
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticText", isDark ? Color.FromArgb("#FFFFFF") : Color.FromArgb("#0F172A"));
-        }
+        return isSelected
+            ? CalendarThemeHelper.GetThemeColor("KineticVoltText", isDark ? Color.FromArgb("#042325") : Color.FromArgb("#FFFFFF"))
+            : CalendarThemeHelper.GetThemeColor("KineticText", isDark ? Color.FromArgb("#F2F7F6") : Color.FromArgb("#102E2D"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -79,12 +69,10 @@ public class DayTextMutedColorConverter : IValueConverter
 
         if (isSelected)
         {
-            return isDark ? Color.FromArgb("#1E293B") : Color.FromArgb("#F1F5F9");
+            return isDark ? Color.FromArgb("#042325") : Color.FromArgb("#DDF5F2");
         }
-        else
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticTextMuted", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
-        }
+
+        return CalendarThemeHelper.GetThemeColor("KineticTextMuted", Color.FromArgb("#849391"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -97,14 +85,9 @@ public class DayStrokeColorConverter : IValueConverter
         bool isSelected = value is true;
         bool isDark = CalendarThemeHelper.IsDark();
 
-        if (isSelected)
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
-        }
-        else
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticBorder", isDark ? Color.FromArgb("#2A313E") : Color.FromArgb("#CBD5E1"));
-        }
+        return isSelected
+            ? CalendarThemeHelper.GetThemeColor("KineticVolt", isDark ? Color.FromArgb("#16C7C7") : Color.FromArgb("#06474A"))
+            : CalendarThemeHelper.GetThemeColor("KineticBorder", isDark ? Color.FromArgb("#165A5D") : Color.FromArgb("#E6ECEA"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -114,11 +97,10 @@ public class SwitcherBgColorConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        bool isSelected = value is true;
-        if (!isSelected) return Colors.Transparent;
+        if (value is not true) return Colors.Transparent;
 
         bool isDark = CalendarThemeHelper.IsDark();
-        return CalendarThemeHelper.GetThemeColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
+        return CalendarThemeHelper.GetThemeColor("KineticVolt", isDark ? Color.FromArgb("#16C7C7") : Color.FromArgb("#06474A"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -131,14 +113,9 @@ public class SwitcherTextColorConverter : IValueConverter
         bool isSelected = value is true;
         bool isDark = CalendarThemeHelper.IsDark();
 
-        if (isSelected)
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticVoltText", isDark ? Color.FromArgb("#0F1115") : Color.FromArgb("#FFFFFF"));
-        }
-        else
-        {
-            return CalendarThemeHelper.GetThemeColor("KineticTextSecondary", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
-        }
+        return isSelected
+            ? CalendarThemeHelper.GetThemeColor("KineticVoltText", isDark ? Color.FromArgb("#042325") : Color.FromArgb("#FFFFFF"))
+            : CalendarThemeHelper.GetThemeColor("KineticTextSecondary", isDark ? Color.FromArgb("#B5C8C6") : Color.FromArgb("#5E706E"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -163,12 +140,10 @@ public class DayCompletedIconColorConverter : IValueConverter
 
         if (isSelected)
         {
-            return Color.FromArgb("#0F172A");
+            return isDark ? Color.FromArgb("#042325") : Color.FromArgb("#FFFFFF");
         }
-        else
-        {
-            return isDark ? Color.FromArgb("#10B981") : Color.FromArgb("#059669");
-        }
+
+        return CalendarThemeHelper.GetThemeColor("KineticEmerald", Color.FromArgb("#27AE80"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();
@@ -210,13 +185,13 @@ public class StatusColorConverter : IValueConverter
         {
             return status switch
             {
-                CalendarWorkoutStatus.Completed => Color.FromArgb("#10B981"), // KineticEmerald
-                CalendarWorkoutStatus.Planned => Color.FromArgb("#38BDF8"),   // KineticIceBlue
-                CalendarWorkoutStatus.Missed => Color.FromArgb("#FF385C"),    // KineticCrimson
-                _ => Color.FromArgb("#94A3B8")
+                CalendarWorkoutStatus.Completed => CalendarThemeHelper.GetThemeColor("KineticEmerald", Color.FromArgb("#27AE80")),
+                CalendarWorkoutStatus.Planned => CalendarThemeHelper.GetThemeColor("KineticAccent", Color.FromArgb("#16C7C7")),
+                CalendarWorkoutStatus.Missed => CalendarThemeHelper.GetThemeColor("KineticCrimson", Color.FromArgb("#E65B5B")),
+                _ => CalendarThemeHelper.GetThemeColor("KineticTextMuted", Color.FromArgb("#849391"))
             };
         }
-        return Color.FromArgb("#94A3B8");
+        return CalendarThemeHelper.GetThemeColor("KineticTextMuted", Color.FromArgb("#849391"));
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotImplementedException();

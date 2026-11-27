@@ -88,20 +88,18 @@ namespace Myonic
                     if (appWindow?.TitleBar != null && Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
                     {
                         var titleBar = appWindow.TitleBar;
-                        // Light: #F1F5F9 canvas; Dark: #0F1115 canvas
+                        // Light: #F6F7F6 canvas; Dark: #042325 canvas
                         var bg = isDark
-                            ? global::Windows.UI.Color.FromArgb(255, 15, 17, 21)
-                            : global::Windows.UI.Color.FromArgb(255, 241, 245, 249);
+                            ? global::Windows.UI.Color.FromArgb(255, 4, 35, 37)
+                            : global::Windows.UI.Color.FromArgb(255, 246, 247, 246);
                         var fg = isDark
-                            ? global::Windows.UI.Color.FromArgb(255, 255, 255, 255)
-                            : global::Windows.UI.Color.FromArgb(255, 15, 23, 42);
+                            ? global::Windows.UI.Color.FromArgb(255, 242, 247, 246)
+                            : global::Windows.UI.Color.FromArgb(255, 16, 46, 45);
                         var hoverBg = isDark
-                            ? global::Windows.UI.Color.FromArgb(255, 31, 36, 45)
-                            : global::Windows.UI.Color.FromArgb(255, 226, 232, 240);
+                            ? global::Windows.UI.Color.FromArgb(255, 11, 74, 77)
+                            : global::Windows.UI.Color.FromArgb(255, 221, 245, 242);
                         var inactiveBg = bg;
-                        var inactiveFg = isDark
-                            ? global::Windows.UI.Color.FromArgb(255, 148, 163, 184)
-                            : global::Windows.UI.Color.FromArgb(255, 100, 116, 139);
+                        var inactiveFg = global::Windows.UI.Color.FromArgb(255, 132, 147, 145);
 
                         titleBar.BackgroundColor = bg;
                         titleBar.ForegroundColor = fg;

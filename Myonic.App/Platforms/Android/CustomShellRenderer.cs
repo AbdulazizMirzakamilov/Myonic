@@ -107,14 +107,14 @@ public class CustomBottomNavViewAppearanceTracker : ShellBottomNavViewAppearance
     {
         var density = bottomView.Context?.Resources?.DisplayMetrics?.Density ?? 1.0f;
 
-        var activeHex = isDark ? "#CCFF00" : "#65A30D";
-        var inactiveHex = isDark ? "#94A3B8" : "#64748B";
-        var bgHex = isDark ? "#171A21" : "#FFFFFF";
-        var borderHex = isDark ? "#2A313E" : "#CBD5E1";
-        var indicatorHex = isDark ? "#24CCFF00" : "#2465A30D";
-        var rippleHex = isDark ? "#33CCFF00" : "#2265A30D";
+        var activeHex = isDark ? "#16C7C7" : "#06474A";
+        var inactiveHex = isDark ? "#9BB5B3" : "#849391";
+        var bgHex = isDark ? "#073638" : "#FFFFFF";
+        var borderHex = isDark ? "#165A5D" : "#E6ECEA";
+        var indicatorHex = isDark ? "#0B4A4D" : "#DDF5F2";
+        var rippleHex = "#2616C7C7";
 
-        var canvasHex = isDark ? "#0F1115" : "#F1F5F9";
+        var canvasHex = isDark ? "#042325" : "#F6F7F6";
         var canvasColor = global::Android.Graphics.Color.ParseColor(canvasHex);
 
         // Synchronize parent background containers so floating dock margins have zero color mismatch

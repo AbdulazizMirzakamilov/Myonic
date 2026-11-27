@@ -253,13 +253,13 @@
                     <!-- Inline Error or Unconfigured Notification -->
                     <Border IsVisible="{Binding HasAiError}"
                             BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="#EF4444"
+                            Stroke="{DynamicResource KineticCrimson}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="14,10">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="{Binding AiErrorMessage}"
-                                   TextColor="#EF4444"
+                                   TextColor="{DynamicResource KineticCrimson}"
                                    FontSize="12"
                                    LineBreakMode="WordWrap" />
                             <Button Text="Перейти в Настройки"

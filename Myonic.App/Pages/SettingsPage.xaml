@@ -150,7 +150,7 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding ShowPrBadges}"
-                                    OnColor="{DynamicResource KineticVolt}"
+                                    OnColor="{DynamicResource KineticAccent}"
                                     ThumbColor="White"
                                     VerticalOptions="Center" />
                         </Grid>
@@ -170,7 +170,7 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding SoundVibrationEnabled}"
-                                    OnColor="{DynamicResource KineticVolt}"
+                                    OnColor="{DynamicResource KineticAccent}"
                                     ThumbColor="White"
                                     VerticalOptions="Center" />
                         </Grid>
@@ -206,7 +206,7 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding EnableUpcomingWorkoutReminders}"
-                                    OnColor="{DynamicResource KineticVolt}"
+                                    OnColor="{DynamicResource KineticAccent}"
                                     ThumbColor="White"
                                     VerticalOptions="Center" />
                         </Grid>
@@ -249,7 +249,7 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding EnableMissedWorkoutAlerts}"
-                                    OnColor="{DynamicResource KineticVolt}"
+                                    OnColor="{DynamicResource KineticAccent}"
                                     ThumbColor="White"
                                     VerticalOptions="Center" />
                         </Grid>
@@ -292,7 +292,7 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding EnableWeightReminders}"
-                                    OnColor="{DynamicResource KineticVolt}"
+                                    OnColor="{DynamicResource KineticAccent}"
                                     ThumbColor="White"
                                     VerticalOptions="Center" />
                         </Grid>
@@ -343,11 +343,11 @@
                                     StrokeThickness="1">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#DCFCE7, Dark=#1A2E22}" />
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8FAF8, Dark=#0B3B31}" />
                                         <Setter Property="Stroke" Value="{DynamicResource KineticEmerald}" />
                                         <Style.Triggers>
                                             <DataTrigger TargetType="Border" Binding="{Binding IsTestNotificationSuccess}" Value="False">
-                                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FEE2E2, Dark=#2E1A1A}" />
+                                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FDECEC, Dark=#3B181A}" />
                                                 <Setter Property="Stroke" Value="{DynamicResource KineticCrimson}" />
                                             </DataTrigger>
                                         </Style.Triggers>

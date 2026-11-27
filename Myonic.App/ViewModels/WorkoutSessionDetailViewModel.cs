@@ -29,7 +29,7 @@ public sealed class ExercisePlanFactDisplayItem
     public string? RpeComparisonText { get; init; }
     public bool HasRpeComparison => !string.IsNullOrEmpty(RpeComparisonText);
     public string StatusBadgeText { get; init; } = string.Empty;
-    public string ComplianceColorHex { get; init; } = "#10B981";
+    public string ComplianceColorHex { get; init; } = "#27AE80";
     public List<SessionSetDisplayItem> Sets { get; init; } = [];
 }
 
@@ -75,7 +75,7 @@ public partial class WorkoutSessionDetailViewModel : ObservableObject, IQueryAtt
     private string _overallStatusText = string.Empty;
 
     [ObservableProperty]
-    private string _overallColorHex = "#10B981";
+    private string _overallColorHex = "#27AE80";
 
     [ObservableProperty]
     private int _overallCompliancePercent = 100;

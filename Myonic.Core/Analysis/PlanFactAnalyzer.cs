@@ -85,28 +85,28 @@ public static class PlanFactAnalyzer
             if (overallPercent >= 100)
             {
                 statusText = "План выполнен полностью (100%)";
-                colorHex = "#10B981"; // Emerald
+                colorHex = "#27AE80"; // Success
             }
             else if (overallPercent >= 85)
             {
                 statusText = $"План выполнен на {overallPercent}%";
-                colorHex = "#CCFF00"; // Volt
+                colorHex = "#06474A"; // Primary
             }
             else if (overallPercent >= 60)
             {
                 statusText = $"План выполнен частично ({overallPercent}%)";
-                colorHex = "#EAB308"; // Amber
+                colorHex = "#FF8A32"; // Warning
             }
             else
             {
                 statusText = $"План недовыполнен ({overallPercent}%)";
-                colorHex = "#EF4444"; // Crimson
+                colorHex = "#E65B5B"; // Error
             }
         }
         else
         {
             statusText = "Свободная тренировка (без плана)";
-            colorHex = "#38BDF8"; // Ice Blue
+            colorHex = "#16C7C7"; // Accent
         }
 
         return new WorkoutPlanFactSummary(
@@ -161,7 +161,7 @@ public static class PlanFactAnalyzer
                 RepsCompliancePercent: 100,
                 OverallCompliancePercent: 100,
                 StatusBadgeText: "Без плана",
-                ComplianceColorHex: "#94A3B8",
+                ComplianceColorHex: "#849391",
                 WorkoutExerciseId: ex.WorkoutExerciseId);
         }
 
@@ -195,22 +195,22 @@ public static class PlanFactAnalyzer
         if (overallPercent >= 100)
         {
             badgeText = "Выполнено 100%";
-            colorHex = "#10B981"; // Emerald
+            colorHex = "#27AE80"; // Success
         }
         else if (overallPercent >= 80)
         {
             badgeText = $"{overallPercent}%";
-            colorHex = "#CCFF00"; // Volt
+            colorHex = "#06474A"; // Primary
         }
         else if (overallPercent >= 50)
         {
             badgeText = $"{overallPercent}%";
-            colorHex = "#EAB308"; // Amber
+            colorHex = "#FF8A32"; // Warning
         }
         else
         {
             badgeText = $"{overallPercent}%";
-            colorHex = "#EF4444"; // Crimson
+            colorHex = "#E65B5B"; // Error
         }
 
         return new ExercisePlanFactAnalysis(
