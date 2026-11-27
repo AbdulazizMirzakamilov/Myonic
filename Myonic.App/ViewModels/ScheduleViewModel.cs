@@ -317,11 +317,14 @@ public partial class ScheduleViewModel : ObservableObject, IHasActiveWorkoutTrac
     private readonly ConcurrentDictionary<DateTime, CalendarDayIndicators> _indicatorsCache = new();
     private DateTime _cachedForToday = DateTime.Today;
     private CancellationTokenSource? _preloadCts;
+    private int _cacheEpoch;
     private int _refreshCalendarRequestId;
     private int _loadWorkoutsRequestId;
 
     public void InvalidateCalendarCache()
     {
+        Interlocked.Increment(ref _cacheEpoch);
+        _preloadCts?.Cancel();
         _indicatorsCache.Clear();
     }
 
@@ -387,12 +390,16 @@ public partial class ScheduleViewModel : ObservableObject, IHasActiveWorkoutTrac
             }
 
             // Fetch fresh indicators for union range from service
+            var cacheEpoch = Volatile.Read(ref _cacheEpoch);
             var indicators = await _calendarService.GetIndicatorsForRangeAsync(overallStart, overallEnd);
             if (requestId != _refreshCalendarRequestId) return;
 
-            foreach (var kvp in indicators)
+            if (cacheEpoch == Volatile.Read(ref _cacheEpoch))
             {
-                _indicatorsCache[kvp.Key] = kvp.Value;
+                foreach (var kvp in indicators)
+                {
+                    _indicatorsCache[kvp.Key] = kvp.Value;
+                }
             }
 
             ApplyIndicatorsToView(current, weekStart, gridStart, gridEnd, indicators);
@@ -469,6 +476,7 @@ public partial class ScheduleViewModel : ObservableObject, IHasActiveWorkoutTrac
         _preloadCts?.Dispose();
         _preloadCts = new CancellationTokenSource();
         var token = _preloadCts.Token;
+        var cacheEpoch = Volatile.Read(ref _cacheEpoch);
 
         _ = Task.Run(async () =>
         {
@@ -483,7 +491,7 @@ public partial class ScheduleViewModel : ObservableObject, IHasActiveWorkoutTrac
                 var end = lastOfNext.AddDays(7);
 
                 var adjacentIndicators = await _calendarService.GetIndicatorsForRangeAsync(start, end);
-                if (token.IsCancellationRequested) return;
+                if (token.IsCancellationRequested || cacheEpoch != Volatile.Read(ref _cacheEpoch)) return;
 
                 foreach (var kvp in adjacentIndicators)
                 {

@@ -36,11 +36,11 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     private readonly ITrainingProgramRepository _programRepository;
     private readonly IProgramExerciseRepository _exerciseRepository;
     private readonly IServiceProvider _serviceProvider;
+    private readonly SemaphoreSlim _metadataSaveLock = new(1, 1);
     private ProgramWorkout? _workout;
     private int _programId;
     private DayOfWeek? _selectedDay;
     private bool _isDeleted;
-    private bool _isSavingMetadata;
 
     public WorkoutEditViewModel(
         ITrainingProgramRepository programRepository,
@@ -298,8 +298,6 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     public async Task SaveExistingOnLeaveAsync()
     {
         if (_workout is null || _isDeleted) return;
-        if (string.IsNullOrWhiteSpace(Name)) return;
-
         await SaveExistingMetadataAsync();
     }
 
@@ -339,18 +337,21 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
 
     private async Task SaveExistingMetadataAsync()
     {
-        if (_workout is null || _isDeleted || _isSavingMetadata) return;
-        if (string.IsNullOrWhiteSpace(Name)) return;
+        if (_workout is null || _isDeleted) return;
 
-        var trimmedName = Name.Trim();
-        if (_workout.Name == trimmedName && _workout.DefaultDayOfWeek == _selectedDay)
-            return;
-
-        _isSavingMetadata = true;
+        await _metadataSaveLock.WaitAsync();
         try
         {
-            _workout.Name = trimmedName;
-            _workout.DefaultDayOfWeek = _selectedDay;
+            if (_workout is null || _isDeleted) return;
+
+            var effectiveName = string.IsNullOrWhiteSpace(Name) ? _workout.Name : Name.Trim();
+            var targetDay = _selectedDay;
+
+            if (_workout.Name == effectiveName && _workout.DefaultDayOfWeek == targetDay)
+                return;
+
+            _workout.Name = effectiveName;
+            _workout.DefaultDayOfWeek = targetDay;
             await _programRepository.UpdateWorkoutAsync(_workout);
             WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
         }
@@ -360,7 +361,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         }
         finally
         {
-            _isSavingMetadata = false;
+            _metadataSaveLock.Release();
         }
     }
 

@@ -55,6 +55,7 @@ public interface ITrainingProgramRepository
     // Программы
     Task<int> GetCountAsync();
     Task<IReadOnlyList<ProgramSummary>> GetSummariesAsync();
+    Task<IReadOnlyList<ProgramDetailOverview>> GetAllProgramOverviewsAsync();
     Task<TrainingProgram?> GetProgramAsync(int id);
     Task<ProgramDetailOverview?> GetProgramOverviewAsync(int programId);
     Task<int> AddProgramAsync(TrainingProgram program);

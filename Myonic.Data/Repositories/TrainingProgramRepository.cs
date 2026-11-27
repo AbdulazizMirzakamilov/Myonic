@@ -38,6 +38,40 @@ public sealed class TrainingProgramRepository : ITrainingProgramRepository
         return await db.FindAsync<TrainingProgram>(id);
     }
 
+    public async Task<IReadOnlyList<ProgramDetailOverview>> GetAllProgramOverviewsAsync()
+    {
+        var db = await _database.GetConnectionAsync();
+
+        var programs = await db.Table<TrainingProgram>()
+            .Where(p => !p.IsArchived)
+            .ToListAsync();
+
+        if (programs.Count == 0)
+            return [];
+
+        var workouts = await db.QueryAsync<ProgramWorkout>(
+            """
+            SELECT pw.* FROM ProgramWorkout pw
+            INNER JOIN TrainingProgram p ON p.Id = pw.ProgramId
+            WHERE p.IsArchived = 0
+            ORDER BY pw."Order" ASC
+            """);
+
+        var exerciseRows = await db.QueryAsync<ProgramWorkoutExercisePreview>(
+            """
+            SELECT pe.Id, pe.ProgramWorkoutId, pe.ExerciseId, e.Name AS ExerciseName,
+                   pe."Order", pe.Sets, pe.Reps, pe.RepsMax, pe.Weight, pe.Rpe, pe.RpeMax, pe.RestSeconds, pe.Notes
+            FROM ProgramExercise pe
+            INNER JOIN ProgramWorkout pw ON pw.Id = pe.ProgramWorkoutId
+            INNER JOIN TrainingProgram p ON p.Id = pw.ProgramId
+            INNER JOIN Exercise e ON e.Id = pe.ExerciseId
+            WHERE p.IsArchived = 0
+            ORDER BY pw."Order" ASC, pe."Order" ASC
+            """);
+
+        return BuildProgramOverviews(programs, workouts, exerciseRows);
+    }
+
     public async Task<ProgramDetailOverview?> GetProgramOverviewAsync(int programId)
     {
         var db = await _database.GetConnectionAsync();
@@ -61,6 +95,14 @@ public sealed class TrainingProgramRepository : ITrainingProgramRepository
             """,
             programId);
 
+        return BuildProgramOverviews([program], workouts, exerciseRows).FirstOrDefault();
+    }
+
+    private static IReadOnlyList<ProgramDetailOverview> BuildProgramOverviews(
+        IEnumerable<TrainingProgram> programs,
+        IEnumerable<ProgramWorkout> workouts,
+        IReadOnlyList<ProgramWorkoutExercisePreview> exerciseRows)
+    {
         foreach (var row in exerciseRows)
         {
             row.SummaryText = PlanTextFormatter.Format(row.Sets, row.Reps, row.RepsMax, row.Weight, row.Rpe, row.RpeMax);
@@ -70,32 +112,45 @@ public sealed class TrainingProgramRepository : ITrainingProgramRepository
             .GroupBy(r => r.ProgramWorkoutId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<ProgramWorkoutExercisePreview>)g.ToList());
 
-        var workoutOverviews = new List<ProgramWorkoutOverview>(workouts.Count);
-        foreach (var w in workouts)
-        {
-            byWorkout.TryGetValue(w.Id, out var list);
-            list ??= [];
+        var workoutsByProgram = workouts
+            .GroupBy(w => w.ProgramId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(w => w.Order).ToList());
 
-            workoutOverviews.Add(new ProgramWorkoutOverview
+        var result = new List<ProgramDetailOverview>();
+        foreach (var program in programs.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            workoutsByProgram.TryGetValue(program.Id, out var programWorkouts);
+            programWorkouts ??= [];
+
+            var workoutOverviews = new List<ProgramWorkoutOverview>(programWorkouts.Count);
+            foreach (var w in programWorkouts)
             {
-                Id = w.Id,
-                ProgramId = w.ProgramId,
-                Name = w.Name,
-                Order = w.Order,
-                DefaultDayOfWeek = w.DefaultDayOfWeek,
-                ExerciseCount = list.Count,
-                TotalSets = list.Sum(x => x.Sets),
-                Exercises = list
+                byWorkout.TryGetValue(w.Id, out var list);
+                list ??= [];
+
+                workoutOverviews.Add(new ProgramWorkoutOverview
+                {
+                    Id = w.Id,
+                    ProgramId = w.ProgramId,
+                    Name = w.Name,
+                    Order = w.Order,
+                    DefaultDayOfWeek = w.DefaultDayOfWeek,
+                    ExerciseCount = list.Count,
+                    TotalSets = list.Sum(x => x.Sets),
+                    Exercises = list
+                });
+            }
+
+            result.Add(new ProgramDetailOverview
+            {
+                Id = program.Id,
+                Name = program.Name,
+                Description = program.Description,
+                Workouts = workoutOverviews
             });
         }
 
-        return new ProgramDetailOverview
-        {
-            Id = program.Id,
-            Name = program.Name,
-            Description = program.Description,
-            Workouts = workoutOverviews
-        };
+        return result;
     }
 
     public async Task<int> AddProgramAsync(TrainingProgram program)

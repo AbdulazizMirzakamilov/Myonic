@@ -38,4 +38,49 @@ public partial class WorkoutEditPage : ContentPage
             System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnDisappearing error: {ex}");
         }
     }
+
+    private async void OnDayChipTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            if (sender is VisualElement { BindingContext: WeekdayChipItem chip })
+            {
+                await _viewModel.SelectDayCommand.ExecuteAsync(chip);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnDayChipTapped error: {ex}");
+        }
+    }
+
+    private async void OnOpenExerciseTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            if (sender is VisualElement { BindingContext: PlannedExerciseItem item })
+            {
+                await _viewModel.OpenExerciseCommand.ExecuteAsync(item);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnOpenExerciseTapped error: {ex}");
+        }
+    }
+
+    private async void OnExerciseActionsClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (sender is VisualElement { BindingContext: PlannedExerciseItem item })
+            {
+                await _viewModel.ShowExerciseActionsCommand.ExecuteAsync(item);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnExerciseActionsClicked error: {ex}");
+        }
+    }
 }

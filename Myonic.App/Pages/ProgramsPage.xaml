@@ -19,7 +19,7 @@
             <!-- Active Workout Banner (Sticky Top) -->
             <views:ActiveWorkoutBannerView />
 
-            <!-- Empty State (Single CTA, no duplicate header button) -->
+            <!-- Empty State (Single CTA) -->
             <VerticalStackLayout IsVisible="{Binding HasNoPrograms}" Spacing="16">
                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                     <Label Text="ТРЕНИНГ"
@@ -58,24 +58,23 @@
                 </Border>
             </VerticalStackLayout>
 
-            <!-- Populated Training Hub -->
+            <!-- Vertical List of Training Programs (No Tabs, No "Управление" Menu) -->
             <VerticalStackLayout IsVisible="{Binding HasPrograms}" Spacing="16">
 
-                <!-- Top Header (Single Management Action) -->
                 <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                     <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                         <Label Text="ТРЕНИНГ"
                                TextColor="{DynamicResource KineticTextMuted}"
                                FontSize="11"
                                FontAttributes="Bold" />
-                        <Label Text="{Binding HeaderTitle}"
+                        <Label Text="Программы тренировок"
                                TextColor="{DynamicResource KineticText}"
                                FontSize="22"
                                FontAttributes="Bold" />
                     </VerticalStackLayout>
                     <Button Grid.Column="1"
-                            Text="Управление"
-                            Command="{Binding ManageProgramCommand}"
+                            Text="Создать"
+                            Command="{Binding AddCommand}"
                             Style="{StaticResource SecondaryActionButton}"
                             HeightRequest="38"
                             Padding="14,0"
@@ -83,455 +82,317 @@
                             FontAttributes="Bold" />
                 </Grid>
 
-                <!-- Program Switcher Strip (Visible only when 2+ programs exist) -->
-                <ScrollView Orientation="Horizontal"
-                            HorizontalScrollBarVisibility="Never"
-                            IsVisible="{Binding HasMultiplePrograms}">
-                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Programs}" Spacing="8">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ProgramSelectorItem">
-                                <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
-                                        StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 12"
-                                        Padding="14,9">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer
-                                            Command="{Binding ViewModel.SelectProgramCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramsPage}"
-                                            CommandParameter="{Binding .}" />
-                                    </Border.GestureRecognizers>
-                                    <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
-                                        <Label Text="{Binding Name}"
-                                               TextColor="{DynamicResource KineticText}"
-                                               FontSize="13"
-                                               FontAttributes="Bold"
-                                               VerticalOptions="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Label Text="{Binding WorkoutCount}"
-                                               TextColor="{DynamicResource KineticTextMuted}"
-                                               FontSize="12"
-                                               FontAttributes="Bold"
-                                               VerticalOptions="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                    </HorizontalStackLayout>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
-                </ScrollView>
-
-                <!-- Active Program Overview Card (Purely Informative, No Redundant Buttons) -->
-                <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 16"
-                        Padding="16">
-                    <VerticalStackLayout Spacing="14">
-
-                        <VerticalStackLayout Spacing="3">
-                            <Label Text="АКТИВНАЯ ПРОГРАММА"
-                                   TextColor="{DynamicResource KineticVolt}"
-                                   FontSize="10"
-                                   FontAttributes="Bold" />
-                            <Label Text="{Binding SelectedProgramName}"
-                                   TextColor="{DynamicResource KineticText}"
-                                   FontSize="21"
-                                   FontAttributes="Bold"
-                                   LineBreakMode="WordWrap" />
-                        </VerticalStackLayout>
-
-                        <!-- Description -->
-                        <Label Text="{Binding SelectedProgramDescription}"
-                               IsVisible="{Binding HasSelectedDescription}"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="13"
-                               LineBreakMode="WordWrap" />
-
-                        <!-- Metrics 3-Column Strip -->
-                        <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
-                                StrokeThickness="1"
-                                StrokeShape="RoundRectangle 12"
-                                Padding="12,10">
-                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                                <VerticalStackLayout HorizontalOptions="Center" Spacing="2">
-                                    <Label Text="{Binding SelectedWorkoutCount}"
-                                           TextColor="{DynamicResource KineticText}"
-                                           FontSize="18"
-                                           FontAttributes="Bold"
-                                           HorizontalTextAlignment="Center" />
-                                    <Label Text="ТРЕНИРОВОК"
-                                           TextColor="{DynamicResource KineticTextMuted}"
-                                           FontSize="10"
-                                           FontAttributes="Bold"
-                                           HorizontalTextAlignment="Center" />
-                                </VerticalStackLayout>
-
-                                <VerticalStackLayout Grid.Column="1" HorizontalOptions="Center" Spacing="2">
-                                    <Label Text="{Binding SelectedExerciseCount}"
-                                           TextColor="{DynamicResource KineticVolt}"
-                                           FontSize="18"
-                                           FontAttributes="Bold"
-                                           HorizontalTextAlignment="Center" />
-                                    <Label Text="УПРАЖНЕНИЙ"
-                                           TextColor="{DynamicResource KineticTextMuted}"
-                                           FontSize="10"
-                                           FontAttributes="Bold"
-                                           HorizontalTextAlignment="Center" />
-                                </VerticalStackLayout>
-
-                                <VerticalStackLayout Grid.Column="2" HorizontalOptions="Center" Spacing="2">
-                                    <Label Text="{Binding SelectedTotalSets}"
-                                           TextColor="{DynamicResource KineticText}"
-                                           FontSize="18"
-                                           FontAttributes="Bold"
-                                           HorizontalTextAlignment="Center" />
-                                    <Label Text="ПОДХОДОВ"
-                                           TextColor="{DynamicResource KineticTextMuted}"
-                                           FontSize="10"
-                                           FontAttributes="Bold"
-                                           HorizontalTextAlignment="Center" />
-                                </VerticalStackLayout>
-                            </Grid>
-                        </Border>
-
-                        <!-- Weekly Cadence Strip (7 Days) -->
-                        <VerticalStackLayout Spacing="8" IsVisible="{Binding HasSelectedWorkouts}">
-                            <Label Text="{Binding WeeklyCadenceText}"
-                                   TextColor="{DynamicResource KineticTextSecondary}"
-                                   FontSize="12" />
-
-                            <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="6">
-                                <Border Grid.Column="0" BindingContext="{Binding WeekDay0}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-
-                                <Border Grid.Column="1" BindingContext="{Binding WeekDay1}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-
-                                <Border Grid.Column="2" BindingContext="{Binding WeekDay2}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-
-                                <Border Grid.Column="3" BindingContext="{Binding WeekDay3}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-
-                                <Border Grid.Column="4" BindingContext="{Binding WeekDay4}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-
-                                <Border Grid.Column="5" BindingContext="{Binding WeekDay5}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-
-                                <Border Grid.Column="6" BindingContext="{Binding WeekDay6}" x:DataType="vm:ProgramScheduleDayItem"
-                                        BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,8">
-                                    <Border.Triggers>
-                                        <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            <Setter Property="StrokeThickness" Value="1.5" />
-                                        </DataTrigger>
-                                    </Border.Triggers>
-                                    <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
-                                        <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                        <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
-                                    </VerticalStackLayout>
-                                </Border>
-                            </Grid>
-                        </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Section Header: Workout Days -->
-                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center" Margin="0,4,0,0">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                        <Label Text="СТРУКТУРА ПРОГРАММЫ"
-                               TextColor="{DynamicResource KineticTextMuted}"
-                               FontSize="11"
-                               FontAttributes="Bold" />
-                        <Label Text="Тренировочные дни"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="19"
-                               FontAttributes="Bold" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Добавить день"
-                            Command="{Binding AddWorkoutCommand}"
-                            IsVisible="{Binding HasSelectedWorkouts}"
-                            Style="{StaticResource SecondaryActionButton}"
-                            HeightRequest="36"
-                            Padding="14,0"
-                            FontSize="12"
-                            FontAttributes="Bold" />
-                </Grid>
-
-                <!-- Empty Workouts State (Single Add Button) -->
-                <Border IsVisible="{Binding HasNoSelectedWorkouts}"
-                        BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 16"
-                        Padding="22,28">
-                    <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                        <Label Text="Тренировочных дней пока нет"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="16"
-                               FontAttributes="Bold"
-                               HorizontalTextAlignment="Center" />
-                        <Label Text="Добавьте первый тренировочный день, задайте расписание и подберите упражнения."
-                               TextColor="{DynamicResource KineticTextMuted}"
-                               FontSize="13"
-                               HorizontalTextAlignment="Center" />
-                        <Button Text="Добавить день"
-                                Command="{Binding AddWorkoutCommand}"
-                                Style="{StaticResource VoltButton}"
-                                HeightRequest="44"
-                                Padding="20,0"
-                                Margin="0,6,0,0"
-                                FontSize="14" />
-                    </VerticalStackLayout>
-                </Border>
-
-                <!-- Workout Day Cards -->
-                <VerticalStackLayout IsVisible="{Binding HasSelectedWorkouts}"
-                                     BindableLayout.ItemsSource="{Binding SelectedWorkouts}"
-                                     Spacing="12">
+                <!-- Vertical Programs Stack -->
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Programs}" Spacing="16">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="vm:WorkoutDayCardItem">
+                        <DataTemplate x:DataType="vm:ProgramCardItem">
                             <Border BackgroundColor="{DynamicResource KineticSurface}"
                                     Stroke="{DynamicResource KineticBorder}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 16"
                                     Padding="16">
-                                <VerticalStackLayout Spacing="12">
+                                <VerticalStackLayout Spacing="14">
 
-                                    <!-- Top Row: Day Pill + Workout Name & Subtitle -->
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalOptions="Center">
-                                        <Grid.GestureRecognizers>
-                                            <TapGestureRecognizer
-                                                Command="{Binding ViewModel.OpenWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramsPage}"
-                                                CommandParameter="{Binding .}" />
-                                        </Grid.GestureRecognizers>
-
-                                        <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                Stroke="{DynamicResource KineticBorderSubtle}"
-                                                StrokeThickness="1"
-                                                StrokeShape="RoundRectangle 10"
-                                                Padding="10,7"
-                                                VerticalOptions="Center">
-                                            <Border.Triggers>
-                                                <DataTrigger TargetType="Border" Binding="{Binding HasAssignedDay}" Value="True">
-                                                    <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Border.Triggers>
-                                            <Label Text="{Binding DayBadgeText}"
-                                                   TextColor="{DynamicResource KineticTextSecondary}"
-                                                   FontSize="12"
-                                                   FontAttributes="Bold"
-                                                   VerticalTextAlignment="Center">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding HasAssignedDay}" Value="True">
-                                                        <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                        </Border>
-
-                                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <!-- Program Card Header: Name, Stats & Direct Edit Button -->
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Start">
+                                        <VerticalStackLayout Spacing="3" VerticalOptions="Center">
                                             <Label Text="{Binding Name}"
                                                    TextColor="{DynamicResource KineticText}"
-                                                   FontSize="17"
+                                                   FontSize="20"
                                                    FontAttributes="Bold"
-                                                   LineBreakMode="TailTruncation" />
-                                            <Label Text="{Binding ScheduleSubtitle}"
-                                                   TextColor="{DynamicResource KineticTextSecondary}"
+                                                   LineBreakMode="WordWrap" />
+                                            <Label Text="{Binding StatsText}"
+                                                   TextColor="{DynamicResource KineticTextMuted}"
                                                    FontSize="12" />
                                         </VerticalStackLayout>
+
+                                        <Button Grid.Column="1"
+                                                Text="Изменить"
+                                                Clicked="OnEditProgramClicked"
+                                                Style="{StaticResource SecondaryActionButton}"
+                                                HeightRequest="34"
+                                                Padding="12,0"
+                                                FontSize="12"
+                                                FontAttributes="Bold"
+                                                VerticalOptions="Start" />
                                     </Grid>
+
+                                    <!-- Description -->
+                                    <Label Text="{Binding Description}"
+                                           IsVisible="{Binding HasDescription}"
+                                           TextColor="{DynamicResource KineticTextSecondary}"
+                                           FontSize="13"
+                                           LineBreakMode="WordWrap" />
+
+                                    <!-- Weekly Schedule Strip (Visible when program has workout days) -->
+                                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HasWorkouts}">
+                                        <Label Text="{Binding ScheduleSummaryText}"
+                                               TextColor="{DynamicResource KineticTextSecondary}"
+                                               FontSize="12" />
+
+                                        <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="6">
+                                            <Border Grid.Column="0" BindingContext="{Binding WeekDay0}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+
+                                            <Border Grid.Column="1" BindingContext="{Binding WeekDay1}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+
+                                            <Border Grid.Column="2" BindingContext="{Binding WeekDay2}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+
+                                            <Border Grid.Column="3" BindingContext="{Binding WeekDay3}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+
+                                            <Border Grid.Column="4" BindingContext="{Binding WeekDay4}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+
+                                            <Border Grid.Column="5" BindingContext="{Binding WeekDay5}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+
+                                            <Border Grid.Column="6" BindingContext="{Binding WeekDay6}" x:DataType="vm:ProgramScheduleDayItem"
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                <Border.Triggers>
+                                                    <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="StrokeThickness" Value="1.5" />
+                                                    </DataTrigger>
+                                                </Border.Triggers>
+                                                <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                                                    <Label Text="{Binding ShortName}" TextColor="{DynamicResource KineticTextMuted}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding HasWorkout}" Value="True">
+                                                                <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                </VerticalStackLayout>
+                                            </Border>
+                                        </Grid>
+                                    </VerticalStackLayout>
 
                                     <BoxView HeightRequest="1" Color="{DynamicResource KineticBorderSubtle}" />
 
-                                    <!-- Exercises Preview -->
-                                    <VerticalStackLayout IsVisible="{Binding HasExercises}" Spacing="6">
-                                        <VerticalStackLayout.GestureRecognizers>
-                                            <TapGestureRecognizer
-                                                Command="{Binding ViewModel.OpenWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramsPage}"
-                                                CommandParameter="{Binding .}" />
-                                        </VerticalStackLayout.GestureRecognizers>
-                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding PreviewExercises}" Spacing="5">
-                                            <BindableLayout.ItemTemplate>
-                                                <DataTemplate x:DataType="repo:ProgramWorkoutExercisePreview">
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                                                        <Label Text="{Binding ExerciseName}"
-                                                               TextColor="{DynamicResource KineticText}"
-                                                               FontSize="13"
-                                                               LineBreakMode="TailTruncation"
-                                                               VerticalOptions="Center" />
-                                                        <Label Grid.Column="1"
-                                                               Text="{Binding SummaryText}"
-                                                               TextColor="{DynamicResource KineticTextMuted}"
-                                                               FontSize="12"
-                                                               VerticalOptions="Center" />
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </BindableLayout.ItemTemplate>
-                                        </VerticalStackLayout>
-                                        <Label Text="{Binding MoreExercisesText}"
-                                               IsVisible="{Binding HasMoreExercises}"
-                                               TextColor="{DynamicResource KineticTextMuted}"
-                                               FontSize="12"
-                                               Margin="0,2,0,0" />
+                                    <!-- Empty Workouts Hint inside Program Card -->
+                                    <Label Text="Добавьте тренировочные дни и упражнения в эту программу."
+                                           IsVisible="{Binding HasNoWorkouts}"
+                                           TextColor="{DynamicResource KineticTextMuted}"
+                                           FontSize="13" />
+
+                                    <!-- Workout Days List inside Program Card -->
+                                    <VerticalStackLayout IsVisible="{Binding HasWorkouts}"
+                                                         BindableLayout.ItemsSource="{Binding Workouts}"
+                                                         Spacing="10">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:WorkoutDayCardItem">
+                                                <Border BackgroundColor="{DynamicResource KineticWell}"
+                                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                                        StrokeThickness="1"
+                                                        StrokeShape="RoundRectangle 12"
+                                                        Padding="12,11">
+                                                    <VerticalStackLayout Spacing="8">
+
+                                                        <!-- Workout Header: Day Pill + Title/Subtitle + Start CTA -->
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                                            <Grid.GestureRecognizers>
+                                                                <TapGestureRecognizer Tapped="OnWorkoutRowTapped" />
+                                                            </Grid.GestureRecognizers>
+
+                                                            <Border BackgroundColor="{DynamicResource KineticSurface}"
+                                                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                                                    StrokeThickness="1"
+                                                                    StrokeShape="RoundRectangle 8"
+                                                                    Padding="8,5"
+                                                                    VerticalOptions="Center">
+                                                                <Border.Triggers>
+                                                                    <DataTrigger TargetType="Border" Binding="{Binding HasAssignedDay}" Value="True">
+                                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                                    </DataTrigger>
+                                                                </Border.Triggers>
+                                                                <Label Text="{Binding DayBadgeText}"
+                                                                       TextColor="{DynamicResource KineticTextSecondary}"
+                                                                       FontSize="11"
+                                                                       FontAttributes="Bold">
+                                                                    <Label.Triggers>
+                                                                        <DataTrigger TargetType="Label" Binding="{Binding HasAssignedDay}" Value="True">
+                                                                            <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
+                                                                        </DataTrigger>
+                                                                    </Label.Triggers>
+                                                                </Label>
+                                                            </Border>
+
+                                                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                                <Label Text="{Binding Name}"
+                                                                       TextColor="{DynamicResource KineticText}"
+                                                                       FontSize="15"
+                                                                       FontAttributes="Bold"
+                                                                       LineBreakMode="TailTruncation" />
+                                                                <Label Text="{Binding ScheduleSubtitle}"
+                                                                       TextColor="{DynamicResource KineticTextSecondary}"
+                                                                       FontSize="12"
+                                                                       LineBreakMode="TailTruncation" />
+                                                            </VerticalStackLayout>
+
+                                                            <Button Grid.Column="2"
+                                                                    Text="Начать"
+                                                                    Clicked="OnStartWorkoutClicked"
+                                                                    Style="{StaticResource VoltButton}"
+                                                                    HeightRequest="34"
+                                                                    Padding="14,0"
+                                                                    FontSize="12"
+                                                                    VerticalOptions="Center" />
+                                                        </Grid>
+
+                                                        <!-- Compact Exercise Preview (Tap opens workout composition) -->
+                                                        <VerticalStackLayout IsVisible="{Binding HasExercises}" Spacing="4">
+                                                            <VerticalStackLayout.GestureRecognizers>
+                                                                <TapGestureRecognizer Tapped="OnWorkoutRowTapped" />
+                                                            </VerticalStackLayout.GestureRecognizers>
+                                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding PreviewExercises}" Spacing="3">
+                                                                <BindableLayout.ItemTemplate>
+                                                                    <DataTemplate x:DataType="repo:ProgramWorkoutExercisePreview">
+                                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                            <Label Text="{Binding ExerciseName}"
+                                                                                   TextColor="{DynamicResource KineticText}"
+                                                                                   FontSize="12"
+                                                                                   LineBreakMode="TailTruncation" />
+                                                                            <Label Grid.Column="1"
+                                                                                   Text="{Binding SummaryText}"
+                                                                                   TextColor="{DynamicResource KineticTextMuted}"
+                                                                                   FontSize="11" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </BindableLayout.ItemTemplate>
+                                                            </VerticalStackLayout>
+                                                            <Label Text="{Binding MoreExercisesText}"
+                                                                   IsVisible="{Binding HasMoreExercises}"
+                                                                   TextColor="{DynamicResource KineticTextMuted}"
+                                                                   FontSize="11" />
+                                                        </VerticalStackLayout>
+
+                                                    </VerticalStackLayout>
+                                                </Border>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
                                     </VerticalStackLayout>
 
-                                    <Label Text="Упражнения не добавлены — нажмите «Изменить», чтобы подобрать их."
-                                           IsVisible="{Binding HasNoExercises}"
-                                           TextColor="{DynamicResource KineticTextMuted}"
-                                           FontSize="12" />
+                                    <!-- Single Card Footer CTA: Add Workout Day to this Program -->
+                                    <Button Text="Добавить день"
+                                            Clicked="OnAddWorkoutClicked"
+                                            Style="{StaticResource SecondaryActionButton}"
+                                            HeightRequest="40"
+                                            FontSize="13"
+                                            FontAttributes="Bold" />
 
-                                    <!-- Actions Row -->
-                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,2,0,0">
-                                        <Button Text="Изменить"
-                                                Command="{Binding ViewModel.OpenWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramsPage}"
-                                                CommandParameter="{Binding .}"
-                                                Style="{StaticResource SecondaryActionButton}"
-                                                HeightRequest="40"
-                                                FontSize="13"
-                                                FontAttributes="Bold" />
-                                        <Button Grid.Column="1"
-                                                Text="Начать"
-                                                Command="{Binding ViewModel.StartWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramsPage}"
-                                                CommandParameter="{Binding .}"
-                                                Style="{StaticResource VoltButton}"
-                                                HeightRequest="40"
-                                                FontSize="13" />
-                                    </Grid>
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>

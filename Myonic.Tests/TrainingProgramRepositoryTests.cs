@@ -1,7 +1,9 @@
+using Myonic.Core.Calendar;
 using Myonic.Core.Formatting;
 using Myonic.Core.Models;
 using Myonic.Data;
 using Myonic.Data.Repositories;
+using Myonic.Data.Services;
 
 namespace Myonic.Tests;
 
@@ -340,5 +342,78 @@ public class TrainingProgramRepositoryTests : IAsyncLifetime
             Reps = 8
         });
         Assert.True(secondId > list[0].Id);
+    }
+
+    [Fact]
+    public async Task GetAllProgramOverviews_ReturnsMultipleProgramsSortedWithWorkoutsAndExercises()
+    {
+        var exRepo = new ExerciseRepository(_db);
+        var peRepo = new ProgramExerciseRepository(_db);
+        var exId = await exRepo.AddAsync(new Exercise { Name = "Тест Много Программ" });
+
+        var p2 = await _repo.AddProgramAsync(new TrainingProgram { Name = "Сила", Description = "База" });
+        var p1 = await _repo.AddProgramAsync(new TrainingProgram { Name = "Гипертрофия" });
+
+        var w1 = await _repo.AddWorkoutAsync(new ProgramWorkout { ProgramId = p1, Name = "День 1", DefaultDayOfWeek = DayOfWeek.Monday });
+        await peRepo.AddAsync(new ProgramExercise { ProgramWorkoutId = w1, ExerciseId = exId, Sets = 4, Reps = 10 });
+
+        await _repo.AddWorkoutAsync(new ProgramWorkout { ProgramId = p2, Name = "День А", DefaultDayOfWeek = DayOfWeek.Friday });
+
+        var all = await _repo.GetAllProgramOverviewsAsync();
+
+        Assert.Equal(["Гипертрофия", "Сила"], all.Select(p => p.Name));
+        Assert.Equal(4, all[0].TotalSets);
+        Assert.Single(all[0].Workouts);
+        Assert.Equal(DayOfWeek.Monday, all[0].Workouts[0].DefaultDayOfWeek);
+        Assert.Equal(DayOfWeek.Friday, all[1].Workouts[0].DefaultDayOfWeek);
+    }
+
+    [Fact]
+    public async Task WeekdayAssignment_UpdatesScheduleIndicatorsAndPlannedWorkouts()
+    {
+        var scheduleRepo = new WorkoutScheduleRepository(_db);
+        var sessionRepo = new WorkoutSessionRepository(_db);
+        var calendarService = new CalendarService(sessionRepo, scheduleRepo);
+
+        var programId = await _repo.AddProgramAsync(new TrainingProgram { Name = "Неделя" });
+        var futureMonday = DateTime.Today.AddDays(1);
+        while (futureMonday.DayOfWeek != DayOfWeek.Monday)
+            futureMonday = futureMonday.AddDays(1);
+        var futureWednesday = futureMonday.AddDays(2);
+
+        // 1. Назначаем на Понедельник
+        var workoutId = await _repo.AddWorkoutAsync(new ProgramWorkout
+        {
+            ProgramId = programId,
+            Name = "Верх",
+            DefaultDayOfWeek = DayOfWeek.Monday
+        });
+
+        var monIndicators = await calendarService.GetIndicatorsForRangeAsync(futureMonday, futureWednesday);
+        Assert.True(monIndicators[futureMonday].HasPlanned);
+        Assert.False(monIndicators[futureWednesday].HasPlanned);
+
+        var monWorkouts = await calendarService.GetWorkoutsForDateAsync(futureMonday);
+        Assert.Contains(monWorkouts, w => w.Title == "Верх" && w.Status == CalendarWorkoutStatus.Planned);
+
+        // 2. Переносим привязку на Среду
+        var loaded = (await _repo.GetWorkoutAsync(workoutId))!;
+        loaded.DefaultDayOfWeek = DayOfWeek.Wednesday;
+        await _repo.UpdateWorkoutAsync(loaded);
+
+        var updatedIndicators = await calendarService.GetIndicatorsForRangeAsync(futureMonday, futureWednesday);
+        Assert.False(updatedIndicators[futureMonday].HasPlanned);
+        Assert.True(updatedIndicators[futureWednesday].HasPlanned);
+
+        var wedWorkouts = await calendarService.GetWorkoutsForDateAsync(futureWednesday);
+        Assert.Contains(wedWorkouts, w => w.Title == "Верх" && w.Status == CalendarWorkoutStatus.Planned);
+
+        // 3. Снимаем привязку к дню недели
+        loaded.DefaultDayOfWeek = null;
+        await _repo.UpdateWorkoutAsync(loaded);
+
+        var clearedIndicators = await calendarService.GetIndicatorsForRangeAsync(futureMonday, futureWednesday);
+        Assert.False(clearedIndicators[futureMonday].HasPlanned);
+        Assert.False(clearedIndicators[futureWednesday].HasPlanned);
     }
 }
