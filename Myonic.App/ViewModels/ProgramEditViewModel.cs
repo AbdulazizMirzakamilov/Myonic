@@ -1,15 +1,21 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Myonic.Core.Formatting;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
 using Myonic.Services;
-using System.Collections.ObjectModel;
 
 namespace Myonic.ViewModels;
 
-public record WorkoutListItem(int Id, string Name, string DayText);
+public record WorkoutListItem(
+    int Id,
+    string Name,
+    string DayBadgeText,
+    bool HasAssignedDay,
+    string SubtitleText);
 
 public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
 {
@@ -32,6 +38,7 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
     public ObservableCollection<WorkoutListItem> Workouts { get; } = [];
 
     [ObservableProperty] private string _title = "Новая программа";
+    [ObservableProperty] private string _saveButtonText = "Создать программу";
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string? _description;
     [ObservableProperty] private bool _isExisting;
@@ -41,17 +48,18 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
         try
         {
             if (!query.TryGetValue("id", out var value) || !int.TryParse(value?.ToString(), out var id))
-            return;
+                return;
 
-        _program = await _repository.GetProgramAsync(id);
-        if (_program is null) return;
+            _program = await _repository.GetProgramAsync(id);
+            if (_program is null) return;
 
-        Title = "Программа";
-        Name = _program.Name;
-        Description = _program.Description;
-        IsExisting = true;
+            Title = "Настройка программы";
+            SaveButtonText = "Сохранить изменения";
+            Name = _program.Name;
+            Description = _program.Description;
+            IsExisting = true;
 
-        await LoadWorkoutsAsync();
+            await LoadWorkoutsAsync();
         }
         catch (Exception ex)
         {
@@ -64,15 +72,30 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
     {
         if (_program is null) return;
 
-        var items = await _repository.GetWorkoutsAsync(_program.Id);
+        var overview = await _repository.GetProgramOverviewAsync(_program.Id);
+        if (overview is null) return;
 
         Workouts.Clear();
-        foreach (var w in items)
-            Workouts.Add(new WorkoutListItem(w.Id, w.Name, WeekdayText(w.DefaultDayOfWeek)));
-    }
+        foreach (var w in overview.Workouts)
+        {
+            var hasDay = w.DefaultDayOfWeek.HasValue;
+            var badge = hasDay
+                ? WeekdayHelper.ToShortText(w.DefaultDayOfWeek)
+                : $"День {w.Order}";
 
-    private static string WeekdayText(DayOfWeek? day) =>
-        day is null ? "День не задан" : WeekdayHelper.ToText(day);
+            var scheduleText = WeekdayHelper.ToSchedulePhrase(w.DefaultDayOfWeek);
+            var volumeText = w.ExerciseCount > 0
+                ? $"{RussianPluralHelper.Exercises(w.ExerciseCount)} · {RussianPluralHelper.Sets(w.TotalSets)}"
+                : "Пока без упражнений";
+
+            Workouts.Add(new WorkoutListItem(
+                w.Id,
+                w.Name,
+                badge,
+                hasDay,
+                $"{scheduleText} · {volumeText}"));
+        }
+    }
 
     [RelayCommand]
     private async Task SaveAsync()
@@ -87,25 +110,24 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
         {
             if (_program is null)
             {
-                // Новая программа: создаём и остаёмся на экране, чтобы добавить тренировки
                 var id = await _repository.AddProgramAsync(
                     new TrainingProgram { Name = Name, Description = Description });
 
-                _program = await _repository.GetProgramAsync(id);
-                Title = "Программа";
-                Name = _program!.Name;
-                IsExisting = true;
+                ProgramsViewModel.SavePreferredProgramId(id);
+                WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
+                await Shell.Current.GoToAsync("..");
             }
             else
             {
                 _program.Name = Name;
                 _program.Description = Description;
                 await _repository.UpdateProgramAsync(_program);
+                ProgramsViewModel.SavePreferredProgramId(_program.Id);
                 WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
                 await Shell.Current.GoToAsync("..");
             }
         }
-        catch (InvalidOperationException ex)   // дубликат названия
+        catch (InvalidOperationException ex)
         {
             await Shell.Current.DisplayAlertAsync("Ошибка", ex.Message, "OK");
         }

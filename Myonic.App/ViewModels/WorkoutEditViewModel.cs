@@ -10,6 +10,15 @@ using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
+public sealed partial class WeekdayChipItem : ObservableObject
+{
+    public DayOfWeek Day { get; init; }
+    public string ShortName { get; init; } = string.Empty;
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
 public sealed class PlannedExerciseItem
 {
     public int Id { get; init; }
@@ -18,6 +27,8 @@ public sealed class PlannedExerciseItem
     public string OrderText => Order.ToString();
     public string Title { get; init; } = string.Empty;
     public string PlanText { get; init; } = string.Empty;
+    public string ExtraText { get; init; } = string.Empty;
+    public bool HasExtraText => !string.IsNullOrWhiteSpace(ExtraText);
 }
 
 public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
@@ -26,6 +37,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     private readonly IProgramExerciseRepository _exerciseRepository;
     private readonly IServiceProvider _serviceProvider;
     private ProgramWorkout? _workout;
+    private DayOfWeek? _selectedDay;
 
     public WorkoutEditViewModel(
         ITrainingProgramRepository programRepository,
@@ -35,12 +47,30 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         _programRepository = programRepository;
         _exerciseRepository = exerciseRepository;
         _serviceProvider = serviceProvider;
+
+        DayChip0 = new WeekdayChipItem { Day = DayOfWeek.Monday, ShortName = "Пн" };
+        DayChip1 = new WeekdayChipItem { Day = DayOfWeek.Tuesday, ShortName = "Вт" };
+        DayChip2 = new WeekdayChipItem { Day = DayOfWeek.Wednesday, ShortName = "Ср" };
+        DayChip3 = new WeekdayChipItem { Day = DayOfWeek.Thursday, ShortName = "Чт" };
+        DayChip4 = new WeekdayChipItem { Day = DayOfWeek.Friday, ShortName = "Пт" };
+        DayChip5 = new WeekdayChipItem { Day = DayOfWeek.Saturday, ShortName = "Сб" };
+        DayChip6 = new WeekdayChipItem { Day = DayOfWeek.Sunday, ShortName = "Вс" };
+        _allDayChips = [DayChip0, DayChip1, DayChip2, DayChip3, DayChip4, DayChip5, DayChip6];
     }
 
-    public IReadOnlyList<string> DayOptions => WeekdayHelper.Options;
+    private readonly WeekdayChipItem[] _allDayChips;
+
+    public WeekdayChipItem DayChip0 { get; }
+    public WeekdayChipItem DayChip1 { get; }
+    public WeekdayChipItem DayChip2 { get; }
+    public WeekdayChipItem DayChip3 { get; }
+    public WeekdayChipItem DayChip4 { get; }
+    public WeekdayChipItem DayChip5 { get; }
+    public WeekdayChipItem DayChip6 { get; }
 
     [ObservableProperty] private string _name = string.Empty;
-    [ObservableProperty] private int _dayIndex;
+    [ObservableProperty] private string _dayScheduleSummaryText = "Свободный график — не привязана к дню недели";
+    [ObservableProperty] private string _exercisesSummaryText = "Пока без упражнений";
 
     public ObservableCollection<PlannedExerciseItem> Exercises { get; } = [];
 
@@ -51,11 +81,14 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
             if (!query.TryGetValue("id", out var value) || !int.TryParse(value?.ToString(), out var id))
                 return;
 
+            if (_workout != null && _workout.Id == id)
+                return;
+
             _workout = await _programRepository.GetWorkoutAsync(id);
             if (_workout is null) return;
 
             Name = _workout.Name;
-            DayIndex = WeekdayHelper.ToIndex(_workout.DefaultDayOfWeek);
+            ApplySelectedDay(_workout.DefaultDayOfWeek);
 
             await LoadExercisesAsync();
         }
@@ -65,6 +98,25 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         }
     }
 
+    [RelayCommand]
+    private void SelectDay(WeekdayChipItem? chip)
+    {
+        if (chip is null) return;
+        var nextDay = _selectedDay == chip.Day ? (DayOfWeek?)null : chip.Day;
+        ApplySelectedDay(nextDay);
+    }
+
+    private void ApplySelectedDay(DayOfWeek? day)
+    {
+        _selectedDay = day;
+        foreach (var chip in _allDayChips)
+            chip.IsSelected = day.HasValue && chip.Day == day.Value;
+
+        DayScheduleSummaryText = day.HasValue
+            ? $"По расписанию: {WeekdayHelper.ToSchedulePhrase(day).ToLowerInvariant()}"
+            : "Свободный график — не привязана к дню недели";
+    }
+
     public async Task LoadExercisesAsync()
     {
         if (_workout is null) return;
@@ -72,8 +124,11 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         var items = await _exerciseRepository.GetByWorkoutIdAsync(_workout.Id);
         Exercises.Clear();
 
+        var totalSets = 0;
         foreach (var ex in items)
         {
+            totalSets += ex.Sets;
+
             var planText = PlanTextFormatter.Format(
                 ex.Sets,
                 ex.Reps,
@@ -82,15 +137,26 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
                 ex.Rpe,
                 ex.RpeMax);
 
+            var extras = new List<string>();
+            if (ex.RestSeconds.HasValue && ex.RestSeconds.Value > 0)
+                extras.Add($"Отдых {ex.RestSeconds.Value} с");
+            if (!string.IsNullOrWhiteSpace(ex.Notes))
+                extras.Add(ex.Notes.Trim());
+
             Exercises.Add(new PlannedExerciseItem
             {
                 Id = ex.Id,
                 ExerciseId = ex.ExerciseId,
                 Order = ex.Order,
                 Title = ex.ExerciseName,
-                PlanText = planText
+                PlanText = planText,
+                ExtraText = string.Join(" · ", extras)
             });
         }
+
+        ExercisesSummaryText = items.Count > 0
+            ? $"{RussianPluralHelper.Exercises(items.Count)} · {RussianPluralHelper.Sets(totalSets)}"
+            : "Пока без упражнений";
     }
 
     [RelayCommand]
@@ -118,7 +184,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     }
 
     [RelayCommand]
-    private async Task OpenExerciseAsync(PlannedExerciseItem item)
+    private async Task OpenExerciseAsync(PlannedExerciseItem? item)
     {
         if (item is null) return;
 
@@ -132,19 +198,45 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     }
 
     [RelayCommand]
-    private async Task MoveUpAsync(PlannedExerciseItem item)
+    private async Task ShowExerciseActionsAsync(PlannedExerciseItem? item)
     {
         if (item is null) return;
-        await _exerciseRepository.MoveUpAsync(item.Id);
-        await LoadExercisesAsync();
-    }
 
-    [RelayCommand]
-    private async Task MoveDownAsync(PlannedExerciseItem item)
-    {
-        if (item is null) return;
-        await _exerciseRepository.MoveDownAsync(item.Id);
-        await LoadExercisesAsync();
+        var index = Exercises.IndexOf(item);
+        const string optEdit = "Настроить параметры";
+        const string optUp = "Переместить выше";
+        const string optDown = "Переместить ниже";
+        const string optRemove = "Убрать из тренировки";
+
+        var options = new List<string> { optEdit };
+        if (index > 0) options.Add(optUp);
+        if (index >= 0 && index < Exercises.Count - 1) options.Add(optDown);
+
+        var choice = await Shell.Current.DisplayActionSheetAsync(
+            item.Title,
+            "Отмена",
+            optRemove,
+            options.ToArray());
+
+        if (choice == optEdit)
+        {
+            await OpenExerciseAsync(item);
+        }
+        else if (choice == optUp)
+        {
+            await _exerciseRepository.MoveUpAsync(item.Id);
+            await LoadExercisesAsync();
+        }
+        else if (choice == optDown)
+        {
+            await _exerciseRepository.MoveDownAsync(item.Id);
+            await LoadExercisesAsync();
+        }
+        else if (choice == optRemove)
+        {
+            await _exerciseRepository.DeleteAsync(item.Id);
+            await LoadExercisesAsync();
+        }
     }
 
     [RelayCommand]
@@ -159,7 +251,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         }
 
         _workout.Name = Name;
-        _workout.DefaultDayOfWeek = WeekdayHelper.FromIndex(DayIndex);
+        _workout.DefaultDayOfWeek = _selectedDay;
         await _programRepository.UpdateWorkoutAsync(_workout);
         WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
         await Shell.Current.GoToAsync("..");

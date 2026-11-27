@@ -1,3 +1,4 @@
+using Myonic.Core.Formatting;
 using Myonic.Core.Models;
 using Myonic.Data;
 using Myonic.Data.Repositories;
@@ -143,5 +144,79 @@ public class TrainingProgramRepositoryTests : IAsyncLifetime
 
         await _repo.DeleteProgramAsync(id);
         Assert.Equal(countBefore, await _repo.GetCountAsync());
+    }
+
+    [Fact]
+    public async Task GetProgramOverview_ReturnsWorkoutsWithExercisesAndTotals()
+    {
+        var exRepo = new ExerciseRepository(_db);
+        var programExRepo = new ProgramExerciseRepository(_db);
+
+        var programId = await _repo.AddProgramAsync(new TrainingProgram
+        {
+            Name = "Верх / Низ",
+            Description = "4 тренировки в неделю"
+        });
+
+        var w1Id = await _repo.AddWorkoutAsync(new ProgramWorkout
+        {
+            ProgramId = programId,
+            Name = "Верх тела А",
+            DefaultDayOfWeek = DayOfWeek.Monday
+        });
+        var w2Id = await _repo.AddWorkoutAsync(new ProgramWorkout
+        {
+            ProgramId = programId,
+            Name = "Низ тела А",
+            DefaultDayOfWeek = DayOfWeek.Wednesday
+        });
+
+        var benchId = await exRepo.AddAsync(new Exercise { Name = "Тест Жим обзор" });
+        var rowId = await exRepo.AddAsync(new Exercise { Name = "Тест Тяга обзор" });
+        var squatId = await exRepo.AddAsync(new Exercise { Name = "Тест Присед обзор" });
+
+        await programExRepo.AddAsync(new ProgramExercise { ProgramWorkoutId = w1Id, ExerciseId = benchId, Sets = 4, Reps = 8, Weight = 80 });
+        await programExRepo.AddAsync(new ProgramExercise { ProgramWorkoutId = w1Id, ExerciseId = rowId, Sets = 3, Reps = 10 });
+        await programExRepo.AddAsync(new ProgramExercise { ProgramWorkoutId = w2Id, ExerciseId = squatId, Sets = 5, Reps = 5, Weight = 120 });
+
+        var overview = await _repo.GetProgramOverviewAsync(programId);
+
+        Assert.NotNull(overview);
+        Assert.Equal("Верх / Низ", overview.Name);
+        Assert.Equal(2, overview.Workouts.Count);
+        Assert.Equal(3, overview.TotalExercises);
+        Assert.Equal(12, overview.TotalSets);
+
+        var first = overview.Workouts[0];
+        Assert.Equal("Верх тела А", first.Name);
+        Assert.Equal(DayOfWeek.Monday, first.DefaultDayOfWeek);
+        Assert.Equal(2, first.ExerciseCount);
+        Assert.Equal(7, first.TotalSets);
+        Assert.Equal(["Тест Жим обзор", "Тест Тяга обзор"], first.Exercises.Select(e => e.ExerciseName));
+        Assert.Equal("4 × 8, 80 кг", first.Exercises[0].SummaryText);
+
+        var second = overview.Workouts[1];
+        Assert.Equal("Низ тела А", second.Name);
+        Assert.Equal(1, second.ExerciseCount);
+        Assert.Equal(5, second.TotalSets);
+    }
+
+    [Fact]
+    public async Task GetProgramOverview_UnknownId_ReturnsNull()
+    {
+        Assert.Null(await _repo.GetProgramOverviewAsync(999999));
+    }
+
+    [Theory]
+    [InlineData(0, "0 тренировок")]
+    [InlineData(1, "1 тренировка")]
+    [InlineData(2, "2 тренировки")]
+    [InlineData(4, "4 тренировки")]
+    [InlineData(5, "5 тренировок")]
+    [InlineData(11, "11 тренировок")]
+    [InlineData(21, "21 тренировка")]
+    public void RussianPluralHelper_FormatsWorkoutsCorrectly(int count, string expected)
+    {
+        Assert.Equal(expected, RussianPluralHelper.Workouts(count));
     }
 }
