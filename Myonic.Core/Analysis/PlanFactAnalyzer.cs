@@ -24,7 +24,8 @@ public sealed record ExercisePlanFactAnalysis(
     int RepsCompliancePercent,
     int OverallCompliancePercent,
     string StatusBadgeText,
-    string ComplianceColorHex);
+    string ComplianceColorHex,
+    int WorkoutExerciseId = 0);
 
 public sealed record WorkoutPlanFactSummary(
     int TotalExercises,
@@ -160,7 +161,8 @@ public static class PlanFactAnalyzer
                 RepsCompliancePercent: 100,
                 OverallCompliancePercent: 100,
                 StatusBadgeText: "Без плана",
-                ComplianceColorHex: "#94A3B8");
+                ComplianceColorHex: "#94A3B8",
+                WorkoutExerciseId: ex.WorkoutExerciseId);
         }
 
         int plannedSets = ex.PlannedSets!.Value;
@@ -231,6 +233,7 @@ public static class PlanFactAnalyzer
             RepsCompliancePercent: repsPercent,
             OverallCompliancePercent: overallPercent,
             StatusBadgeText: badgeText,
-            ComplianceColorHex: colorHex);
+            ComplianceColorHex: colorHex,
+            WorkoutExerciseId: ex.WorkoutExerciseId);
     }
 }

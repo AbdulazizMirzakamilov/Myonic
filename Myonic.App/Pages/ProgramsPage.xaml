@@ -4,6 +4,8 @@
              xmlns:vm="clr-namespace:Myonic.ViewModels"
              xmlns:repo="clr-namespace:Myonic.Core.Repositories;assembly=Myonic.Core"
              xmlns:conv="clr-namespace:Myonic.Converters"
+             xmlns:views="clr-namespace:Myonic.Views"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.ProgramsPage"
              x:DataType="vm:ProgramsViewModel"
              x:Name="ThisPage"
@@ -22,46 +24,7 @@
                              HorizontalOptions="Fill">
 
                         <!-- Active Workout Banner (Sticky Top) -->
-            <Border IsVisible="{Binding ActiveWorkoutTracker.HasActiveSession}"
-                    Stroke="{DynamicResource KineticVolt}"
-                    StrokeThickness="1.5"
-                    BackgroundColor="{DynamicResource KineticSurface}"
-                    StrokeShape="RoundRectangle 12"
-                    Padding="14,10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="3">
-                        <Label Text="{Binding ActiveWorkoutTracker.Title}"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold"
-                               LineBreakMode="TailTruncation" />
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
-                                    StrokeThickness="1"
-                                    StrokeShape="RoundRectangle 6"
-                                    Padding="6,2">
-                                <Label Text="{Binding ActiveWorkoutTracker.DurationText}"
-                                       TextColor="{DynamicResource KineticVolt}"
-                                       FontSize="12"
-                                       FontAttributes="Bold" />
-                            </Border>
-                            <Label Text="Идёт тренировка"
-                                   TextColor="{DynamicResource KineticTextMuted}"
-                                   FontSize="12"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Продолжить"
-                            Command="{Binding ActiveWorkoutTracker.ResumeCommand}"
-                            Style="{StaticResource VoltButton}"
-                            HeightRequest="38"
-                            Padding="14,0"
-                            FontSize="13"
-                            VerticalOptions="Center" />
-                </Grid>
-            </Border>
+            <views:ActiveWorkoutBannerView />
 
             <!-- Section Header -->
             <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
@@ -76,7 +39,7 @@
                            FontAttributes="Bold" />
                 </VerticalStackLayout>
                 <Button Grid.Column="1"
-                        Text="+ Создать"
+                        Text="Создать"
                         Command="{Binding AddCommand}"
                         Style="{StaticResource VoltButton}"
                         HeightRequest="38"
@@ -97,19 +60,16 @@
                                 Padding="16,14">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer
-                                    Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.OpenCommand}"
+                                    Command="{Binding ViewModel.OpenCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramsPage}"
                                     CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
-                                <!-- Top Row: Icon + Title + Days Badge -->
-                                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
-                                    <Label Text="📋" FontSize="18" VerticalOptions="Center" />
-                                    <Label Text="{Binding Name}"
-                                           TextColor="{DynamicResource KineticText}"
-                                           FontSize="17"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
-                                </HorizontalStackLayout>
+                                <!-- Top Row: Title + Days Badge -->
+                                <Label Text="{Binding Name}"
+                                       TextColor="{DynamicResource KineticText}"
+                                       FontSize="17"
+                                       FontAttributes="Bold"
+                                       VerticalOptions="Center" />
 
                                 <Border Grid.Column="1"
                                         BackgroundColor="{DynamicResource KineticWell}"
@@ -134,19 +94,13 @@
                                        LineBreakMode="TailTruncation"
                                        MaxLines="2" />
 
-                                <!-- Bottom Row: Action Hint + Chevron -->
-                                <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                                    <Label Text="Нажмите, чтобы настроить дни и упражнения"
-                                           TextColor="{DynamicResource KineticTextMuted}"
-                                           FontSize="12"
-                                           VerticalOptions="Center" />
-                                    <Label Grid.Column="1"
-                                           Text="›"
-                                           TextColor="{DynamicResource KineticVolt}"
-                                           FontSize="22"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
-                                </Grid>
+                                <!-- Bottom Row: Action Hint -->
+                                <Label Grid.Row="2" Grid.ColumnSpan="2"
+                                       Margin="0,4,0,0"
+                                       Text="Нажмите, чтобы настроить дни и упражнения"
+                                       TextColor="{DynamicResource KineticTextMuted}"
+                                       FontSize="12"
+                                       VerticalOptions="Center" />
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -161,7 +115,6 @@
                     StrokeShape="RoundRectangle 16"
                     Padding="24,36">
                 <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                    <Label Text="📋" FontSize="40" HorizontalTextAlignment="Center" />
                     <Label Text="Программ пока нет"
                            TextColor="{DynamicResource KineticText}"
                            FontSize="18"
@@ -171,7 +124,7 @@
                            TextColor="{DynamicResource KineticTextMuted}"
                            FontSize="13"
                            HorizontalTextAlignment="Center" />
-                    <Button Text="+ Создать первую программу"
+                    <Button Text="Создать программу"
                             Command="{Binding AddCommand}"
                             Style="{StaticResource VoltButton}"
                             HeightRequest="46"

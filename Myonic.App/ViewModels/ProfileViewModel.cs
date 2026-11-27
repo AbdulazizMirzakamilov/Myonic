@@ -3,10 +3,11 @@ using CommunityToolkit.Mvvm.Input;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
+using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
-public partial class ProfileViewModel : ObservableObject
+public partial class ProfileViewModel : ObservableObject, IHasActiveWorkoutTracker
 {
     private readonly IWorkoutSessionRepository _sessionRepo;
     private readonly IPersonalRecordRepository _prRepo;
@@ -14,7 +15,7 @@ public partial class ProfileViewModel : ObservableObject
     private readonly IBodyMeasurementRepository? _bodyMeasurementRepo;
     private readonly IGoalRepository? _goalRepo;
 
-    public Myonic.Services.IActiveWorkoutTracker ActiveWorkoutTracker { get; }
+    public IActiveWorkoutTracker ActiveWorkoutTracker { get; }
 
     public ProfileViewModel(
         IWorkoutSessionRepository sessionRepo,
@@ -129,9 +130,10 @@ public partial class ProfileViewModel : ObservableObject
 
             if (_goalRepo != null)
             {
-                await _goalRepo.SyncCurrentValuesAsync();
-                var activeGoals = await _goalRepo.GetActiveGoalsAsync();
                 var allGoals = await _goalRepo.GetAllGoalsAsync();
+                var activeGoals = allGoals
+                    .Where(g => g.Status == GoalStatus.Active && !g.IsTargetMet)
+                    .ToList();
 
                 ActiveGoalsCount = activeGoals.Count;
                 AchievedGoalsCount = allGoals.Count(g => g.Status == GoalStatus.Achieved || g.IsTargetMet);

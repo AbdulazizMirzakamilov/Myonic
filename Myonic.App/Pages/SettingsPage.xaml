@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:Myonic.ViewModels"
              xmlns:models="clr-namespace:Myonic.Core.Models;assembly=Myonic.Core"
              xmlns:views="clr-namespace:Myonic.Views"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.SettingsPage"
              x:DataType="vm:SettingsViewModel"
              x:Name="ThisPage"
@@ -41,11 +42,15 @@
                                     StrokeThickness="1.5"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="10,14">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsDarkTheme}" Value="True">
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding SelectDarkThemeCommand}" />
                                 </Border.GestureRecognizers>
-                                <VerticalStackLayout HorizontalOptions="Center" Spacing="6">
-                                    <Label Text="🌙" FontSize="22" HorizontalTextAlignment="Center" />
+                                <VerticalStackLayout HorizontalOptions="Center" Spacing="4">
                                     <Label Text="Тёмная"
                                            TextColor="{DynamicResource KineticText}"
                                            FontSize="13"
@@ -65,11 +70,15 @@
                                     StrokeThickness="1.5"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="10,14">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsLightTheme}" Value="True">
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding SelectLightThemeCommand}" />
                                 </Border.GestureRecognizers>
-                                <VerticalStackLayout HorizontalOptions="Center" Spacing="6">
-                                    <Label Text="☀️" FontSize="22" HorizontalTextAlignment="Center" />
+                                <VerticalStackLayout HorizontalOptions="Center" Spacing="4">
                                     <Label Text="Светлая"
                                            TextColor="{DynamicResource KineticText}"
                                            FontSize="13"
@@ -89,11 +98,15 @@
                                     StrokeThickness="1.5"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="10,14">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSystemTheme}" Value="True">
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding SelectSystemThemeCommand}" />
                                 </Border.GestureRecognizers>
-                                <VerticalStackLayout HorizontalOptions="Center" Spacing="6">
-                                    <Label Text="📱" FontSize="22" HorizontalTextAlignment="Center" />
+                                <VerticalStackLayout HorizontalOptions="Center" Spacing="4">
                                     <Label Text="Системная"
                                            TextColor="{DynamicResource KineticText}"
                                            FontSize="13"
@@ -127,7 +140,7 @@
                         <!-- PR Badges -->
                         <Grid ColumnDefinitions="*,Auto" Padding="0,10" VerticalOptions="Center">
                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
-                                <Label Text="Рекорды 🏆 PR"
+                                <Label Text="Рекорды PR"
                                        TextColor="{DynamicResource KineticText}"
                                        FontSize="15"
                                        FontAttributes="Bold" />
@@ -311,7 +324,7 @@
 
                         <!-- Test Notification Button -->
                         <VerticalStackLayout Padding="0,14,0,10" Spacing="10">
-                            <Button Text="🔔 Проверить тестовое уведомление"
+                            <Button Text="Отправить тестовое уведомление"
                                     Command="{Binding SendTestNotificationCommand}"
                                     IsEnabled="{Binding IsNotTestingNotification}"
                                     BackgroundColor="{DynamicResource KineticWell}"
@@ -330,12 +343,12 @@
                                     StrokeThickness="1">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="BackgroundColor" Value="#1A2E22" />
-                                        <Setter Property="Stroke" Value="#22C55E" />
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#DCFCE7, Dark=#1A2E22}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticEmerald}" />
                                         <Style.Triggers>
                                             <DataTrigger TargetType="Border" Binding="{Binding IsTestNotificationSuccess}" Value="False">
-                                                <Setter Property="BackgroundColor" Value="#2E1A1A" />
-                                                <Setter Property="Stroke" Value="#EF4444" />
+                                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FEE2E2, Dark=#2E1A1A}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource KineticCrimson}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -345,10 +358,10 @@
                                        HorizontalTextAlignment="Center">
                                     <Label.Style>
                                         <Style TargetType="Label">
-                                            <Setter Property="TextColor" Value="#4ADE80" />
+                                            <Setter Property="TextColor" Value="{DynamicResource KineticEmerald}" />
                                             <Style.Triggers>
                                                 <DataTrigger TargetType="Label" Binding="{Binding IsTestNotificationSuccess}" Value="False">
-                                                    <Setter Property="TextColor" Value="#F87171" />
+                                                    <Setter Property="TextColor" Value="{DynamicResource KineticCrimson}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -431,10 +444,9 @@
                                         Text="{Binding ApiKeyVisibilityIcon}"
                                         Command="{Binding ToggleApiKeyVisibilityCommand}"
                                         Style="{StaticResource SecondaryActionButton}"
-                                        WidthRequest="46"
                                         HeightRequest="42"
-                                        Padding="0"
-                                        FontSize="16" />
+                                        Padding="12,0"
+                                        FontSize="12" />
                             </Grid>
                         </VerticalStackLayout>
 
@@ -502,14 +514,14 @@
 
                         <!-- Buttons: Save & Test -->
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <Button Text="💾 Сохранить настройки"
+                            <Button Text="Сохранить настройки"
                                     Command="{Binding SaveAiSettingsCommand}"
                                     Style="{StaticResource VoltButton}"
                                     HeightRequest="42"
                                     FontSize="12" />
 
                             <Button Grid.Column="1"
-                                    Text="⚡ Проверить связь"
+                                    Text="Проверить связь"
                                     Command="{Binding TestAiConnectionCommand}"
                                     Style="{StaticResource SecondaryActionButton}"
                                     HeightRequest="42"
@@ -535,7 +547,7 @@
                                    LineBreakMode="WordWrap" />
                         </Border>
 
-                        <Label Text="🔒 Ключ и параметры сохраняются локально на вашем устройстве и направляются напрямую выбранному сервису без посредников."
+                        <Label Text="Ключ и параметры сохраняются локально на вашем устройстве и направляются напрямую выбранному сервису без посредников."
                                TextColor="{DynamicResource KineticTextMuted}"
                                FontSize="11" />
 
@@ -581,7 +593,7 @@
                         <BoxView HeightRequest="1" Color="{DynamicResource KineticBorderSubtle}" />
 
                         <!-- Create SQLite Backup Button -->
-                        <Button Text="💾 Создать резервную копию базы (.db3)"
+                        <Button Text="Создать резервную копию базы (.db3)"
                                 Command="{Binding CreateSqliteBackupCommand}"
                                 Style="{StaticResource VoltButton}"
                                 HeightRequest="44"
@@ -589,14 +601,14 @@
 
                         <!-- Export / Import JSON Buttons -->
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <Button Text="📤 Экспорт в JSON"
+                            <Button Text="Экспорт в JSON"
                                     Command="{Binding ExportJsonCommand}"
                                     Style="{StaticResource SecondaryActionButton}"
                                     HeightRequest="42"
                                     FontSize="12" />
 
                             <Button Grid.Column="1"
-                                    Text="📥 Импорт из JSON"
+                                    Text="Импорт из JSON"
                                     Command="{Binding ImportJsonCommand}"
                                     Style="{StaticResource SecondaryActionButton}"
                                     HeightRequest="42"
@@ -641,20 +653,19 @@
 
                                                 <!-- Share Button -->
                                                 <Button Grid.Column="1"
-                                                        Text="📤"
-                                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.ShareBackupCommand}"
+                                                        Text="Файл"
+                                                        Command="{Binding ViewModel.ShareBackupCommand, Source={x:Reference ThisPage}, x:DataType=pages:SettingsPage}"
                                                         CommandParameter="{Binding .}"
                                                         Style="{StaticResource SecondaryActionButton}"
-                                                        WidthRequest="36"
                                                         HeightRequest="36"
-                                                        Padding="0"
-                                                        FontSize="14"
+                                                        Padding="10,0"
+                                                        FontSize="11"
                                                         VerticalOptions="Center" />
 
                                                 <!-- Restore Button -->
                                                 <Button Grid.Column="2"
                                                         Text="Восстановить"
-                                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RestoreBackupCommand}"
+                                                        Command="{Binding ViewModel.RestoreBackupCommand, Source={x:Reference ThisPage}, x:DataType=pages:SettingsPage}"
                                                         CommandParameter="{Binding .}"
                                                         Style="{StaticResource SecondaryActionButton}"
                                                         HeightRequest="36"
@@ -665,10 +676,10 @@
                                                 <!-- Delete Button -->
                                                 <Button Grid.Column="3"
                                                         Text="✕"
-                                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.DeleteBackupCommand}"
+                                                        Command="{Binding ViewModel.DeleteBackupCommand, Source={x:Reference ThisPage}, x:DataType=pages:SettingsPage}"
                                                         CommandParameter="{Binding .}"
                                                         Style="{StaticResource SecondaryActionButton}"
-                                                        TextColor="Red"
+                                                        TextColor="{DynamicResource KineticCrimson}"
                                                         WidthRequest="36"
                                                         HeightRequest="36"
                                                         Padding="0"
@@ -688,13 +699,13 @@
             <!-- 5. DANGER ZONE -->
             <VerticalStackLayout Spacing="8">
                 <Label Text="ОПАСНАЯ ЗОНА (DANGER ZONE)"
-                       TextColor="#EF4444"
+                       TextColor="{DynamicResource KineticCrimson}"
                        FontSize="11"
                        FontAttributes="Bold"
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="#7F1D1D"
+                        Stroke="{DynamicResource KineticCrimson}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16">
@@ -707,10 +718,10 @@
                                TextColor="{DynamicResource KineticTextSecondary}"
                                FontSize="12" />
 
-                        <Button Text="⚠️ Очистить все данные тренировок"
+                        <Button Text="Очистить все данные тренировок"
                                 Command="{Binding ClearAllDataCommand}"
                                 Style="{StaticResource SecondaryActionButton}"
-                                TextColor="#EF4444"
+                                TextColor="{DynamicResource KineticCrimson}"
                                 HeightRequest="44"
                                 FontSize="13"
                                 FontAttributes="Bold" />
@@ -729,7 +740,7 @@
                            TextColor="{DynamicResource KineticText}"
                            FontSize="15"
                            FontAttributes="Bold" />
-                    <Label Text="Версия 1.0 (MVP) • .NET 10 MAUI • SQLite-net"
+                    <Label Text="{Binding AppVersionText, StringFormat='Версия {0} • .NET 10 MAUI • SQLite-net'}"
                            TextColor="{DynamicResource KineticTextMuted}"
                            FontSize="12" />
                 </VerticalStackLayout>

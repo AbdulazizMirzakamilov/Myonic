@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class ProgramEditPage : ContentPage
 {
     private readonly ProgramEditViewModel _viewModel;
+    public ProgramEditViewModel ViewModel => _viewModel;
 
     public ProgramEditPage(ProgramEditViewModel viewModel)
     {
@@ -16,6 +17,13 @@ public partial class ProgramEditPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadWorkoutsCommand.ExecuteAsync(null);
+        try
+        {
+            await _viewModel.LoadWorkoutsCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ProgramEditPage] OnAppearing error: {ex}");
+        }
     }
 }

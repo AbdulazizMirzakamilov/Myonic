@@ -57,11 +57,11 @@ public sealed class WorkoutScheduleRepository : IWorkoutScheduleRepository
             }
         }
 
-        var result = new List<PlannedWorkoutSummary>();
+        var summaries = await BuildSummariesAsync(db, matchedWorkoutIds);
+        var result = new List<PlannedWorkoutSummary>(summaries.Count);
         foreach (var workoutId in matchedWorkoutIds)
         {
-            var summary = await BuildSummaryAsync(workoutId);
-            if (summary != null)
+            if (summaries.TryGetValue(workoutId, out var summary))
             {
                 summary.ScheduledDate = targetDate;
                 if (scheduledMap.TryGetValue(workoutId, out var sw))
@@ -92,11 +92,11 @@ public sealed class WorkoutScheduleRepository : IWorkoutScheduleRepository
             ORDER BY pw.ProgramId, pw."Order"
             """);
 
-        var result = new List<PlannedWorkoutSummary>();
+        var summaries = await BuildSummariesAsync(db, workouts.Select(w => w.Id));
+        var result = new List<PlannedWorkoutSummary>(workouts.Count);
         foreach (var w in workouts)
         {
-            var summary = await BuildSummaryAsync(w.Id);
-            if (summary != null)
+            if (summaries.TryGetValue(w.Id, out var summary))
                 result.Add(summary);
         }
 
@@ -154,6 +154,29 @@ public sealed class WorkoutScheduleRepository : IWorkoutScheduleRepository
         var cancelledDates = new HashSet<DateTime>(cancelled.Select(c => c.Date.Date));
 
         return (movedAwayDates, cancelledDates);
+    }
+
+    public async Task<IReadOnlySet<DateTime>> GetActiveScheduledDatesForRangeAsync(DateTime fromDate, DateTime toDate)
+    {
+        await EnsureScheduledWorkoutsForRangeAsync(fromDate, toDate);
+
+        var db = await _database.GetConnectionAsync();
+        var start = fromDate.Date;
+        var end = toDate.Date;
+        if (start > end) (start, end) = (end, start);
+
+        var planned = await db.QueryAsync<ScheduledWorkout>(
+            """
+            SELECT sw.* FROM ScheduledWorkout sw
+            INNER JOIN ProgramWorkout pw ON pw.Id = sw.ProgramWorkoutId
+            INNER JOIN TrainingProgram p ON p.Id = pw.ProgramId
+            WHERE sw.Date >= ? AND sw.Date <= ?
+              AND sw.Status = ?
+              AND p.IsArchived = 0
+            """,
+            start, end, (int)ScheduledWorkoutStatus.Planned);
+
+        return planned.Select(s => s.Date.Date).ToHashSet();
     }
 
     public async Task<ScheduledWorkout> RescheduleWorkoutAsync(int programWorkoutId, DateTime originalDate, DateTime newDate)
@@ -311,60 +334,90 @@ public sealed class WorkoutScheduleRepository : IWorkoutScheduleRepository
             .FirstOrDefaultAsync();
     }
 
-    private async Task<PlannedWorkoutSummary?> BuildSummaryAsync(int programWorkoutId)
+    private static async Task<Dictionary<int, PlannedWorkoutSummary>> BuildSummariesAsync(
+        SQLite.SQLiteAsyncConnection db,
+        IEnumerable<int> workoutIds)
     {
-        var db = await _database.GetConnectionAsync();
-        var workout = await db.FindAsync<ProgramWorkout>(programWorkoutId);
-        if (workout == null) return null;
+        var ids = workoutIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return [];
 
-        var program = await db.FindAsync<TrainingProgram>(workout.ProgramId);
-        var programName = program?.Name ?? "Программа";
+        var placeholders = string.Join(",", Enumerable.Repeat("?", ids.Count));
+        var args = ids.Cast<object>().ToArray();
+
+        var workouts = await db.QueryAsync<ProgramWorkout>(
+            $"SELECT * FROM ProgramWorkout WHERE Id IN ({placeholders})", args);
+        if (workouts.Count == 0)
+            return [];
+
+        var programIds = workouts.Select(w => w.ProgramId).Distinct().ToList();
+        var progPlaceholders = string.Join(",", Enumerable.Repeat("?", programIds.Count));
+        var progArgs = programIds.Cast<object>().ToArray();
+        var programs = await db.QueryAsync<TrainingProgram>(
+            $"SELECT * FROM TrainingProgram WHERE Id IN ({progPlaceholders})", progArgs);
+        var programNames = programs.ToDictionary(p => p.Id, p => p.Name);
 
         var exercises = await db.QueryAsync<ProgramExerciseRow>(
-            """
-            SELECT pe.Id, pe.ExerciseId, e.Name AS ExerciseName, pe."Order",
+            $"""
+            SELECT pe.Id, pe.ProgramWorkoutId, pe.ExerciseId, e.Name AS ExerciseName, pe."Order",
                    pe.Sets, pe.Reps, pe.RepsMax, pe.Weight, pe.Rpe, pe.RpeMax
             FROM ProgramExercise pe
             INNER JOIN Exercise e ON e.Id = pe.ExerciseId
-            WHERE pe.ProgramWorkoutId = ?
-            ORDER BY pe."Order" ASC
+            WHERE pe.ProgramWorkoutId IN ({placeholders})
+            ORDER BY pe.ProgramWorkoutId, pe."Order" ASC
             """,
-            programWorkoutId);
+            args);
 
-        var list = new List<PlannedExerciseItem>();
-        foreach (var ex in exercises)
+        var exercisesByWorkout = exercises
+            .GroupBy(e => e.ProgramWorkoutId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = new Dictionary<int, PlannedWorkoutSummary>(workouts.Count);
+        foreach (var workout in workouts)
         {
-            var planText = PlanTextFormatter.Format(
-                ex.Sets,
-                ex.Reps,
-                ex.RepsMax,
-                ex.Weight,
-                ex.Rpe,
-                ex.RpeMax);
+            var programName = programNames.TryGetValue(workout.ProgramId, out var name) ? name : "Программа";
+            var list = new List<PlannedExerciseItem>();
 
-            list.Add(new PlannedExerciseItem
+            if (exercisesByWorkout.TryGetValue(workout.Id, out var rows))
             {
-                ExerciseId = ex.ExerciseId,
-                ExerciseName = ex.ExerciseName,
-                PlanText = planText
-            });
+                foreach (var ex in rows)
+                {
+                    var planText = PlanTextFormatter.Format(
+                        ex.Sets,
+                        ex.Reps,
+                        ex.RepsMax,
+                        ex.Weight,
+                        ex.Rpe,
+                        ex.RpeMax);
+
+                    list.Add(new PlannedExerciseItem
+                    {
+                        ExerciseId = ex.ExerciseId,
+                        ExerciseName = ex.ExerciseName,
+                        PlanText = planText
+                    });
+                }
+            }
+
+            result[workout.Id] = new PlannedWorkoutSummary
+            {
+                ProgramWorkoutId = workout.Id,
+                ProgramId = workout.ProgramId,
+                ProgramName = programName,
+                WorkoutName = workout.Name,
+                DayOfWeek = workout.DefaultDayOfWeek,
+                ExerciseCount = list.Count,
+                Exercises = list
+            };
         }
 
-        return new PlannedWorkoutSummary
-        {
-            ProgramWorkoutId = workout.Id,
-            ProgramId = workout.ProgramId,
-            ProgramName = programName,
-            WorkoutName = workout.Name,
-            DayOfWeek = workout.DefaultDayOfWeek,
-            ExerciseCount = list.Count,
-            Exercises = list
-        };
+        return result;
     }
 
     private sealed class ProgramExerciseRow
     {
         public int Id { get; set; }
+        public int ProgramWorkoutId { get; set; }
         public int ExerciseId { get; set; }
         public string ExerciseName { get; set; } = string.Empty;
         public int Order { get; set; }

@@ -181,7 +181,8 @@ public partial class WorkoutSessionDetailViewModel : ObservableObject, IQueryAtt
             Exercises.Clear();
             foreach (var an in summary.Exercises)
             {
-                var sessionEx = detail.Exercises.FirstOrDefault(e => e.ExerciseId == an.ExerciseId);
+                var sessionEx = detail.Exercises.FirstOrDefault(e => e.WorkoutExerciseId == an.WorkoutExerciseId)
+                    ?? detail.Exercises.FirstOrDefault(e => e.ExerciseId == an.ExerciseId);
                 var setsList = new List<SessionSetDisplayItem>();
                 if (sessionEx != null)
                 {
@@ -238,6 +239,10 @@ public partial class WorkoutSessionDetailViewModel : ObservableObject, IQueryAtt
                 });
             }
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutSessionDetailViewModel] LoadAsync error: {ex}");
+        }
         finally
         {
             IsLoading = false;
@@ -265,7 +270,7 @@ public partial class WorkoutSessionDetailViewModel : ObservableObject, IQueryAtt
         HasAiError = false;
         AiErrorMessage = null;
 
-        if (!_aiSettingsService.IsConfigured)
+        if (!await _aiSettingsService.IsConfiguredAsync())
         {
             IsAiConfigured = false;
             HasAiError = true;

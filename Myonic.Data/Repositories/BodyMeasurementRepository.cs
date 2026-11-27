@@ -69,11 +69,12 @@ public sealed class BodyMeasurementRepository : IBodyMeasurementRepository
         if (fromDate.HasValue)
         {
             var from = fromDate.Value;
-            return await db.Table<BodyMeasurement>()
+            var recentItems = await db.Table<BodyMeasurement>()
                 .Where(m => m.Date >= from)
-                .OrderBy(m => m.Date)
+                .OrderByDescending(m => m.Date)
                 .Take(limit)
                 .ToListAsync();
+            return recentItems.OrderBy(m => m.Date).ToList();
         }
 
         var items = await db.Table<BodyMeasurement>()

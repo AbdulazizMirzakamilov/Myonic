@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Myonic.Core.Calculators;
+using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
@@ -12,12 +13,12 @@ public sealed class FormulaResultItem
     public string ValueText { get; init; } = string.Empty;
 }
 
-public partial class OneRepMaxViewModel : ObservableObject
+public partial class OneRepMaxViewModel : ObservableObject, IHasActiveWorkoutTracker
 {
-    public const double MinWeight = 20.0;
+    public const double MinWeight = 1.0;
     public const double MaxWeight = 500.0;
 
-    public Myonic.Services.IActiveWorkoutTracker? ActiveWorkoutTracker { get; }
+    public IActiveWorkoutTracker? ActiveWorkoutTracker { get; }
 
     public OneRepMaxViewModel(Myonic.Services.IActiveWorkoutTracker? activeWorkoutTracker = null)
     {

@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class ActiveWorkoutPage : ContentPage
 {
     private readonly ActiveWorkoutViewModel _vm;
+    public ActiveWorkoutViewModel ViewModel => _vm;
 
     public ActiveWorkoutPage(ActiveWorkoutViewModel vm)
     {

@@ -4,6 +4,8 @@ namespace Myonic.Data.Migrations;
 
 internal static class Migrator
 {
+    public static int LatestVersion => Migrations.LatestVersion;
+
     public static async Task MigrateAsync(SQLiteAsyncConnection db)
     {
         var current = await db.ExecuteScalarAsync<int>("PRAGMA user_version");

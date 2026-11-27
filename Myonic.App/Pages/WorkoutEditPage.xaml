@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:Myonic.ViewModels"
+    xmlns:pages="clr-namespace:Myonic.Pages"
     x:Name="ThisPage"
     Title="Тренировка"
     x:DataType="vm:WorkoutEditViewModel"
@@ -65,7 +66,7 @@
                        FontAttributes="Bold"
                        VerticalOptions="Center" />
                 <Button Grid.Column="1"
-                        Text="+ Добавить"
+                        Text="Добавить"
                         Command="{Binding AddExerciseCommand}"
                         Style="{StaticResource SecondaryActionButton}"
                         HeightRequest="38"
@@ -88,7 +89,7 @@
                                    FontSize="15"
                                    FontAttributes="Bold"
                                    HorizontalTextAlignment="Center" />
-                            <Label Text="Нажмите «+ Добавить», чтобы выбрать упражнения из библиотеки."
+                            <Label Text="Нажмите «Добавить», чтобы выбрать упражнения из библиотеки."
                                    TextColor="{DynamicResource KineticTextMuted}"
                                    FontSize="13"
                                    HorizontalTextAlignment="Center" />
@@ -107,7 +108,7 @@
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" VerticalOptions="Center">
                                 <Grid.GestureRecognizers>
                                     <TapGestureRecognizer
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.OpenExerciseCommand}"
+                                        Command="{Binding ViewModel.OpenExerciseCommand, Source={x:Reference ThisPage}, x:DataType=pages:WorkoutEditPage}"
                                         CommandParameter="{Binding .}" />
                                 </Grid.GestureRecognizers>
 
@@ -141,7 +142,7 @@
                                 <!-- Move Up and Down buttons -->
                                 <Button Grid.Column="2"
                                         Text="▲"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.MoveUpCommand}"
+                                        Command="{Binding ViewModel.MoveUpCommand, Source={x:Reference ThisPage}, x:DataType=pages:WorkoutEditPage}"
                                         CommandParameter="{Binding .}"
                                         Style="{StaticResource SecondaryActionButton}"
                                         Padding="0"
@@ -151,7 +152,7 @@
                                         VerticalOptions="Center" />
                                 <Button Grid.Column="3"
                                         Text="▼"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.MoveDownCommand}"
+                                        Command="{Binding ViewModel.MoveDownCommand, Source={x:Reference ThisPage}, x:DataType=pages:WorkoutEditPage}"
                                         CommandParameter="{Binding .}"
                                         Style="{StaticResource SecondaryActionButton}"
                                         Padding="0"

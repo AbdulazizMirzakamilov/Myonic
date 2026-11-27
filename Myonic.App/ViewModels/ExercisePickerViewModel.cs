@@ -44,18 +44,15 @@ public partial class ExercisePickerViewModel : ObservableObject
     private void InitializeMuscleGroupFilters()
     {
         MuscleGroupFilters.Clear();
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.None, DisplayName = "Все", IsSelected = true });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Chest, DisplayName = "Грудь" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Back, DisplayName = "Спина" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Shoulders, DisplayName = "Плечи" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Biceps, DisplayName = "Бицепс" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Triceps, DisplayName = "Трицепс" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Forearms, DisplayName = "Предплечья" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Quadriceps, DisplayName = "Квадрицепсы" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Hamstrings, DisplayName = "Бёдра (задняя)" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Glutes, DisplayName = "Ягодицы" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Calves, DisplayName = "Икры" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Abs, DisplayName = "Пресс" });
+        foreach (var group in Enum.GetValues<MuscleGroup>().OrderBy(g => (int)g))
+        {
+            MuscleGroupFilters.Add(new MuscleGroupFilterItem
+            {
+                Group = group,
+                DisplayName = group == MuscleGroup.None ? "Все" : group.ToShortDisplayText(),
+                IsSelected = group == MuscleGroup.None
+            });
+        }
     }
 
     [RelayCommand]

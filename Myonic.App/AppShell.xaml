@@ -68,21 +68,18 @@
                             <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
                         </DataTrigger>
                     </Border.Triggers>
-                    <Grid ColumnDefinitions="26,*" ColumnSpacing="12" VerticalOptions="Center">
-                        <Label Text="📅" FontSize="16" VerticalOptions="Center" HorizontalOptions="Center" />
-                        <Label Grid.Column="1"
-                               Text="Расписание"
-                               FontSize="14"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               VerticalOptions="Center">
-                            <Label.Triggers>
-                                <DataTrigger TargetType="Label" Binding="{Binding IsScheduleActive}" Value="True">
-                                    <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
-                                    <Setter Property="FontAttributes" Value="Bold" />
-                                </DataTrigger>
-                            </Label.Triggers>
-                        </Label>
-                    </Grid>
+                    <Label Text="Расписание"
+                           Padding="2,0"
+                           FontSize="14"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsScheduleActive}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
+                                <Setter Property="FontAttributes" Value="Bold" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </Border>
                 <Button BackgroundColor="Transparent"
                         BorderColor="Transparent"
@@ -107,21 +104,18 @@
                             <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
                         </DataTrigger>
                     </Border.Triggers>
-                    <Grid ColumnDefinitions="26,*" ColumnSpacing="12" VerticalOptions="Center">
-                        <Label Text="🏋️" FontSize="16" VerticalOptions="Center" HorizontalOptions="Center" />
-                        <Label Grid.Column="1"
-                               Text="Тренинг"
-                               FontSize="14"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               VerticalOptions="Center">
-                            <Label.Triggers>
-                                <DataTrigger TargetType="Label" Binding="{Binding IsTrainingActive}" Value="True">
-                                    <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
-                                    <Setter Property="FontAttributes" Value="Bold" />
-                                </DataTrigger>
-                            </Label.Triggers>
-                        </Label>
-                    </Grid>
+                    <Label Text="Тренинг"
+                           Padding="2,0"
+                           FontSize="14"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsTrainingActive}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
+                                <Setter Property="FontAttributes" Value="Bold" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </Border>
                 <Button BackgroundColor="Transparent"
                         BorderColor="Transparent"
@@ -146,21 +140,18 @@
                             <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
                         </DataTrigger>
                     </Border.Triggers>
-                    <Grid ColumnDefinitions="26,*" ColumnSpacing="12" VerticalOptions="Center">
-                        <Label Text="🧮" FontSize="16" VerticalOptions="Center" HorizontalOptions="Center" />
-                        <Label Grid.Column="1"
-                               Text="1RM"
-                               FontSize="14"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               VerticalOptions="Center">
-                            <Label.Triggers>
-                                <DataTrigger TargetType="Label" Binding="{Binding IsOneRepMaxActive}" Value="True">
-                                    <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
-                                    <Setter Property="FontAttributes" Value="Bold" />
-                                </DataTrigger>
-                            </Label.Triggers>
-                        </Label>
-                    </Grid>
+                    <Label Text="1RM"
+                           Padding="2,0"
+                           FontSize="14"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsOneRepMaxActive}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
+                                <Setter Property="FontAttributes" Value="Bold" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </Border>
                 <Button BackgroundColor="Transparent"
                         BorderColor="Transparent"
@@ -185,21 +176,18 @@
                             <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
                         </DataTrigger>
                     </Border.Triggers>
-                    <Grid ColumnDefinitions="26,*" ColumnSpacing="12" VerticalOptions="Center">
-                        <Label Text="👤" FontSize="16" VerticalOptions="Center" HorizontalOptions="Center" />
-                        <Label Grid.Column="1"
-                               Text="Профиль"
-                               FontSize="14"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               VerticalOptions="Center">
-                            <Label.Triggers>
-                                <DataTrigger TargetType="Label" Binding="{Binding IsProfileActive}" Value="True">
-                                    <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
-                                    <Setter Property="FontAttributes" Value="Bold" />
-                                </DataTrigger>
-                            </Label.Triggers>
-                        </Label>
-                    </Grid>
+                    <Label Text="Профиль"
+                           Padding="2,0"
+                           FontSize="14"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           VerticalOptions="Center">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding IsProfileActive}" Value="True">
+                                <Setter Property="TextColor" Value="{DynamicResource KineticVoltText}" />
+                                <Setter Property="FontAttributes" Value="Bold" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
                 </Border>
                 <Button BackgroundColor="Transparent"
                         BorderColor="Transparent"
@@ -230,7 +218,7 @@
                                 HeightRequest="32"
                                 HorizontalOptions="Center"
                                 VerticalOptions="Center">
-                            <Label Text="⚡" FontSize="14" HorizontalOptions="Center" VerticalOptions="Center" />
+                            <Label Text="M" FontSize="13" FontAttributes="Bold" TextColor="{DynamicResource KineticVolt}" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
                         <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
                             <Label Text="Myonic Athlete"

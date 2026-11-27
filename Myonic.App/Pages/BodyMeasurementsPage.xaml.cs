@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class BodyMeasurementsPage : ContentPage
 {
     private readonly BodyMeasurementsViewModel _vm;
+    public BodyMeasurementsViewModel ViewModel => _vm;
 
     public BodyMeasurementsPage(BodyMeasurementsViewModel viewModel)
     {
@@ -19,11 +20,18 @@ public partial class BodyMeasurementsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (_vm.ActiveWorkoutTracker != null)
+        try
         {
-            await _vm.ActiveWorkoutTracker.RefreshAsync();
+            if (_vm.ActiveWorkoutTracker != null)
+            {
+                await _vm.ActiveWorkoutTracker.RefreshAsync();
+            }
+            await _vm.LoadAsync();
+            ChartView?.Invalidate();
         }
-        await _vm.LoadAsync();
-        ChartView?.Invalidate();
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[BodyMeasurementsPage] OnAppearing error: {ex}");
+        }
     }
 }

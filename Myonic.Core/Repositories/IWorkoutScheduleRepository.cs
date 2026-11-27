@@ -32,6 +32,7 @@ public interface IWorkoutScheduleRepository
     Task<IReadOnlyList<PlannedWorkoutSummary>> GetAllAvailableProgramWorkoutsAsync();
     Task<(IReadOnlySet<DayOfWeek> DefaultDays, IReadOnlySet<DateTime> ScheduledDates)> GetPlannedDayIndicatorsForWeekAsync(DateTime fromDate, DateTime toDate);
     Task<(IReadOnlySet<DateTime> MovedAwayDates, IReadOnlySet<DateTime> CancelledDates)> GetScheduleOverridesForRangeAsync(DateTime fromDate, DateTime toDate);
+    Task<IReadOnlySet<DateTime>> GetActiveScheduledDatesForRangeAsync(DateTime fromDate, DateTime toDate);
     Task<ScheduledWorkout> RescheduleWorkoutAsync(int programWorkoutId, DateTime originalDate, DateTime newDate);
     Task<ScheduledWorkout> ScheduleWorkoutAsync(int programWorkoutId, DateTime targetDate);
     Task CancelScheduledWorkoutAsync(int programWorkoutId, DateTime date);

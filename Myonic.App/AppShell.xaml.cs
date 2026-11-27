@@ -99,19 +99,6 @@ namespace Myonic
             }
         }
 
-        protected override void OnNavigating(ShellNavigatingEventArgs args)
-        {
-            base.OnNavigating(args);
-
-            // Subpage reset on tab switch disabled to preserve active workout state
-            if (false && (args.Source == ShellNavigationSource.ShellItemChanged ||
-                args.Source == ShellNavigationSource.ShellSectionChanged ||
-                args.Source == ShellNavigationSource.ShellContentChanged))
-            {
-                ResetSubpagesToRoot();
-            }
-        }
-
         protected override void OnNavigated(ShellNavigatedEventArgs args)
         {
             base.OnNavigated(args);
@@ -140,7 +127,8 @@ namespace Myonic
             {
                 oneRepMax = true;
             }
-            else if (loc.Contains("profile") || loc.Contains("setting") || loc.Contains("personalrecord"))
+            else if (loc.Contains("profile") || loc.Contains("setting") || loc.Contains("personalrecord")
+                || loc.Contains("bodymeasurement") || loc.Contains("goal") || loc.Contains("workouthistory"))
             {
                 profile = true;
             }

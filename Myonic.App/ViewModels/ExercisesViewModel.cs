@@ -43,6 +43,7 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
     private readonly IExerciseRepository _repository;
     private readonly List<ExerciseListItem> _allFilteredExercises = [];
     private int _loadedCount;
+    private int _loadRequestId;
     private CancellationTokenSource? _searchCts;
     public IActiveWorkoutTracker? ActiveWorkoutTracker { get; }
 
@@ -83,18 +84,15 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
     private void InitializeMuscleGroupFilters()
     {
         MuscleGroupFilters.Clear();
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.None, DisplayName = "Все мышцы", IsSelected = true });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Chest, DisplayName = "Грудь" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Back, DisplayName = "Спина" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Shoulders, DisplayName = "Плечи" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Biceps, DisplayName = "Бицепс" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Triceps, DisplayName = "Трицепс" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Forearms, DisplayName = "Предплечья" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Quadriceps, DisplayName = "Квадрицепсы" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Hamstrings, DisplayName = "Бёдра (задняя)" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Glutes, DisplayName = "Ягодицы" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Calves, DisplayName = "Икры" });
-        MuscleGroupFilters.Add(new MuscleGroupFilterItem { Group = MuscleGroup.Abs, DisplayName = "Пресс" });
+        foreach (var group in Enum.GetValues<MuscleGroup>().OrderBy(g => (int)g))
+        {
+            MuscleGroupFilters.Add(new MuscleGroupFilterItem
+            {
+                Group = group,
+                DisplayName = group == MuscleGroup.None ? "Все мышцы" : group.ToShortDisplayText(),
+                IsSelected = group == MuscleGroup.None
+            });
+        }
     }
 
     partial void OnSearchTextChanged(string value)
@@ -178,6 +176,7 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
     [RelayCommand]
     public async Task LoadAsync()
     {
+        var requestId = Interlocked.Increment(ref _loadRequestId);
         ExerciseType? typeFilter = FilterIndex switch
         {
             1 => ExerciseType.Compound,
@@ -186,6 +185,7 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
         };
 
         var items = await _repository.GetAllAsync(SearchText, SelectedMuscleGroup, typeFilter);
+        if (requestId != _loadRequestId) return;
 
         _allFilteredExercises.Clear();
         foreach (var e in items)

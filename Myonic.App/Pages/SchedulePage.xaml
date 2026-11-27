@@ -5,6 +5,8 @@
              xmlns:calendar="clr-namespace:Myonic.Core.Calendar;assembly=Myonic.Core"
              xmlns:repo="clr-namespace:Myonic.Core.Repositories;assembly=Myonic.Core"
              xmlns:conv="clr-namespace:Myonic.Converters"
+             xmlns:views="clr-namespace:Myonic.Views"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.SchedulePage"
              x:DataType="vm:ScheduleViewModel"
              x:Name="ThisPage"
@@ -27,52 +29,14 @@
         </ResourceDictionary>
     </ContentPage.Resources>
 
-    <ScrollView>
-        <VerticalStackLayout Padding="{OnIdiom Phone='16,12,16,40', Desktop='28,20,28,40'}"
-                             Spacing="16"
-                             HorizontalOptions="Fill">
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="{OnIdiom Phone='16,12,16,40', Desktop='28,20,28,40'}"
+                                 Spacing="16"
+                                 HorizontalOptions="Fill">
 
-                        <!-- Active Workout Banner (Sticky Top) -->
-            <Border IsVisible="{Binding ActiveWorkoutTracker.HasActiveSession}"
-                    Stroke="{DynamicResource KineticVolt}"
-                    StrokeThickness="1.5"
-                    BackgroundColor="{DynamicResource KineticSurface}"
-                    StrokeShape="RoundRectangle 12"
-                    Padding="14,10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="3">
-                        <Label Text="{Binding ActiveWorkoutTracker.Title}"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold"
-                               LineBreakMode="TailTruncation" />
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
-                                    StrokeThickness="1"
-                                    StrokeShape="RoundRectangle 6"
-                                    Padding="6,2">
-                                <Label Text="{Binding ActiveWorkoutTracker.DurationText}"
-                                       TextColor="{DynamicResource KineticVolt}"
-                                       FontSize="12"
-                                       FontAttributes="Bold" />
-                            </Border>
-                            <Label Text="Идёт тренировка"
-                                   TextColor="{DynamicResource KineticTextMuted}"
-                                   FontSize="12"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Продолжить"
-                            Command="{Binding ActiveWorkoutTracker.ResumeCommand}"
-                            Style="{StaticResource VoltButton}"
-                            HeightRequest="38"
-                            Padding="14,0"
-                            FontSize="13"
-                            VerticalOptions="Center" />
-                </Grid>
-            </Border>
+                <!-- Active Workout Banner (Sticky Top) -->
+                <views:ActiveWorkoutBannerView />
 
             <!-- Calendar Header: Month/Year, Navigation & View Switcher (Week / Month) -->
             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="12" VerticalOptions="Center">
@@ -581,7 +545,7 @@
                                                    FontAttributes="Bold">
                                                 <Label.Triggers>
                                                     <DataTrigger TargetType="Label" Binding="{Binding IsCompleted}" Value="True">
-                                                        <Setter Property="TextColor" Value="#0F172A" />
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#0F172A}" />
                                                     </DataTrigger>
                                                     <DataTrigger TargetType="Label" Binding="{Binding IsPlanned}" Value="True">
                                                         <Setter Property="TextColor" Value="{DynamicResource KineticIceBlue}" />
@@ -596,7 +560,7 @@
                                                    FontAttributes="Bold">
                                                 <Label.Triggers>
                                                     <DataTrigger TargetType="Label" Binding="{Binding IsCompleted}" Value="True">
-                                                        <Setter Property="TextColor" Value="#0F172A" />
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#0F172A}" />
                                                     </DataTrigger>
                                                     <DataTrigger TargetType="Label" Binding="{Binding IsPlanned}" Value="True">
                                                         <Setter Property="TextColor" Value="{DynamicResource KineticIceBlue}" />
@@ -685,7 +649,7 @@
 
                                 <!-- Action Button: Details for Completed, Start for Planned -->
                                 <Button Text="Подробнее о тренировке"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.OpenWorkoutDetailCommand}"
+                                        Command="{Binding ViewModel.OpenWorkoutDetailCommand, Source={x:Reference ThisPage}, x:DataType=pages:SchedulePage}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding CanViewDetails}"
                                         Style="{StaticResource SecondaryActionButton}"
@@ -693,15 +657,15 @@
                                         FontSize="13" />
 
                                 <Button Text="Начать тренировку"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.StartPlannedWorkoutCommand}"
+                                        Command="{Binding ViewModel.StartPlannedWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:SchedulePage}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding CanStart}"
                                         Style="{StaticResource VoltButton}"
                                         HeightRequest="44"
                                         FontSize="14" />
 
-                                <Button Text="🔁 Перенести на другую дату"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RescheduleWorkoutCommand}"
+                                <Button Text="Перенести на другую дату"
+                                        Command="{Binding ViewModel.RescheduleWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:SchedulePage}"
                                         CommandParameter="{Binding .}"
                                         IsVisible="{Binding CanReschedule}"
                                         Style="{StaticResource SecondaryActionButton}"
@@ -714,7 +678,7 @@
                                         StrokeShape="RoundRectangle 8"
                                         Padding="12,8"
                                         IsVisible="{Binding IsFuture}">
-                                    <Label Text="📅 Тренировка будет доступна в назначенный день"
+                                    <Label Text="Тренировка будет доступна в назначенный день"
                                            TextColor="{DynamicResource KineticTextMuted}"
                                            FontSize="12"
                                            HorizontalTextAlignment="Center" />
@@ -733,7 +697,6 @@
                     StrokeShape="RoundRectangle 16"
                     Padding="20,24">
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                    <Label Text="🛌" FontSize="32" HorizontalTextAlignment="Center" />
                     <Label Text="В этот день тренировок нет"
                            TextColor="{DynamicResource KineticText}"
                            FontSize="16"
@@ -746,9 +709,56 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Hidden DatePicker for custom date picking -->
-            <DatePicker x:Name="HiddenDatePicker" IsVisible="False" DateSelected="OnRescheduleDateSelected" />
+            </VerticalStackLayout>
+        </ScrollView>
 
-        </VerticalStackLayout>
-    </ScrollView>
+        <!-- Custom Reschedule Date Picker Overlay -->
+        <Grid IsVisible="{Binding IsRescheduleDatePickerVisible}"
+              BackgroundColor="#80000000"
+              InputTransparent="False"
+              Padding="24">
+            <Border BackgroundColor="{DynamicResource KineticSurface}"
+                    Stroke="{DynamicResource KineticBorder}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="20"
+                    VerticalOptions="Center"
+                    HorizontalOptions="Center"
+                    MaximumWidthRequest="380"
+                    MinimumWidthRequest="280">
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="Выберите дату переноса"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="17"
+                           FontAttributes="Bold" />
+                    <Label Text="{Binding RescheduleWorkoutTitle}"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="13"
+                           LineBreakMode="TailTruncation" />
+                    <Border BackgroundColor="{DynamicResource KineticWell}"
+                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="10,4">
+                        <DatePicker Date="{Binding RescheduleTargetDate}"
+                                    Format="D"
+                                    TextColor="{DynamicResource KineticText}" />
+                    </Border>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Text="Отмена"
+                                Command="{Binding CancelCustomRescheduleCommand}"
+                                Style="{StaticResource SecondaryActionButton}"
+                                HeightRequest="42"
+                                FontSize="13" />
+                        <Button Grid.Column="1"
+                                Text="Перенести"
+                                Command="{Binding ConfirmCustomRescheduleCommand}"
+                                Style="{StaticResource VoltButton}"
+                                HeightRequest="42"
+                                FontSize="13" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
 </ContentPage>

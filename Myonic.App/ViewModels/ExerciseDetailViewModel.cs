@@ -308,7 +308,7 @@ public partial class ExerciseDetailViewModel : ObservableObject, IQueryAttributa
         HasAiError = false;
         AiErrorMessage = null;
 
-        if (!_aiSettingsService.IsConfigured)
+        if (!await _aiSettingsService.IsConfiguredAsync())
         {
             IsAiConfigured = false;
             HasAiError = true;

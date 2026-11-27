@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class PersonalRecordsPage : ContentPage
 {
     private readonly PersonalRecordsViewModel _viewModel;
+    public PersonalRecordsViewModel ViewModel => _viewModel;
 
     public PersonalRecordsPage(PersonalRecordsViewModel viewModel)
     {
@@ -16,6 +17,13 @@ public partial class PersonalRecordsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadCommand.ExecuteAsync(null);
+        try
+        {
+            await _viewModel.LoadCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[PersonalRecordsPage] OnAppearing error: {ex}");
+        }
     }
 }

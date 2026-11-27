@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
 
@@ -63,11 +64,18 @@ public class ActiveWorkoutTracker : ObservableObject, IActiveWorkoutTracker
     public ActiveWorkoutTracker(IWorkoutSessionRepository sessionRepo)
     {
         _sessionRepo = sessionRepo;
-        ResumeCommand = new Command(async () =>
+        ResumeCommand = new AsyncRelayCommand(async () =>
         {
-            if (ActiveSessionId.HasValue)
+            try
             {
-                await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={ActiveSessionId.Value}");
+                if (ActiveSessionId.HasValue)
+                {
+                    await Shell.Current.GoToAsync($"{nameof(ActiveWorkoutPage)}?sessionId={ActiveSessionId.Value}");
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[ActiveWorkoutTracker] Resume navigation error: {ex}");
             }
         });
     }
@@ -81,59 +89,41 @@ public class ActiveWorkoutTracker : ObservableObject, IActiveWorkoutTracker
             {
                 if (active != null)
                 {
-                    _startedAt = active.StartedAt;
-                    ActiveSessionId = active.Id;
-                    Title = active.Title;
-                    HasActiveSession = true;
-                    UpdateDuration();
-                    StartTimer();
+                    ApplyStartedStateOnMainThread(active.Id, active.Title, active.StartedAt);
                 }
                 else
                 {
-                    StopTimer();
-                    HasActiveSession = false;
-                    ActiveSessionId = null;
-                    Title = string.Empty;
-                    DurationText = "00:00";
-                    _startedAt = null;
+                    ApplyFinishedStateOnMainThread();
                 }
             });
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"[ActiveWorkoutTracker] RefreshAsync error: {ex}");
         }
     }
 
     public void NotifySessionStarted(int sessionId, string title)
     {
-        _startedAt = DateTime.UtcNow;
-        ActiveSessionId = sessionId;
-        Title = title;
-        HasActiveSession = true;
-        UpdateDuration();
-        StartTimer();
+        var startedAt = DateTime.UtcNow;
+        MainThread.BeginInvokeOnMainThread(() => ApplyStartedStateOnMainThread(sessionId, title, startedAt));
     }
 
     public void NotifySessionFinished()
     {
-        StopTimer();
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            HasActiveSession = false;
-            ActiveSessionId = null;
-            Title = string.Empty;
-            DurationText = "00:00";
-            _startedAt = null;
-        });
+        MainThread.BeginInvokeOnMainThread(ApplyFinishedStateOnMainThread);
     }
 
-    private void StartTimer()
+    private void ApplyStartedStateOnMainThread(int sessionId, string title, DateTime startedAt)
     {
-        if (_timer != null) return;
+        _startedAt = startedAt;
+        ActiveSessionId = sessionId;
+        Title = title;
+        HasActiveSession = true;
+        UpdateDuration();
 
-        MainThread.BeginInvokeOnMainThread(() =>
+        if (_timer == null)
         {
-            if (_timer != null) return;
             var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.GetForCurrentThread();
             if (dispatcher != null)
             {
@@ -142,19 +132,22 @@ public class ActiveWorkoutTracker : ObservableObject, IActiveWorkoutTracker
                 _timer.Tick += (s, e) => UpdateDuration();
                 _timer.Start();
             }
-        });
+        }
     }
 
-    private void StopTimer()
+    private void ApplyFinishedStateOnMainThread()
     {
-        MainThread.BeginInvokeOnMainThread(() =>
+        if (_timer != null)
         {
-            if (_timer != null)
-            {
-                _timer.Stop();
-                _timer = null;
-            }
-        });
+            _timer.Stop();
+            _timer = null;
+        }
+
+        HasActiveSession = false;
+        ActiveSessionId = null;
+        Title = string.Empty;
+        DurationText = "00:00";
+        _startedAt = null;
     }
 
     private void UpdateDuration()

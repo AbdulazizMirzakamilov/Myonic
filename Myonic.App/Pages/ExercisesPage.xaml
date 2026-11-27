@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:Myonic.ViewModels"
              xmlns:conv="clr-namespace:Myonic.Converters"
              xmlns:views="clr-namespace:Myonic.Views"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.ExercisesPage"
              x:DataType="vm:ExercisesViewModel"
              x:Name="ThisPage"
@@ -38,7 +39,7 @@
             </VerticalStackLayout>
 
             <Button Grid.Column="1"
-                    Text="+ Добавить"
+                    Text="Добавить"
                     Command="{Binding AddCommand}"
                     Style="{StaticResource VoltButton}"
                     HeightRequest="38"
@@ -137,7 +138,7 @@
                                     <Setter Property="Stroke" Value="{DynamicResource KineticBorderSubtle}" />
                                     <Style.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="BackgroundColor" Value="#1A3300" />
+                                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#ECFCCB, Dark=#1A3300}" />
                                             <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -145,7 +146,7 @@
                             </Border.Style>
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer
-                                    Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.SelectMuscleGroupCommand}"
+                                    Command="{Binding ViewModel.SelectMuscleGroupCommand, Source={x:Reference ThisPage}, x:DataType=pages:ExercisesPage}"
                                     CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
                             <Label Text="{Binding DisplayName}"
@@ -183,7 +184,6 @@
                         Padding="24,36"
                         Margin="0,16,0,0">
                     <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                        <Label Text="🔍" FontSize="36" HorizontalTextAlignment="Center" />
                         <Label Text="Упражнения не найдены"
                                TextColor="{DynamicResource KineticText}"
                                FontSize="17"
@@ -193,7 +193,7 @@
                                TextColor="{DynamicResource KineticTextMuted}"
                                FontSize="13"
                                HorizontalTextAlignment="Center" />
-                        <Button Text="+ Добавить упражнение"
+                        <Button Text="Добавить упражнение"
                                 Command="{Binding AddCommand}"
                                 Style="{StaticResource VoltButton}"
                                 HeightRequest="44"
@@ -214,10 +214,10 @@
                             Margin="0,3">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer
-                                Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.OpenCommand}"
+                                Command="{Binding ViewModel.OpenCommand, Source={x:Reference ThisPage}, x:DataType=pages:ExercisesPage}"
                                 CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                        <Grid ColumnDefinitions="*" VerticalOptions="Center">
                             <!-- Exercise info & badges -->
                             <VerticalStackLayout Spacing="4" VerticalOptions="Center">
                                 <Label Text="{Binding Name}"
@@ -265,14 +265,6 @@
                                     </Border>
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
-
-                            <!-- Chevron -->
-                            <Label Grid.Column="1"
-                                   Text="›"
-                                   TextColor="{DynamicResource KineticVolt}"
-                                   FontSize="22"
-                                   FontAttributes="Bold"
-                                   VerticalOptions="Center" />
                         </Grid>
                     </Border>
                 </DataTemplate>

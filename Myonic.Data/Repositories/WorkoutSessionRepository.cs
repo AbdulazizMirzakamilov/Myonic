@@ -150,17 +150,20 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
     public async Task DeleteExerciseFromSessionAsync(int workoutExerciseId)
     {
         var db = await _database.GetConnectionAsync();
-        var we = await db.FindAsync<WorkoutExercise>(workoutExerciseId);
-        if (we == null) return;
+        await db.RunInTransactionAsync(conn =>
+        {
+            var we = conn.Find<WorkoutExercise>(workoutExerciseId);
+            if (we == null) return;
 
-        // Удаляем связанные личные рекорды, созданные сетами этого упражнения
-        await db.ExecuteAsync("""
-            DELETE FROM PersonalRecord
-            WHERE SetEntryId IN (SELECT Id FROM SetEntry WHERE WorkoutExerciseId = ?)
-            """, workoutExerciseId);
+            // Удаляем связанные личные рекорды, созданные сетами этого упражнения
+            conn.Execute("""
+                DELETE FROM PersonalRecord
+                WHERE SetEntryId IN (SELECT Id FROM SetEntry WHERE WorkoutExerciseId = ?)
+                """, workoutExerciseId);
 
-        await db.Table<SetEntry>().DeleteAsync(s => s.WorkoutExerciseId == workoutExerciseId);
-        await db.DeleteAsync(we);
+            conn.Execute("DELETE FROM SetEntry WHERE WorkoutExerciseId = ?", workoutExerciseId);
+            conn.Delete(we);
+        });
     }
 
     public async Task<WorkoutSessionDetail?> GetSessionDetailAsync(int sessionId)
@@ -169,77 +172,106 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
         var session = await db.FindAsync<WorkoutSession>(sessionId);
         if (session == null) return null;
 
+        var details = await BuildSessionDetailsAsync(db, [session]);
+        return details.FirstOrDefault();
+    }
+
+    private static async Task<List<WorkoutSessionDetail>> BuildSessionDetailsAsync(
+        SQLite.SQLiteAsyncConnection db,
+        IReadOnlyList<WorkoutSession> sessions)
+    {
+        if (sessions.Count == 0)
+            return [];
+
+        var sessionIds = sessions.Select(s => s.Id).Distinct().ToList();
+        var placeholders = string.Join(",", Enumerable.Repeat("?", sessionIds.Count));
+        var idArgs = sessionIds.Cast<object>().ToArray();
+
         var workoutExercises = await db.QueryAsync<WorkoutExerciseRow>(
-            """
-            SELECT we.Id, we.ExerciseId, e.Name AS ExerciseName, e.Type AS ExerciseType, we."Order",
+            $"""
+            SELECT we.Id, we.WorkoutSessionId, we.ExerciseId, e.Name AS ExerciseName, e.Type AS ExerciseType, we."Order",
                    we.PlannedSets, we.PlannedReps, we.PlannedRepsMax, we.PlannedWeight,
                    we.PlannedRpe, we.PlannedRpeMax, we.Notes
             FROM WorkoutExercise we
             INNER JOIN Exercise e ON e.Id = we.ExerciseId
-            WHERE we.WorkoutSessionId = ?
-            ORDER BY we."Order" ASC
+            WHERE we.WorkoutSessionId IN ({placeholders})
+            ORDER BY we.WorkoutSessionId, we."Order" ASC
             """,
-            sessionId);
-
-        var detail = new WorkoutSessionDetail
-        {
-            Id = session.Id,
-            Title = session.Title,
-            StartedAt = session.StartedAt,
-            FinishedAt = session.FinishedAt,
-            Comment = session.Comment
-        };
+            idArgs);
 
         var allSets = workoutExercises.Count > 0
             ? await db.QueryAsync<SetEntry>(
-                """
+                $"""
                 SELECT se.* FROM SetEntry se
                 INNER JOIN WorkoutExercise we ON we.Id = se.WorkoutExerciseId
-                WHERE we.WorkoutSessionId = ?
+                WHERE we.WorkoutSessionId IN ({placeholders})
                 ORDER BY se.WorkoutExerciseId, se.SetNumber ASC
                 """,
-                sessionId)
+                idArgs)
             : [];
 
         var setsByExercise = allSets
             .GroupBy(s => s.WorkoutExerciseId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        foreach (var row in workoutExercises)
-        {
-            var sets = setsByExercise.TryGetValue(row.Id, out var sList) ? sList : [];
+        var exercisesBySession = workoutExercises
+            .GroupBy(r => r.WorkoutSessionId)
+            .ToDictionary(g => g.Key, g => g.ToList());
 
-            var planText = string.Empty;
-            if (row.PlannedSets.HasValue && row.PlannedReps.HasValue)
+        var result = new List<WorkoutSessionDetail>(sessions.Count);
+        foreach (var session in sessions)
+        {
+            var detail = new WorkoutSessionDetail
             {
-                planText = PlanTextFormatter.Format(
-                    row.PlannedSets.Value,
-                    row.PlannedReps.Value,
-                    row.PlannedRepsMax,
-                    row.PlannedWeight,
-                    row.PlannedRpe,
-                    row.PlannedRpeMax);
+                Id = session.Id,
+                ScheduledWorkoutId = session.ScheduledWorkoutId,
+                Title = session.Title,
+                StartedAt = session.StartedAt,
+                FinishedAt = session.FinishedAt,
+                Comment = session.Comment
+            };
+
+            if (exercisesBySession.TryGetValue(session.Id, out var rows))
+            {
+                foreach (var row in rows)
+                {
+                    var sets = setsByExercise.TryGetValue(row.Id, out var sList) ? sList : [];
+
+                    var planText = string.Empty;
+                    if (row.PlannedSets.HasValue && row.PlannedReps.HasValue)
+                    {
+                        planText = PlanTextFormatter.Format(
+                            row.PlannedSets.Value,
+                            row.PlannedReps.Value,
+                            row.PlannedRepsMax,
+                            row.PlannedWeight,
+                            row.PlannedRpe,
+                            row.PlannedRpeMax);
+                    }
+
+                    detail.Exercises.Add(new SessionExerciseDetail
+                    {
+                        WorkoutExerciseId = row.Id,
+                        ExerciseId = row.ExerciseId,
+                        ExerciseName = row.ExerciseName,
+                        ExerciseType = (ExerciseType)row.ExerciseType,
+                        Order = row.Order,
+                        PlannedSets = row.PlannedSets,
+                        PlannedReps = row.PlannedReps,
+                        PlannedRepsMax = row.PlannedRepsMax,
+                        PlannedWeight = row.PlannedWeight,
+                        PlannedRpe = row.PlannedRpe,
+                        PlannedRpeMax = row.PlannedRpeMax,
+                        PlanText = planText,
+                        Sets = sets
+                    });
+                }
             }
 
-            detail.Exercises.Add(new SessionExerciseDetail
-            {
-                WorkoutExerciseId = row.Id,
-                ExerciseId = row.ExerciseId,
-                ExerciseName = row.ExerciseName,
-                ExerciseType = (ExerciseType)row.ExerciseType,
-                Order = row.Order,
-                PlannedSets = row.PlannedSets,
-                PlannedReps = row.PlannedReps,
-                PlannedRepsMax = row.PlannedRepsMax,
-                PlannedWeight = row.PlannedWeight,
-                PlannedRpe = row.PlannedRpe,
-                PlannedRpeMax = row.PlannedRpeMax,
-                PlanText = planText,
-                Sets = sets
-            });
+            result.Add(detail);
         }
 
-        return detail;
+        return result;
     }
 
     public async Task<SetEntry> AddSetAsync(int workoutExerciseId, double weight, int reps, double? rpe, string? comment = null)
@@ -275,62 +307,68 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
     public async Task DeleteSetAsync(int setId)
     {
         var db = await _database.GetConnectionAsync();
-        var set = await db.FindAsync<SetEntry>(setId);
-        if (set == null) return;
-
-        // Удаляем личный рекорд, если он был зафиксирован этим подходом
-        await db.ExecuteAsync("DELETE FROM PersonalRecord WHERE SetEntryId = ?", setId);
-
-        await db.DeleteAsync(set);
-
-        var remaining = await db.Table<SetEntry>()
-            .Where(s => s.WorkoutExerciseId == set.WorkoutExerciseId)
-            .OrderBy(s => s.SetNumber)
-            .ToListAsync();
-
-        for (int i = 0; i < remaining.Count; i++)
+        await db.RunInTransactionAsync(conn =>
         {
-            var expected = i + 1;
-            if (remaining[i].SetNumber != expected)
+            var set = conn.Find<SetEntry>(setId);
+            if (set == null) return;
+
+            // Удаляем личный рекорд, если он был зафиксирован этим подходом
+            conn.Execute("DELETE FROM PersonalRecord WHERE SetEntryId = ?", setId);
+
+            conn.Delete(set);
+
+            var remaining = conn.Table<SetEntry>()
+                .Where(s => s.WorkoutExerciseId == set.WorkoutExerciseId)
+                .OrderBy(s => s.SetNumber)
+                .ToList();
+
+            for (int i = 0; i < remaining.Count; i++)
             {
-                remaining[i].SetNumber = expected;
-                await db.UpdateAsync(remaining[i]);
+                var expected = i + 1;
+                if (remaining[i].SetNumber != expected)
+                {
+                    remaining[i].SetNumber = expected;
+                    conn.Update(remaining[i]);
+                }
             }
-        }
+        });
     }
 
     public async Task FinishSessionAsync(int sessionId, string? comment = null)
     {
         var db = await _database.GetConnectionAsync();
-        var session = await db.FindAsync<WorkoutSession>(sessionId)
-            ?? throw new ArgumentException($"Сессия с ID {sessionId} не найдена.");
-
-        var finishTime = DateTime.UtcNow;
-        session.FinishedAt = finishTime;
-        if (!string.IsNullOrWhiteSpace(comment))
-            session.Comment = comment.Trim();
-
-        await db.UpdateAsync(session);
-
-        if (session.ScheduledWorkoutId.HasValue)
+        await db.RunInTransactionAsync(conn =>
         {
-            var sw = await db.FindAsync<ScheduledWorkout>(session.ScheduledWorkoutId.Value);
-            if (sw != null)
+            var session = conn.Find<WorkoutSession>(sessionId)
+                ?? throw new ArgumentException($"Сессия с ID {sessionId} не найдена.");
+
+            var finishTime = DateTime.UtcNow;
+            session.FinishedAt = finishTime;
+            if (!string.IsNullOrWhiteSpace(comment))
+                session.Comment = comment.Trim();
+
+            conn.Update(session);
+
+            if (session.ScheduledWorkoutId.HasValue)
             {
-                sw.Status = ScheduledWorkoutStatus.Completed;
-                await db.UpdateAsync(sw);
+                var sw = conn.Find<ScheduledWorkout>(session.ScheduledWorkoutId.Value);
+                if (sw != null)
+                {
+                    sw.Status = ScheduledWorkoutStatus.Completed;
+                    conn.Update(sw);
+                }
             }
-        }
 
-        // Гарантируем, что в базе не останется других незакрытых «зависших» сессий
-        var dangling = await db.Table<WorkoutSession>()
-            .Where(s => s.FinishedAt == null)
-            .ToListAsync();
-        foreach (var d in dangling)
-        {
-            d.FinishedAt = finishTime;
-            await db.UpdateAsync(d);
-        }
+            // Гарантируем, что в базе не останется других незакрытых «зависших» сессий
+            var dangling = conn.Table<WorkoutSession>()
+                .Where(s => s.FinishedAt == null)
+                .ToList();
+            foreach (var d in dangling)
+            {
+                d.FinishedAt = finishTime;
+                conn.Update(d);
+            }
+        });
     }
 
     public async Task DiscardSessionAsync(int sessionId)
@@ -462,15 +500,7 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
             .OrderByDescending(s => s.FinishedAt)
             .ToListAsync();
 
-        var result = new List<WorkoutSessionDetail>();
-        foreach (var s in sessions)
-        {
-            var detail = await GetSessionDetailAsync(s.Id);
-            if (detail != null)
-                result.Add(detail);
-        }
-
-        return result;
+        return await BuildSessionDetailsAsync(db, sessions);
     }
 
     public async Task<ExerciseHistorySummary> GetExerciseHistoryAsync(int exerciseId)
@@ -487,9 +517,24 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
                      ws.StartedAt AS SessionStartedAt
               FROM WorkoutExercise we
               JOIN WorkoutSession ws ON we.WorkoutSessionId = ws.Id
-              WHERE we.ExerciseId = ?
+              WHERE we.ExerciseId = ? AND ws.FinishedAt IS NOT NULL
               ORDER BY ws.StartedAt DESC",
             exerciseId);
+
+        var allSets = rows.Count > 0
+            ? await db.QueryAsync<SetEntry>(
+                @"SELECT se.*
+                  FROM SetEntry se
+                  INNER JOIN WorkoutExercise we ON se.WorkoutExerciseId = we.Id
+                  INNER JOIN WorkoutSession ws ON we.WorkoutSessionId = ws.Id
+                  WHERE we.ExerciseId = ? AND ws.FinishedAt IS NOT NULL
+                  ORDER BY se.WorkoutExerciseId, se.SetNumber ASC",
+                exerciseId)
+            : [];
+
+        var setsByExercise = allSets
+            .GroupBy(s => s.WorkoutExerciseId)
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         var sessions = new List<ExerciseHistoryItem>();
         double allTimeMaxWeight = 0;
@@ -498,12 +543,8 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
 
         foreach (var r in rows)
         {
-            var sets = await db.Table<SetEntry>()
-                .Where(s => s.WorkoutExerciseId == r.WorkoutExerciseId)
-                .OrderBy(s => s.SetNumber)
-                .ToListAsync();
-
-            if (sets.Count == 0) continue;
+            if (!setsByExercise.TryGetValue(r.WorkoutExerciseId, out var sets) || sets.Count == 0)
+                continue;
 
             totalSets += sets.Count;
             var setItems = new List<ExerciseHistorySetItem>();
@@ -800,6 +841,7 @@ public sealed class WorkoutSessionRepository : IWorkoutSessionRepository
     private sealed class WorkoutExerciseRow
     {
         public int Id { get; set; }
+        public int WorkoutSessionId { get; set; }
         public int ExerciseId { get; set; }
         public string ExerciseName { get; set; } = string.Empty;
         public int ExerciseType { get; set; }

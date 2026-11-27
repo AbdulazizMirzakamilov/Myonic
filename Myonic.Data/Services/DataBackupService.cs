@@ -125,30 +125,38 @@ public sealed class DataBackupService : IDataBackupService
             };
         }
 
+        if (root.Metadata.SchemaVersion < 1 || root.Metadata.SchemaVersion > 1)
+        {
+            return new BackupSummary
+            {
+                Success = false,
+                ErrorMessage = $"Неподдерживаемая версия схемы резервной копии: {root.Metadata.SchemaVersion}."
+            };
+        }
+
         var db = await _database.GetConnectionAsync();
 
         try
         {
-            // Execute PRAGMA outside of transaction (SQLite ignores foreign_keys pragma inside a transaction)
-            await db.ExecuteAsync("PRAGMA foreign_keys = OFF");
+            await db.ExecuteAsync("PRAGMA foreign_keys = ON");
 
-            // Execute all deletions and insertions inside an atomic SQLite transaction
+            // Execute all deletions and insertions in topological order inside an atomic SQLite transaction
             await db.RunInTransactionAsync(conn =>
             {
                 // 1. Clear current tables in reverse topological order (children first)
-                conn.Execute("DELETE FROM SetEntry");
                 conn.Execute("DELETE FROM PersonalRecord");
+                conn.Execute("DELETE FROM SetEntry");
                 conn.Execute("DELETE FROM WorkoutExercise");
                 conn.Execute("DELETE FROM WorkoutSession");
-                conn.Execute("DELETE FROM ProgramExercise");
                 conn.Execute("DELETE FROM ScheduledWorkout");
+                conn.Execute("DELETE FROM ProgramExercise");
                 conn.Execute("DELETE FROM ProgramWorkout");
                 conn.Execute("DELETE FROM TrainingProgram");
                 conn.Execute("DELETE FROM BodyMeasurement");
                 conn.Execute("DELETE FROM Goal");
                 conn.Execute("DELETE FROM Exercise");
 
-                // 2. Bulk insert with explicit ID preservation (using InsertOrReplace)
+                // 2. Bulk insert in forward topological order (parents first) preserving explicit IDs
                 InsertOrReplaceList(conn, root.Exercises);
                 InsertOrReplaceList(conn, root.Programs);
                 InsertOrReplaceList(conn, root.Workouts);
@@ -162,9 +170,7 @@ public sealed class DataBackupService : IDataBackupService
                 InsertOrReplaceList(conn, root.Goals);
             });
 
-            await db.ExecuteAsync("PRAGMA foreign_keys = ON");
-
-            // Integrity check after import
+            // Integrity and foreign key check after import
             var integrity = await db.ExecuteScalarAsync<string>("PRAGMA integrity_check");
             if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
             {
@@ -172,6 +178,16 @@ public sealed class DataBackupService : IDataBackupService
                 {
                     Success = false,
                     ErrorMessage = $"Ошибка целостности базы после импорта: {integrity}"
+                };
+            }
+
+            var fkViolations = await db.QueryScalarsAsync<string>("PRAGMA foreign_key_check");
+            if (fkViolations.Count > 0)
+            {
+                return new BackupSummary
+                {
+                    Success = false,
+                    ErrorMessage = "Нарушена ссылочная целостность данных в резервной копии."
                 };
             }
 
@@ -189,7 +205,6 @@ public sealed class DataBackupService : IDataBackupService
         }
         catch (Exception ex)
         {
-            await db.ExecuteAsync("PRAGMA foreign_keys = ON");
             return new BackupSummary
             {
                 Success = false,
@@ -239,33 +254,35 @@ public sealed class DataBackupService : IDataBackupService
             }
         }
 
-        // Close active database connection
-        await _database.CloseConnectionAsync();
-
-        // Delete temporary WAL files if present
-        var dbPath = _database.DatabasePath;
-        var walPath = dbPath + "-wal";
-        var shmPath = dbPath + "-shm";
-
-        if (File.Exists(walPath))
+        // Validate SQLite integrity in a temporary read-only/isolated copy before touching live DB
+        var tempVerifyPath = Path.Combine(Path.GetTempPath(), $"myonic_verify_{Guid.NewGuid():N}.db3");
+        try
         {
-            try { File.Delete(walPath); } catch { }
+            File.Copy(backupFilePath, tempVerifyPath, overwrite: true);
+            var verifyConn = new SQLite.SQLiteAsyncConnection(tempVerifyPath, storeDateTimeAsTicks: false);
+            try
+            {
+                var verifyIntegrity = await verifyConn.ExecuteScalarAsync<string>("PRAGMA integrity_check");
+                if (!string.Equals(verifyIntegrity, "ok", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException($"Файл резервной копии повреждён: {verifyIntegrity}");
+                }
+            }
+            finally
+            {
+                await verifyConn.CloseAsync();
+            }
         }
-        if (File.Exists(shmPath))
+        finally
         {
-            try { File.Delete(shmPath); } catch { }
+            if (File.Exists(tempVerifyPath))
+            {
+                try { File.Delete(tempVerifyPath); } catch { }
+            }
         }
 
-        // Copy backup to database path
-        File.Copy(backupFilePath, dbPath, overwrite: true);
-
-        // Reconnect and verify integrity
-        var conn = await _database.GetConnectionAsync();
-        var integrity = await conn.ExecuteScalarAsync<string>("PRAGMA integrity_check");
-        if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidDataException($"Восстановленная база данных повреждена: {integrity}");
-        }
+        // Atomically replace database file under exclusive init lock with rollback protection
+        await _database.ReplaceDatabaseFileAsync(backupFilePath);
 
         return true;
     }

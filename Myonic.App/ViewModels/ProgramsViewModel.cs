@@ -3,10 +3,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
+using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
-public partial class ProgramsViewModel : ObservableObject
+public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTracker
 {
     private readonly ITrainingProgramRepository _repository;
     private readonly IWorkoutSessionRepository _sessionRepository;
@@ -23,7 +24,7 @@ public partial class ProgramsViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasNoPrograms = true;
 
-    public Myonic.Services.IActiveWorkoutTracker ActiveWorkoutTracker { get; }
+    public IActiveWorkoutTracker ActiveWorkoutTracker { get; }
 
     public ProgramsViewModel(
         ITrainingProgramRepository repository,

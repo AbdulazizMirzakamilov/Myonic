@@ -26,9 +26,13 @@ public sealed class CalendarService : ICalendarService
         // 1. Completed sessions for this date
         var completedSessions = await _sessionRepo.GetSessionsForDateAsync(targetDate);
         var completedTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var completedScheduledWorkoutIds = new HashSet<int>();
 
         foreach (var session in completedSessions)
         {
+            if (session.ScheduledWorkoutId.HasValue)
+                completedScheduledWorkoutIds.Add(session.ScheduledWorkoutId.Value);
+
             var title = string.IsNullOrWhiteSpace(session.Title) ? "Тренировка" : session.Title.Trim();
             completedTitles.Add(title);
 
@@ -88,17 +92,10 @@ public sealed class CalendarService : ICalendarService
         {
             var pTitle = p.WorkoutName?.Trim() ?? string.Empty;
 
-            // Check if this planned workout was completed
-            var isCompleted = completedTitles.Any(t =>
-                string.Equals(t, pTitle, StringComparison.OrdinalIgnoreCase) ||
-                (pTitle.Length > 0 && t.Contains(pTitle, StringComparison.OrdinalIgnoreCase)) ||
-                (t.Length > 0 && pTitle.Contains(t, StringComparison.OrdinalIgnoreCase)));
-
-            // If only 1 workout planned and completed sessions exist on this day, correlate them
-            if (!isCompleted && plannedWorkouts.Count == 1 && completedSessions.Count > 0)
-            {
-                isCompleted = true;
-            }
+            // Check if this planned workout was completed via link, status, or exact title match
+            var isCompleted = p.Status == ScheduledWorkoutStatus.Completed ||
+                (p.ScheduledWorkoutId.HasValue && completedScheduledWorkoutIds.Contains(p.ScheduledWorkoutId.Value)) ||
+                completedTitles.Contains(pTitle);
 
             // If already completed, do NOT add a duplicate card
             if (isCompleted)
@@ -139,9 +136,8 @@ public sealed class CalendarService : ICalendarService
         var completedDates = (await _sessionRepo.GetCompletedSessionDatesAsync(fromDate.Date, toDate.Date.AddDays(1)))
             .ToHashSet();
 
-        // 2. Planned day indicators
-        var (defaultDays, scheduledDates) = await _scheduleRepo.GetPlannedDayIndicatorsForWeekAsync(fromDate, toDate);
-        var (movedAwayDates, cancelledDates) = await _scheduleRepo.GetScheduleOverridesForRangeAsync(fromDate, toDate);
+        // 2. Per-workout active scheduled dates in range (accounts for moves, cancellations, and completions)
+        var scheduledDates = await _scheduleRepo.GetActiveScheduledDatesForRangeAsync(fromDate, toDate);
 
         var today = DateTime.Today;
         var indicators = new Dictionary<DateTime, CalendarDayIndicators>();
@@ -149,9 +145,7 @@ public sealed class CalendarService : ICalendarService
         for (var date = fromDate.Date; date <= toDate.Date; date = date.AddDays(1))
         {
             var hasCompleted = completedDates.Contains(date);
-
-            var isScheduledDay = scheduledDates.Contains(date) ||
-                (defaultDays.Contains(date.DayOfWeek) && !movedAwayDates.Contains(date) && !cancelledDates.Contains(date));
+            var isScheduledDay = scheduledDates.Contains(date);
 
             var hasPlanned = false;
             var hasMissed = false;

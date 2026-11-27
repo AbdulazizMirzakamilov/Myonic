@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class GoalsPage : ContentPage
 {
     private readonly GoalsViewModel _vm;
+    public GoalsViewModel ViewModel => _vm;
 
     public GoalsPage(GoalsViewModel viewModel)
     {
@@ -15,10 +16,17 @@ public partial class GoalsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (_vm.ActiveWorkoutTracker != null)
+        try
         {
-            await _vm.ActiveWorkoutTracker.RefreshAsync();
+            if (_vm.ActiveWorkoutTracker != null)
+            {
+                await _vm.ActiveWorkoutTracker.RefreshAsync();
+            }
+            await _vm.LoadAsync();
         }
-        await _vm.LoadAsync();
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[GoalsPage] OnAppearing error: {ex}");
+        }
     }
 }

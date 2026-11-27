@@ -23,6 +23,8 @@ public class WeeklyFrequencyDrawable : IDrawable
 
             if (w <= 0 || h <= 0) return;
 
+            ApplyThemeColors();
+
             canvas.Antialias = true;
             canvas.Font = Microsoft.Maui.Graphics.Font.Default;
 
@@ -126,5 +128,16 @@ public class WeeklyFrequencyDrawable : IDrawable
             canvas.FontSize = 9;
             canvas.DrawString($"Ср: {avgCount:F1}/нед", padLeft + 4, avgY - 14, HorizontalAlignment.Left);
         }
+    }
+
+    private void ApplyThemeColors()
+    {
+        bool isDark = ChartThemeColors.IsDarkTheme;
+        BarColor = ChartThemeColors.GetColor("KineticIceBlue", isDark ? Color.FromArgb("#38BDF8") : Color.FromArgb("#0284C7"));
+        EmptyBarColor = ChartThemeColors.GetColor("KineticWell", isDark ? Color.FromArgb("#1F242D") : Color.FromArgb("#F8FAFC"));
+        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#2A313E") : Color.FromArgb("#CBD5E1"));
+        AvgLineColor = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
+        TextColor = ChartThemeColors.GetColor("KineticTextMuted", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
+        ValueTextColor = ChartThemeColors.GetColor("KineticText", isDark ? Colors.White : Color.FromArgb("#0F172A"));
     }
 }

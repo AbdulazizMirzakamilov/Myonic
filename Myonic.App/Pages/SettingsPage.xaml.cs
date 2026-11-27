@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class SettingsPage : ContentPage
 {
     private readonly SettingsViewModel _viewModel;
+    public SettingsViewModel ViewModel => _viewModel;
 
     public SettingsPage(SettingsViewModel viewModel)
     {
@@ -16,10 +17,17 @@ public partial class SettingsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (_viewModel.ActiveWorkoutTracker != null)
+        try
         {
-            await _viewModel.ActiveWorkoutTracker.RefreshAsync();
+            if (_viewModel.ActiveWorkoutTracker != null)
+            {
+                await _viewModel.ActiveWorkoutTracker.RefreshAsync();
+            }
+            await _viewModel.LoadAsync();
         }
-        await _viewModel.LoadBackupsListAsync();
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsPage] OnAppearing error: {ex}");
+        }
     }
 }

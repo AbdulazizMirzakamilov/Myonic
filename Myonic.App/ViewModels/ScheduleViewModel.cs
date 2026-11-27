@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Myonic.Core.Calendar;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
@@ -131,7 +132,7 @@ public sealed class CalendarWeekRowItem
     }
 }
 
-public partial class ScheduleViewModel : ObservableObject, IDisposable
+public partial class ScheduleViewModel : ObservableObject, IHasActiveWorkoutTracker, IDisposable
 {
     private readonly ICalendarService _calendarService;
     private readonly IWorkoutSessionRepository _sessionRepo;
@@ -221,6 +222,10 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
             MainThread.BeginInvokeOnMainThread(NotifyAllThemeElements);
         };
         _themeService.ThemeChanged += _themeChangedHandler;
+
+        WeakReferenceMessenger.Default.Register<ScheduleViewModel, DataChangedMessage>(
+            this,
+            static (recipient, _) => recipient.InvalidateCalendarCache());
     }
 
     public void NotifyAllThemeElements()
@@ -273,6 +278,7 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
         _isDisposed = true;
         _preloadCts?.Cancel();
         _preloadCts?.Dispose();
+        WeakReferenceMessenger.Default.UnregisterAll(this);
         UnsubscribeThemeEvents();
     }
 
@@ -309,6 +315,7 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
     }
 
     private readonly ConcurrentDictionary<DateTime, CalendarDayIndicators> _indicatorsCache = new();
+    private DateTime _cachedForToday = DateTime.Today;
     private CancellationTokenSource? _preloadCts;
     private int _refreshCalendarRequestId;
     private int _loadWorkoutsRequestId;
@@ -328,6 +335,12 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
         {
             await ActiveWorkoutTracker.RefreshAsync();
             if (requestId != _refreshCalendarRequestId) return;
+
+            if (_cachedForToday != DateTime.Today)
+            {
+                _cachedForToday = DateTime.Today;
+                _indicatorsCache.Clear();
+            }
 
             var current = CurrentPeriodDate;
             UpdateHeaders();
@@ -368,6 +381,9 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
             {
                 // Instant zero-latency render from pre-cached memory
                 ApplyIndicatorsToView(current, weekStart, gridStart, gridEnd, _indicatorsCache);
+                TriggerPreloadAdjacentMonths(current);
+                await LoadWorkoutsForSelectedDateAsync();
+                return;
             }
 
             // Fetch fresh indicators for union range from service
@@ -703,7 +719,37 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
         }
     }
 
-    public event Action<CalendarWorkoutItem>? RequestRescheduleDateSelection;
+    private CalendarWorkoutItem? _pendingRescheduleWorkout;
+
+    [ObservableProperty]
+    private bool _isRescheduleDatePickerVisible;
+
+    [ObservableProperty]
+    private DateTime _rescheduleTargetDate = DateTime.Today;
+
+    [ObservableProperty]
+    private string _rescheduleWorkoutTitle = string.Empty;
+
+    [RelayCommand]
+    public async Task ConfirmCustomRescheduleAsync()
+    {
+        var workout = _pendingRescheduleWorkout;
+        var targetDate = RescheduleTargetDate;
+        _pendingRescheduleWorkout = null;
+        IsRescheduleDatePickerVisible = false;
+
+        if (workout != null)
+        {
+            await ExecuteRescheduleAsync(workout, targetDate);
+        }
+    }
+
+    [RelayCommand]
+    public void CancelCustomReschedule()
+    {
+        _pendingRescheduleWorkout = null;
+        IsRescheduleDatePickerVisible = false;
+    }
 
     [RelayCommand]
     public async Task RescheduleWorkoutAsync(CalendarWorkoutItem? workout)
@@ -719,7 +765,7 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
         var optTomorrow = $"Завтра ({tomorrow:d MMMM})";
         var optDayAfter = $"Через 2 дня ({dayAfterTomorrow:d MMMM})";
         var optNextWeek = $"Через неделю ({nextWeek:d MMMM})";
-        const string optCustom = "📅 Выбрать точную дату...";
+        const string optCustom = "Выбрать точную дату...";
 
         var choice = await Shell.Current.DisplayActionSheetAsync(
             $"Перенести «{workout.Title}»",
@@ -747,7 +793,10 @@ public partial class ScheduleViewModel : ObservableObject, IDisposable
         }
         else if (choice == optCustom)
         {
-            RequestRescheduleDateSelection?.Invoke(workout);
+            _pendingRescheduleWorkout = workout;
+            RescheduleWorkoutTitle = workout.Title;
+            RescheduleTargetDate = currentScheduled;
+            IsRescheduleDatePickerVisible = true;
         }
     }
 

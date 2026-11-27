@@ -13,9 +13,16 @@ public partial class OneRepMaxPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (BindingContext is OneRepMaxViewModel vm && vm.ActiveWorkoutTracker != null)
+        try
         {
-            await vm.ActiveWorkoutTracker.RefreshAsync();
+            if (BindingContext is OneRepMaxViewModel vm && vm.ActiveWorkoutTracker != null)
+            {
+                await vm.ActiveWorkoutTracker.RefreshAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[OneRepMaxPage] OnAppearing error: {ex}");
         }
     }
 }

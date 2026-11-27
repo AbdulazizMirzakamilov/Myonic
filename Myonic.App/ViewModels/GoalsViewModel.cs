@@ -14,7 +14,6 @@ public partial class GoalItemViewModel : ObservableObject
     public string Title { get; }
     public GoalType Type { get; }
     public string TypeBadge { get; }
-    public string TypeIcon { get; }
     public string Unit { get; }
     public double StartValue { get; }
     public double TargetValue { get; }
@@ -46,14 +45,6 @@ public partial class GoalItemViewModel : ObservableObject
             : goal.Title;
 
         Type = goal.Type;
-        TypeIcon = goal.Type switch
-        {
-            GoalType.ExerciseWeight => "🏋️‍♂️",
-            GoalType.BodyWeight => "⚖️",
-            GoalType.BodyMeasurement => "📏",
-            GoalType.WorkoutsFrequency => "📅",
-            _ => "🎯"
-        };
 
         TypeBadge = goal.Type switch
         {
@@ -80,21 +71,21 @@ public partial class GoalItemViewModel : ObservableObject
         ProgressPercent = goal.ProgressPercent;
         ProgressPercentText = $"{goal.ProgressPercent}%";
 
-        ValuesSummaryText = $"{StartValue:F1} → {TargetValue:F1} {Unit} (сейчас {CurrentValue:F1})";
+        ValuesSummaryText = $"{StartValue:F1} / {TargetValue:F1} {Unit} (сейчас {CurrentValue:F1})";
 
         IsAchieved = goal.Status == GoalStatus.Achieved || goal.IsTargetMet;
         IsActive = goal.Status == GoalStatus.Active;
 
         if (IsAchieved)
         {
-            RemainingText = "Выполнено! 🎉";
+            RemainingText = "Выполнено";
         }
         else
         {
             var remaining = goal.RemainingValue;
             RemainingText = remaining > 0
                 ? $"Осталось: {remaining:F1} {Unit}"
-                : "Цель достигнута! 🎉";
+                : "Цель достигнута";
         }
 
         HasTargetDate = goal.TargetDate.HasValue;
@@ -147,7 +138,6 @@ public partial class GoalsViewModel : ObservableObject, IHasActiveWorkoutTracker
         IsLoading = true;
         try
         {
-            await _goalRepo.SyncCurrentValuesAsync();
             var allGoals = await _goalRepo.GetAllGoalsAsync();
 
             ActiveGoals.Clear();

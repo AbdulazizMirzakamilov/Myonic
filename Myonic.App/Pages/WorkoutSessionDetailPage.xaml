@@ -109,7 +109,7 @@
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                         <VerticalStackLayout Spacing="2">
-                            <Label Text="🤖 Аналитическая ИИ-сводка"
+                            <Label Text="Аналитическая ИИ-сводка"
                                    TextColor="{DynamicResource KineticText}"
                                    FontSize="14"
                                    FontAttributes="Bold" />
@@ -149,7 +149,7 @@
                                    TextColor="#EF4444"
                                    FontSize="12"
                                    LineBreakMode="WordWrap" />
-                            <Button Text="⚙️ Перейти в Настройки"
+                            <Button Text="Перейти в Настройки"
                                     Command="{Binding OpenAiSettingsCommand}"
                                     Style="{StaticResource SecondaryActionButton}"
                                     HeightRequest="36"

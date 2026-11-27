@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Myonic.ViewModels"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.ProgramEditPage"
              x:DataType="vm:ProgramEditViewModel"
              x:Name="ThisPage"
@@ -85,7 +86,7 @@
                                FontAttributes="Bold" />
                     </VerticalStackLayout>
                     <Button Grid.Column="1"
-                            Text="+ Добавить день"
+                            Text="Добавить день"
                             Command="{Binding AddWorkoutCommand}"
                             Style="{StaticResource SecondaryActionButton}"
                             HeightRequest="38"
@@ -103,7 +104,6 @@
                                 StrokeShape="RoundRectangle 14"
                                 Padding="20,24">
                             <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                                <Label Text="🏋️" FontSize="32" HorizontalTextAlignment="Center" />
                                 <Label Text="Тренировок пока нет"
                                        TextColor="{DynamicResource KineticText}"
                                        FontSize="16"
@@ -124,10 +124,10 @@
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 14"
                                     Padding="14,12">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
                                     <Grid.GestureRecognizers>
                                         <TapGestureRecognizer
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.OpenWorkoutCommand}"
+                                            Command="{Binding ViewModel.OpenWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramEditPage}"
                                             CommandParameter="{Binding .}" />
                                     </Grid.GestureRecognizers>
 
@@ -152,8 +152,8 @@
 
                                     <!-- Start Workout Button -->
                                     <Button Grid.Column="1"
-                                            Text="▶ Старт"
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.StartWorkoutCommand}"
+                                            Text="Старт"
+                                            Command="{Binding ViewModel.StartWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramEditPage}"
                                             CommandParameter="{Binding .}"
                                             Style="{StaticResource SecondaryActionButton}"
                                             HeightRequest="36"
@@ -161,14 +161,6 @@
                                             FontSize="12"
                                             FontAttributes="Bold"
                                             VerticalOptions="Center" />
-
-                                    <!-- Chevron -->
-                                    <Label Grid.Column="2"
-                                           Text="›"
-                                           TextColor="{DynamicResource KineticVolt}"
-                                           FontSize="22"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
                                 </Grid>
                             </Border>
                         </DataTemplate>

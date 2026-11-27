@@ -19,7 +19,9 @@ public class NotificationService : INotificationService
     private readonly IWorkoutScheduleRepository _scheduleRepository;
     private readonly IWorkoutSessionRepository _sessionRepository;
     private readonly IBodyMeasurementRepository _measurementRepository;
-    private readonly SemaphoreSlim _syncLock = new(1, 1);
+    private readonly object _syncStateLock = new();
+    private bool _isSyncing;
+    private bool _resyncRequested;
 
     public NotificationService(
         INotificationSettingsService settingsService,
@@ -182,46 +184,73 @@ public class NotificationService : INotificationService
 
     public async Task SyncScheduledRemindersAsync()
     {
-        if (!await _syncLock.WaitAsync(0))
+        lock (_syncStateLock)
         {
-            // Another sync is currently in progress; avoid redundant overlapping executions
-            return;
+            if (_isSyncing)
+            {
+                _resyncRequested = true;
+                return;
+            }
+            _isSyncing = true;
         }
 
         try
         {
-            var now = DateTime.Now;
-            var todayPlanned = await _scheduleRepository.GetPlannedWorkoutsForDateAsync(now.Date);
-            var tomorrowPlanned = await _scheduleRepository.GetPlannedWorkoutsForDateAsync(now.Date.AddDays(1));
-            var todaySessions = await _sessionRepository.GetSessionsForDateAsync(now.Date);
-            var todayMeasurement = await _measurementRepository.GetByDateAsync(now.Date);
-
-            var itemsToSchedule = _scheduler.CalculateScheduledNotifications(
-                now,
-                todayPlanned,
-                tomorrowPlanned,
-                todaySessions,
-                todayMeasurement,
-                _settingsService);
-
-            // Отменяем ранее запланированные системные напоминания для исключения дублирования
-            await CancelNotificationAsync(NotificationIds.UpcomingWorkoutId);
-            await CancelNotificationAsync(NotificationIds.MissedWorkoutId);
-            await CancelNotificationAsync(NotificationIds.WeightReminderId);
-
-            // Регистрируем вычисленные уведомления
-            foreach (var item in itemsToSchedule)
+            while (true)
             {
-                await ScheduleNotificationAsync(item.Id, item.Title, item.Body, item.ScheduledTime, item.Category);
+                lock (_syncStateLock)
+                {
+                    _resyncRequested = false;
+                }
+
+                try
+                {
+                    var now = DateTime.Now;
+                    var todayPlanned = await _scheduleRepository.GetPlannedWorkoutsForDateAsync(now.Date);
+                    var tomorrowPlanned = await _scheduleRepository.GetPlannedWorkoutsForDateAsync(now.Date.AddDays(1));
+                    var todaySessions = await _sessionRepository.GetSessionsForDateAsync(now.Date);
+                    var todayMeasurement = await _measurementRepository.GetByDateAsync(now.Date);
+
+                    var itemsToSchedule = _scheduler.CalculateScheduledNotifications(
+                        now,
+                        todayPlanned,
+                        tomorrowPlanned,
+                        todaySessions,
+                        todayMeasurement,
+                        _settingsService);
+
+                    // Отменяем ранее запланированные системные напоминания для исключения дублирования
+                    await CancelNotificationAsync(NotificationIds.UpcomingWorkoutId);
+                    await CancelNotificationAsync(NotificationIds.MissedWorkoutId);
+                    await CancelNotificationAsync(NotificationIds.WeightReminderId);
+
+                    // Регистрируем вычисленные уведомления
+                    foreach (var item in itemsToSchedule)
+                    {
+                        await ScheduleNotificationAsync(item.Id, item.Title, item.Body, item.ScheduledTime, item.Category);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"SyncScheduledRemindersAsync error: {ex.Message}");
+                }
+
+                lock (_syncStateLock)
+                {
+                    if (!_resyncRequested)
+                    {
+                        _isSyncing = false;
+                        break;
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"SyncScheduledRemindersAsync error: {ex.Message}");
         }
         finally
         {
-            _syncLock.Release();
+            lock (_syncStateLock)
+            {
+                _isSyncing = false;
+            }
         }
     }
 

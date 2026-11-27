@@ -5,6 +5,7 @@
              xmlns:conv="clr-namespace:Myonic.Converters"
              xmlns:draw="clr-namespace:Myonic.Drawables"
              xmlns:views="clr-namespace:Myonic.Views"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.BodyMeasurementsPage"
              x:DataType="vm:BodyMeasurementsViewModel"
              x:Name="ThisPage"
@@ -37,7 +38,7 @@
             </VerticalStackLayout>
 
             <Button Grid.Column="1"
-                    Text="+ Новый замер"
+                    Text="Новый замер"
                     Command="{Binding AddCommand}"
                     Style="{StaticResource VoltButton}"
                     HeightRequest="38"
@@ -206,7 +207,6 @@
                         Padding="24,36"
                         IsVisible="{Binding HasNoMeasurements}">
                     <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                        <Label Text="📏" FontSize="36" HorizontalTextAlignment="Center" />
                         <Label Text="Замеров пока нет"
                                TextColor="{DynamicResource KineticText}"
                                FontSize="17"
@@ -216,7 +216,7 @@
                                TextColor="{DynamicResource KineticTextMuted}"
                                FontSize="13"
                                HorizontalTextAlignment="Center" />
-                        <Button Text="+ Добавить замер"
+                        <Button Text="Добавить замер"
                                 Command="{Binding AddCommand}"
                                 Style="{StaticResource VoltButton}"
                                 HeightRequest="44"
@@ -239,10 +239,10 @@
                                     Padding="14,12">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.EditCommand}"
+                                        Command="{Binding ViewModel.EditCommand, Source={x:Reference ThisPage}, x:DataType=pages:BodyMeasurementsPage}"
                                         CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
                                     <!-- Date + Weight + Delta -->
                                     <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                                         <Label Text="{Binding DateText}"
@@ -282,14 +282,6 @@
                                                FontSize="11"
                                                FontAttributes="Bold" />
                                     </Border>
-
-                                    <!-- Chevron -->
-                                    <Label Grid.Column="2"
-                                           Text="›"
-                                           TextColor="{DynamicResource KineticVolt}"
-                                           FontSize="22"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
                                 </Grid>
                             </Border>
                         </DataTemplate>

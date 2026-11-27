@@ -6,7 +6,7 @@ namespace Myonic.Pages;
 public partial class SchedulePage : ContentPage
 {
     private readonly ScheduleViewModel _viewModel;
-    private CalendarWorkoutItem? _reschedulingWorkout;
+    public ScheduleViewModel ViewModel => _viewModel;
 
     public SchedulePage(ScheduleViewModel viewModel)
     {
@@ -14,49 +14,32 @@ public partial class SchedulePage : ContentPage
         BindingContext = _viewModel = viewModel;
     }
 
-    private void OnRequestRescheduleDateSelection(CalendarWorkoutItem workout)
-    {
-        _reschedulingWorkout = workout;
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            if (HiddenDatePicker != null)
-            {
-                HiddenDatePicker.Date = workout.ScheduledDate ?? DateTime.Today;
-                HiddenDatePicker.Focus();
-            }
-        });
-    }
-
-    private async void OnRescheduleDateSelected(object? sender, DateChangedEventArgs e)
-    {
-        if (_reschedulingWorkout != null && e.NewDate.HasValue)
-        {
-            var workout = _reschedulingWorkout;
-            _reschedulingWorkout = null;
-            await _viewModel.ExecuteRescheduleAsync(workout, e.NewDate.Value);
-        }
-    }
-
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.RequestRescheduleDateSelection -= OnRequestRescheduleDateSelection;
-        _viewModel.RequestRescheduleDateSelection += OnRequestRescheduleDateSelection;
-        _viewModel.NotifyAllThemeElements();
-        await _viewModel.RefreshCalendarAsync();
-    }
-
-    protected override void OnDisappearing()
-    {
-        base.OnDisappearing();
-        _viewModel.RequestRescheduleDateSelection -= OnRequestRescheduleDateSelection;
+        try
+        {
+            _viewModel.NotifyAllThemeElements();
+            await _viewModel.RefreshCalendarAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SchedulePage] OnAppearing error: {ex}");
+        }
     }
 
     private async void OnDayTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is VisualElement { BindingContext: CalendarDayItem dayItem })
+        try
         {
-            await _viewModel.SelectDayAsync(dayItem);
+            if (sender is VisualElement { BindingContext: CalendarDayItem dayItem })
+            {
+                await _viewModel.SelectDayAsync(dayItem);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SchedulePage] OnDayTapped error: {ex}");
         }
     }
 

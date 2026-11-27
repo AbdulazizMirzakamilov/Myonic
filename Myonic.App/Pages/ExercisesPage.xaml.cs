@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class ExercisesPage : ContentPage
 {
     private readonly ExercisesViewModel _viewModel;
+    public ExercisesViewModel ViewModel => _viewModel;
 
     public ExercisesPage(ExercisesViewModel viewModel)
     {
@@ -16,10 +17,17 @@ public partial class ExercisesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (_viewModel.ActiveWorkoutTracker != null)
+        try
         {
-            await _viewModel.ActiveWorkoutTracker.RefreshAsync();
+            if (_viewModel.ActiveWorkoutTracker != null)
+            {
+                await _viewModel.ActiveWorkoutTracker.RefreshAsync();
+            }
+            await _viewModel.LoadCommand.ExecuteAsync(null);
         }
-        await _viewModel.LoadCommand.ExecuteAsync(null);
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ExercisesPage] OnAppearing error: {ex}");
+        }
     }
 }

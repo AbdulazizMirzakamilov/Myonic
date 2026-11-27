@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
@@ -100,6 +101,7 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
                 _program.Name = Name;
                 _program.Description = Description;
                 await _repository.UpdateProgramAsync(_program);
+                WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
                 await Shell.Current.GoToAsync("..");
             }
         }
@@ -121,6 +123,7 @@ public partial class ProgramEditViewModel : ObservableObject, IQueryAttributable
         if (!confirmed) return;
 
         await _repository.DeleteProgramAsync(_program.Id);
+        WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
         await Shell.Current.GoToAsync("..");
     }
 

@@ -15,37 +15,17 @@ public partial class ExerciseEditViewModel : ObservableObject, IQueryAttributabl
     // Порядок совпадает с enum ExerciseType: Compound = 0, Isolation = 1
     public IReadOnlyList<string> TypeOptions { get; } = ["Базовое", "Изолирующее"];
 
-    public IReadOnlyList<string> MuscleGroupOptions { get; } =
-    [
-        "Не указана",
-        "Грудь",
-        "Спина",
-        "Плечи",
-        "Бицепс",
-        "Трицепс",
-        "Предплечья",
-        "Квадрицепсы",
-        "Задняя поверхность бедра",
-        "Ягодицы",
-        "Икры",
-        "Пресс"
-    ];
+    public IReadOnlyList<string> MuscleGroupOptions { get; } = Enum
+        .GetValues<MuscleGroup>()
+        .OrderBy(g => (int)g)
+        .Select(g => g.ToDisplayText())
+        .ToArray();
 
-    public IReadOnlyList<string> SecondaryMuscleGroupOptions { get; } =
-    [
-        "Нет",
-        "Грудь",
-        "Спина",
-        "Плечи",
-        "Бицепс",
-        "Трицепс",
-        "Предплечья",
-        "Квадрицепсы",
-        "Задняя поверхность бедра",
-        "Ягодицы",
-        "Икры",
-        "Пресс"
-    ];
+    public IReadOnlyList<string> SecondaryMuscleGroupOptions { get; } = Enum
+        .GetValues<MuscleGroup>()
+        .OrderBy(g => (int)g)
+        .Select(g => g == MuscleGroup.None ? "Нет" : g.ToDisplayText())
+        .ToArray();
 
     [ObservableProperty] private string _title = "Новое упражнение";
     [ObservableProperty] private string _name = string.Empty;

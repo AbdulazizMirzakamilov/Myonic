@@ -112,29 +112,6 @@ public class AiSettingsService : IAiSettingsService
         }
     }
 
-    public string? GetApiKey()
-    {
-        if (_isLoaded)
-        {
-            return _cachedApiKey;
-        }
-
-        try
-        {
-            return Task.Run(GetApiKeyAsync).GetAwaiter().GetResult();
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[AiSettingsService] Sync GetApiKey fallback exception: {ex.GetType().Name}");
-            var fallback = _preferences.Get(LegacyApiKeyPref, string.Empty);
-            if (string.IsNullOrWhiteSpace(fallback))
-            {
-                fallback = _preferences.Get(AncientApiKeyPref, string.Empty);
-            }
-            return string.IsNullOrWhiteSpace(fallback) ? _cachedApiKey : fallback;
-        }
-    }
-
     public async Task SaveApiKeyAsync(string? apiKey)
     {
         await _lock.WaitAsync();
@@ -177,20 +154,6 @@ public class AiSettingsService : IAiSettingsService
         finally
         {
             _lock.Release();
-        }
-    }
-
-    public void SaveApiKey(string? apiKey)
-    {
-        try
-        {
-            Task.Run(() => SaveApiKeyAsync(apiKey)).GetAwaiter().GetResult();
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[AiSettingsService] Sync SaveApiKey fallback exception: {ex.GetType().Name}");
-            _cachedApiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
-            _isLoaded = true;
         }
     }
 
@@ -245,7 +208,7 @@ public class AiSettingsService : IAiSettingsService
         }
     }
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(GetApiKey());
+    public async Task<bool> IsConfiguredAsync() => !string.IsNullOrWhiteSpace(await GetApiKeyAsync());
 
     public IReadOnlyList<string> GetModelsForProvider(AiProviderType provider)
     {

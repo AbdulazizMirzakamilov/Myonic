@@ -23,6 +23,8 @@ public class WeeklyVolumeBarDrawable : IDrawable
 
             if (w <= 0 || h <= 0) return;
 
+            ApplyThemeColors();
+
             canvas.Antialias = true;
             canvas.Font = Microsoft.Maui.Graphics.Font.Default;
 
@@ -120,5 +122,16 @@ public class WeeklyVolumeBarDrawable : IDrawable
                 canvas.DrawString(pt.Label, x - 12, baselineY + 6, barWidth + 24, 16, HorizontalAlignment.Center, VerticalAlignment.Center);
             }
         }
+    }
+
+    private void ApplyThemeColors()
+    {
+        bool isDark = ChartThemeColors.IsDarkTheme;
+        BarColor = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
+        PeakBarColor = isDark ? Color.FromArgb("#E5FF7F") : Color.FromArgb("#84CC16");
+        EmptyBarColor = ChartThemeColors.GetColor("KineticWell", isDark ? Color.FromArgb("#1F242D") : Color.FromArgb("#F8FAFC"));
+        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#2A313E") : Color.FromArgb("#CBD5E1"));
+        TextColor = ChartThemeColors.GetColor("KineticTextMuted", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
+        ValueTextColor = ChartThemeColors.GetColor("KineticText", isDark ? Colors.White : Color.FromArgb("#0F172A"));
     }
 }

@@ -50,7 +50,7 @@ public sealed class CalendarWorkoutItem
     public string StatusIcon => Status switch
     {
         CalendarWorkoutStatus.Completed => "✓",
-        CalendarWorkoutStatus.Planned => "📅",
+        CalendarWorkoutStatus.Planned => "•",
         CalendarWorkoutStatus.Missed => "✕",
         _ => string.Empty
     };

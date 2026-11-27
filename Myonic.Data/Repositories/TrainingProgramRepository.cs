@@ -97,7 +97,36 @@ public sealed class TrainingProgramRepository : ITrainingProgramRepository
         workout.Name = NormalizeName(workout.Name, "Название тренировки");
 
         var db = await _database.GetConnectionAsync();
-        await db.UpdateAsync(workout);
+        await db.RunInTransactionAsync(conn =>
+        {
+            conn.Update(workout);
+
+            var today = DateTime.Today;
+            var futurePlanned = conn.Table<ScheduledWorkout>()
+                .Where(sw => sw.ProgramWorkoutId == workout.Id
+                    && sw.Status == ScheduledWorkoutStatus.Planned
+                    && sw.Date >= today)
+                .ToList();
+
+            var activeScheduledIds = conn.Table<WorkoutSession>()
+                .Where(ws => ws.FinishedAt == null && ws.ScheduledWorkoutId != null)
+                .ToList()
+                .Select(ws => ws.ScheduledWorkoutId!.Value)
+                .ToHashSet();
+
+            foreach (var sw in futurePlanned)
+            {
+                // Удаляем только автоматически сгенерированные немодифицированные записи,
+                // чей день недели больше не совпадает с DefaultDayOfWeek
+                if (sw.OriginalDate.HasValue
+                    && sw.OriginalDate.Value.Date == sw.Date.Date
+                    && !activeScheduledIds.Contains(sw.Id)
+                    && sw.Date.DayOfWeek != workout.DefaultDayOfWeek)
+                {
+                    conn.Delete(sw);
+                }
+            }
+        });
     }
 
     public async Task DeleteWorkoutAsync(int id)

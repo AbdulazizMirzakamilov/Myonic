@@ -4,11 +4,11 @@
              xmlns:views="clr-namespace:Myonic.Views"
              x:Class="Myonic.Views.ActiveWorkoutBannerView"
              x:Name="ThisBanner"
-             x:DataType="views:ActiveWorkoutBannerView">
+             x:DataType="views:ActiveWorkoutBannerView"
+             IsVisible="{Binding Tracker.HasActiveSession, Source={x:Reference ThisBanner}, FallbackValue=False, TargetNullValue=False}">
 
     <!-- Active Workout Banner (Sticky Top) -->
-    <Border IsVisible="{Binding Tracker.HasActiveSession, Source={x:Reference ThisBanner}}"
-            Stroke="{DynamicResource KineticVolt}"
+    <Border Stroke="{DynamicResource KineticVolt}"
             StrokeThickness="1.5"
             BackgroundColor="{DynamicResource KineticSurface}"
             StrokeShape="RoundRectangle 12"

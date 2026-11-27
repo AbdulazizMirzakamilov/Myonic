@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Controls;
 using Myonic.Services;
 
@@ -41,6 +42,10 @@ public partial class ActiveWorkoutBannerView : ContentView
             else if (BindingContext is IActiveWorkoutTracker directTracker)
             {
                 Tracker = directTracker;
+            }
+            else if (BindingContext != null)
+            {
+                Tracker = IPlatformApplication.Current?.Services.GetService<IActiveWorkoutTracker>();
             }
         }
     }

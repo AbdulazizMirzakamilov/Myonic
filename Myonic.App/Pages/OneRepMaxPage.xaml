@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Myonic.ViewModels"
+             xmlns:views="clr-namespace:Myonic.Views"
              x:Class="Myonic.Pages.OneRepMaxPage"
              x:DataType="vm:OneRepMaxViewModel"
              Title="Калькулятор 1ПМ"
@@ -11,53 +12,14 @@
         <VerticalStackLayout Padding="16,16,16,36" Spacing="20">
 
                         <!-- Active Workout Banner (Sticky Top) -->
-            <Border IsVisible="{Binding ActiveWorkoutTracker.HasActiveSession}"
-                    Stroke="{DynamicResource KineticVolt}"
-                    StrokeThickness="1.5"
-                    BackgroundColor="{DynamicResource KineticSurface}"
-                    StrokeShape="RoundRectangle 12"
-                    Padding="14,10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="3">
-                        <Label Text="{Binding ActiveWorkoutTracker.Title}"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold"
-                               LineBreakMode="TailTruncation" />
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
-                                    StrokeThickness="1"
-                                    StrokeShape="RoundRectangle 6"
-                                    Padding="6,2">
-                                <Label Text="{Binding ActiveWorkoutTracker.DurationText}"
-                                       TextColor="{DynamicResource KineticVolt}"
-                                       FontSize="12"
-                                       FontAttributes="Bold" />
-                            </Border>
-                            <Label Text="Идёт тренировка"
-                                   TextColor="{DynamicResource KineticTextMuted}"
-                                   FontSize="12"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Продолжить"
-                            Command="{Binding ActiveWorkoutTracker.ResumeCommand}"
-                            Style="{StaticResource VoltButton}"
-                            HeightRequest="38"
-                            Padding="14,0"
-                            FontSize="13"
-                            VerticalOptions="Center" />
-                </Grid>
-            </Border>
+            <views:ActiveWorkoutBannerView />
 
             <!-- ================= SECTION 1: 1RM CALCULATOR ================= -->
             <Label Text="Калькулятор повторного максимума (1ПМ)"
                    FontFamily="OpenSansSemibold"
                    FontSize="19"
                    TextColor="{DynamicResource KineticText}" />
-            <Label Text="Введите вес (от 20 до 500 кг) и количество повторений, затем нажмите «Рассчитать 1ПМ»."
+            <Label Text="Введите вес (от 1 до 500 кг) и количество повторений, затем нажмите «Рассчитать 1ПМ»."
                    FontSize="13"
                    TextColor="{DynamicResource KineticTextSecondary}" />
 
@@ -67,7 +29,7 @@
                     <Label Text="Вес снаряда, кг" FontFamily="OpenSansSemibold" TextColor="{DynamicResource KineticText}" />
                     <Entry Text="{Binding WeightText}"
                            Keyboard="Numeric"
-                           Placeholder="От 20 до 500" />
+                           Placeholder="От 1 до 500" />
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Grid.Column="1" Spacing="6">
@@ -90,7 +52,7 @@
             <VerticalStackLayout Spacing="10" IsVisible="{Binding HasResult}">
 
                 <!-- Low accuracy warning -->
-                <Label Text="⚠️ При более чем 10 повторениях точность формул снижается."
+                <Label Text="При более чем 10 повторениях точность формул снижается."
                        IsVisible="{Binding IsLowAccuracy}"
                        FontSize="12"
                        TextColor="{DynamicResource KineticCrimson}" />

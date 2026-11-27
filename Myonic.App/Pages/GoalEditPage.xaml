@@ -172,7 +172,7 @@
                         </VerticalStackLayout>
                     </Grid>
 
-                    <Label Text="💡 Текущий прогресс автоматически считывается из рекордов (PR), замеров и тренировок."
+                    <Label Text="Текущий прогресс автоматически считывается из рекордов (PR), замеров и тренировок."
                            TextColor="{DynamicResource KineticTextMuted}"
                            FontSize="11" />
                 </VerticalStackLayout>

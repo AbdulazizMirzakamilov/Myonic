@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Core.Validation;
@@ -10,10 +11,14 @@ using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
-public sealed class SetEntryItem
+public partial class SetEntryItem : ObservableObject
 {
     public int Id { get; init; }
-    public int SetNumber { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SummaryText))]
+    private int _setNumber;
+
     public double Weight { get; init; }
     public int Reps { get; init; }
     public double? Rpe { get; init; }
@@ -130,7 +135,7 @@ public partial class ActiveExerciseViewModel : ObservableObject
             var newPrs = await _prRepository.CheckAndRecordNewPrsAsync(WorkoutExerciseId, created.Id, weight, reps);
             var isPr = newPrs.Count > 0;
             var showPrBadges = Preferences.Get("show_pr_badges", true);
-            var prBadge = (isPr && showPrBadges) ? "🏆 " + string.Join(", ", newPrs.Select(p => p.TypeDisplayName)) : null;
+            var prBadge = (isPr && showPrBadges) ? string.Join(", ", newPrs.Select(p => p.TypeDisplayName)) : null;
 
             Sets.Add(new SetEntryItem
             {
@@ -152,9 +157,9 @@ public partial class ActiveExerciseViewModel : ObservableObject
             {
                 _hapticService.TriggerSuccess();
                 await Shell.Current.DisplayAlertAsync(
-                    "🎉 Новый личный рекорд!",
+                    "Новый личный рекорд",
                     $"{ExerciseName}: {weight} кг × {reps}\n({string.Join(", ", newPrs.Select(p => p.TypeDisplayName))})",
-                    "Отлично!");
+                    "OK");
             }
         }
         catch (Exception ex)
@@ -273,7 +278,6 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
     public void StopTimer()
     {
         _timer?.Stop();
-        if (_sessionId <= 0) return;
         _timer = null;
     }
 
@@ -346,6 +350,7 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
             }
             catch { }
             _activeWorkoutTracker.NotifySessionFinished();
+            WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Workouts | DataChangeKind.Schedule));
             _hapticService.TriggerSuccess();
             await Shell.Current.DisplayAlertAsync("Отличная работа!", "Тренировка завершена! Открываем итоги тренировки.", "OK");
             await ExitToScheduleAsync();
@@ -373,7 +378,17 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
 
             StopTimer();
             await _repository.DiscardSessionAsync(_sessionId);
+            try
+            {
+                var notifService = _serviceProvider.GetService<Myonic.Core.Services.INotificationService>();
+                if (notifService != null)
+                {
+                    _ = notifService.SyncScheduledRemindersAsync();
+                }
+            }
+            catch { }
             _activeWorkoutTracker.NotifySessionFinished();
+            WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Workouts | DataChangeKind.Schedule));
             await ExitToScheduleAsync();
         }
         finally

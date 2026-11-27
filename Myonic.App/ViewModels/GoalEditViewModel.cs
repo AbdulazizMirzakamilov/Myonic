@@ -62,8 +62,10 @@ public partial class GoalEditViewModel : ObservableObject, IQueryAttributable
         "Грудь",
         "Талия",
         "Бёдра",
+        "Бедро",
         "Шея",
-        "Голень"
+        "Икры",
+        "Процент жира"
     ];
 
     [ObservableProperty]
@@ -90,7 +92,7 @@ public partial class GoalEditViewModel : ObservableObject, IQueryAttributable
     public ObservableCollection<string> StatusOptions { get; } =
     [
         "Активная",
-        "Достигнута 🎉",
+        "Достигнута",
         "В архиве"
     ];
 
@@ -268,8 +270,10 @@ public partial class GoalEditViewModel : ObservableObject, IQueryAttributable
                 "Грудь" => latest.ChestCm ?? 0,
                 "Талия" => latest.WaistCm ?? 0,
                 "Бёдра" => latest.HipsCm ?? 0,
+                "Бедро" => latest.ThighCm ?? 0,
                 "Шея" => latest.NeckCm ?? 0,
-                "Голень" => latest.CalfCm ?? 0,
+                "Икры" or "Голень" => latest.CalfCm ?? 0,
+                "Процент жира" => latest.BodyFatPercentage ?? 0,
                 _ => 0
             };
         }
@@ -311,7 +315,10 @@ public partial class GoalEditViewModel : ObservableObject, IQueryAttributable
         }
         else if (goal.Type == GoalType.BodyMeasurement && !string.IsNullOrWhiteSpace(goal.BodyPart))
         {
-            SelectedBodyPart = goal.BodyPart;
+            var normalizedPart = goal.BodyPart == "Голень" ? "Икры" : goal.BodyPart;
+            if (!BodyPartOptions.Contains(normalizedPart))
+                BodyPartOptions.Add(normalizedPart);
+            SelectedBodyPart = normalizedPart;
         }
     }
 
@@ -367,6 +374,10 @@ public partial class GoalEditViewModel : ObservableObject, IQueryAttributable
         goal.CurrentValue = curVal;
         goal.TargetDate = HasTargetDate ? TargetDate.Date : null;
         goal.Status = (GoalStatus)StatusIndex;
+        if (goal.Status == GoalStatus.Achieved && !goal.AchievedAt.HasValue)
+            goal.AchievedAt = DateTime.UtcNow;
+        else if (goal.Status != GoalStatus.Achieved)
+            goal.AchievedAt = null;
         goal.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
 
         if (goal.Type == GoalType.ExerciseWeight)

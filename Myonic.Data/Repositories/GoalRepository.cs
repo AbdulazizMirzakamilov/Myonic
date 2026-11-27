@@ -128,9 +128,9 @@ public sealed class GoalRepository : IGoalRepository
                     if (part.Contains("бицепс") && m.BicepsCm.HasValue) { val = m.BicepsCm; break; }
                     if (part.Contains("тали") && m.WaistCm.HasValue) { val = m.WaistCm; break; }
                     if (part.Contains("груд") && m.ChestCm.HasValue) { val = m.ChestCm; break; }
+                    if ((part.Contains("бёдр") || part.Equals("бедра", StringComparison.Ordinal)) && m.HipsCm.HasValue) { val = m.HipsCm; break; }
                     if (part.Contains("бедр") && m.ThighCm.HasValue) { val = m.ThighCm; break; }
-                    if (part.Contains("бёдр") && m.HipsCm.HasValue) { val = m.HipsCm; break; }
-                    if (part.Contains("икр") && m.CalfCm.HasValue) { val = m.CalfCm; break; }
+                    if ((part.Contains("икр") || part.Contains("голен")) && m.CalfCm.HasValue) { val = m.CalfCm; break; }
                     if (part.Contains("ше") && m.NeckCm.HasValue) { val = m.NeckCm; break; }
                     if (part.Contains("жир") && m.BodyFatPercentage.HasValue) { val = m.BodyFatPercentage; break; }
                 }
@@ -143,9 +143,10 @@ public sealed class GoalRepository : IGoalRepository
                 break;
 
             case GoalType.WorkoutsFrequency:
-                var monthStart = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+                var monthStartLocal = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1, 0, 0, 0, DateTimeKind.Local);
+                var monthStartUtc = monthStartLocal.ToUniversalTime();
                 var sessionsThisMonth = await db.Table<WorkoutSession>()
-                    .Where(s => s.FinishedAt >= monthStart && s.FinishedAt != null)
+                    .Where(s => s.FinishedAt != null && s.FinishedAt >= monthStartUtc)
                     .CountAsync();
 
                 if (Math.Abs(goal.CurrentValue - sessionsThisMonth) > 0.01)

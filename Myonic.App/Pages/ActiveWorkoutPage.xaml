@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Myonic.ViewModels"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.ActiveWorkoutPage"
              x:DataType="vm:ActiveWorkoutViewModel"
              x:Name="ThisPage"
@@ -41,7 +42,7 @@
             </Border>
 
             <!-- Quick Add Exercise Button -->
-            <Button Text="+ Добавить упражнение"
+            <Button Text="Добавить упражнение"
                     Command="{Binding AddExerciseCommand}"
                     Style="{StaticResource SecondaryActionButton}"
                     HeightRequest="46"
@@ -88,7 +89,7 @@
                                                 FontSize="11"
                                                 FontAttributes="Bold" />
                                         <Button Text="✕"
-                                                Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RemoveExerciseCommand}"
+                                                Command="{Binding ViewModel.RemoveExerciseCommand, Source={x:Reference ThisPage}, x:DataType=pages:ActiveWorkoutPage}"
                                                 CommandParameter="{Binding .}"
                                                 BackgroundColor="{DynamicResource KineticWell}"
                                                 TextColor="{DynamicResource KineticTextMuted}"
@@ -132,7 +133,7 @@
                                                     </Border>
                                                     <Button Grid.Column="2"
                                                             Text="✕"
-                                                            Command="{Binding Source={x:Reference ExerciseCard}, Path=BindingContext.DeleteSetCommand}"
+                                                            Command="{Binding DeleteSetCommand, Source={RelativeSource Mode=FindAncestorBindingContext, AncestorType={x:Type vm:ActiveExerciseViewModel}}, x:DataType=vm:ActiveExerciseViewModel}"
                                                             CommandParameter="{Binding .}"
                                                             BackgroundColor="Transparent"
                                                             TextColor="{DynamicResource KineticCrimson}"
@@ -179,7 +180,7 @@
                                     </VerticalStackLayout>
 
                                     <Button Grid.Column="3"
-                                            Text="+ Сет"
+                                            Text="Добавить"
                                             Command="{Binding AddSetCommand}"
                                             Style="{StaticResource VoltButton}"
                                             VerticalOptions="End"

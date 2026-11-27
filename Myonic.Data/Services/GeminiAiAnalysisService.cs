@@ -39,9 +39,13 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
         }
         else
         {
-            _httpClient = new HttpClient
+            var handler = new SocketsHttpHandler
             {
-                Timeout = TimeSpan.FromSeconds(30)
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+            };
+            _httpClient = new HttpClient(handler)
+            {
+                Timeout = TimeSpan.FromSeconds(90)
             };
             _disposeClient = true;
         }
@@ -75,6 +79,11 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
         var effectiveBaseUrl = string.IsNullOrWhiteSpace(baseUrl)
             ? AiProviderDefaults.GetDefaultBaseUrl(provider)
             : baseUrl.Trim().TrimEnd('/');
+
+        if (!IsAllowedEndpointUrl(effectiveBaseUrl, out var urlError))
+        {
+            return AiConnectionTestResult.Failure(urlError!);
+        }
 
         var model = string.IsNullOrWhiteSpace(modelName)
             ? (AiProviderDefaults.GetDefaultModels(provider).FirstOrDefault() ?? "default")
@@ -131,17 +140,21 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
                 return AiConnectionTestResult.Success($"Связь с {AiProviderDefaults.GetDisplayName(provider)} ({model}) успешно проверена!");
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return AiConnectionTestResult.Failure("Запрос был отменён.");
+        }
         catch (TaskCanceledException)
         {
             return AiConnectionTestResult.Failure("Превышено время ожидания ответа (тайм-аут). Проверьте интернет-соединение.");
         }
         catch (HttpRequestException ex)
         {
-            return AiConnectionTestResult.Failure($"Ошибка сети: {ex.Message}");
+            return AiConnectionTestResult.Failure($"Ошибка сети: {SanitizeErrorMessage(ex.Message)}");
         }
         catch (Exception ex)
         {
-            return AiConnectionTestResult.Failure($"Непредвиденная ошибка: {ex.Message}");
+            return AiConnectionTestResult.Failure($"Непредвиденная ошибка: {SanitizeErrorMessage(ex.Message)}");
         }
     }
 
@@ -182,12 +195,37 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
             return AiAnalysisResult.Failure($"Упражнение с ID {exerciseId} не найдено.");
         }
 
-        var prompt = AiPromptBuilder.BuildExerciseProgressPrompt(history, days);
+        var filteredHistory = FilterHistoryByDays(history, days);
+        var prompt = AiPromptBuilder.BuildExerciseProgressPrompt(filteredHistory, days);
         var provider = _settingsService.Provider;
         var model = _settingsService.GetSelectedModel();
         var baseUrl = _settingsService.GetBaseUrl();
 
         return await GenerateAnalysisAsync(provider, apiKey, model, baseUrl, prompt, cancellationToken);
+    }
+
+    private static ExerciseHistorySummary FilterHistoryByDays(ExerciseHistorySummary source, int days)
+    {
+        if (days <= 0 || source.Sessions.Count == 0)
+            return source;
+
+        var cutoffUtc = DateTime.UtcNow.AddDays(-days);
+        var filteredSessions = source.Sessions
+            .Where(s => (s.Date.Kind == DateTimeKind.Utc ? s.Date : s.Date.ToUniversalTime()) >= cutoffUtc)
+            .ToList();
+
+        return new ExerciseHistorySummary
+        {
+            ExerciseId = source.ExerciseId,
+            ExerciseName = source.ExerciseName,
+            ExerciseType = source.ExerciseType,
+            Description = source.Description,
+            AllTimeMaxWeight = source.AllTimeMaxWeight,
+            AllTimeBest1Rm = source.AllTimeBest1Rm,
+            TotalSessionsCount = source.TotalSessionsCount,
+            TotalSetsCount = source.TotalSetsCount,
+            Sessions = filteredSessions
+        };
     }
 
     private async Task<AiAnalysisResult> GenerateAnalysisAsync(
@@ -205,6 +243,11 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
         var effectiveBaseUrl = string.IsNullOrWhiteSpace(baseUrl)
             ? AiProviderDefaults.GetDefaultBaseUrl(provider)
             : baseUrl.Trim().TrimEnd('/');
+
+        if (!IsAllowedEndpointUrl(effectiveBaseUrl, out var urlError))
+        {
+            return AiAnalysisResult.Failure(urlError!);
+        }
 
         try
         {
@@ -256,28 +299,57 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
                 return AiAnalysisResult.Success(text.Trim(), chosenModel);
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return AiAnalysisResult.Failure("Запрос отменён пользователем.");
+        }
         catch (TaskCanceledException)
         {
             return AiAnalysisResult.Failure("Превышено время ожидания ответа (тайм-аут). Проверьте интернет-соединение.");
         }
         catch (HttpRequestException ex)
         {
-            var msg = ex.Message;
-            if (msg.Contains("key="))
-            {
-                msg = System.Text.RegularExpressions.Regex.Replace(msg, @"key=[^&\s]+", "key=***");
-            }
-            return AiAnalysisResult.Failure($"Сетевая ошибка при запросе к ИИ: {msg}");
+            return AiAnalysisResult.Failure($"Сетевая ошибка при запросе к ИИ: {SanitizeErrorMessage(ex.Message)}");
         }
         catch (Exception ex)
         {
-            var msg = ex.Message;
-            if (msg.Contains("key="))
-            {
-                msg = System.Text.RegularExpressions.Regex.Replace(msg, @"key=[^&\s]+", "key=***");
-            }
-            return AiAnalysisResult.Failure($"Ошибка формирования сводки: {msg}");
+            return AiAnalysisResult.Failure($"Ошибка формирования сводки: {SanitizeErrorMessage(ex.Message)}");
         }
+    }
+
+    private static bool IsAllowedEndpointUrl(string url, out string? error)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            error = "Некорректный формат Base URL. Укажите корректный адрес (например, https://api.openai.com/v1).";
+            return false;
+        }
+
+        if (uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            error = null;
+            return true;
+        }
+
+        if (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+            (uri.IsLoopback || uri.Host.Equals("10.0.2.2", StringComparison.OrdinalIgnoreCase)))
+        {
+            error = null;
+            return true;
+        }
+
+        error = "Для удалённых серверов ИИ требуется защищённое соединение HTTPS (HTTP разрешён только для localhost).";
+        return false;
+    }
+
+    private static string SanitizeErrorMessage(string? message)
+    {
+        if (string.IsNullOrEmpty(message)) return string.Empty;
+        if (message.Contains("key=", StringComparison.OrdinalIgnoreCase))
+        {
+            return System.Text.RegularExpressions.Regex.Replace(message, @"key=[^&\s]+", "key=***", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+        return message;
     }
 
     private async Task<(bool IsSuccess, string? Text, string? Error)> ExecuteGeminiCallAsync(
@@ -288,7 +360,7 @@ public class GeminiAiAnalysisService : IAiAnalysisService, IDisposable
         CancellationToken cancellationToken)
     {
         var cleanBaseUrl = baseUrl.TrimEnd('/');
-        var url = $"{cleanBaseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:generateContent?key={Uri.EscapeDataString(apiKey)}";
+        var url = $"{cleanBaseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
         var jsonPayload = JsonSerializer.Serialize(requestBody, JsonOptions);
         using var requestMessage = new HttpRequestMessage(HttpMethod.Post, url);
         requestMessage.Headers.Add("x-goog-api-key", apiKey);

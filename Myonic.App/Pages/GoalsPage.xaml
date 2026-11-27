@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:Myonic.ViewModels"
              xmlns:conv="clr-namespace:Myonic.Converters"
              xmlns:views="clr-namespace:Myonic.Views"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.GoalsPage"
              x:DataType="vm:GoalsViewModel"
              x:Name="ThisPage"
@@ -34,7 +35,7 @@
             </VerticalStackLayout>
 
             <Button Grid.Column="1"
-                    Text="+ Новая цель"
+                    Text="Новая цель"
                     Command="{Binding AddGoalCommand}"
                     Style="{StaticResource VoltButton}"
                     HeightRequest="38"
@@ -94,7 +95,6 @@
                         Padding="24,36"
                         IsVisible="{Binding HasNoActiveGoals}">
                     <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                        <Label Text="🎯" FontSize="36" HorizontalTextAlignment="Center" />
                         <Label Text="Нет активных целей"
                                TextColor="{DynamicResource KineticText}"
                                FontSize="17"
@@ -104,7 +104,7 @@
                                TextColor="{DynamicResource KineticTextMuted}"
                                FontSize="13"
                                HorizontalTextAlignment="Center" />
-                        <Button Text="+ Добавить цель"
+                        <Button Text="Добавить цель"
                                 Command="{Binding AddGoalCommand}"
                                 Style="{StaticResource VoltButton}"
                                 HeightRequest="44"
@@ -133,7 +133,7 @@
                                         Padding="14,12">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.EditGoalCommand}"
+                                            Command="{Binding ViewModel.EditGoalCommand, Source={x:Reference ThisPage}, x:DataType=pages:GoalsPage}"
                                             CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="8">
@@ -146,14 +146,11 @@
                                                     StrokeShape="RoundRectangle 6"
                                                     Padding="6,2"
                                                     VerticalOptions="Center">
-                                                <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
-                                                    <Label Text="{Binding TypeIcon}" FontSize="11" VerticalOptions="Center" />
-                                                    <Label Text="{Binding TypeBadge}"
-                                                           TextColor="{DynamicResource KineticVolt}"
-                                                           FontSize="9"
-                                                           FontAttributes="Bold"
-                                                           VerticalOptions="Center" />
-                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding TypeBadge}"
+                                                       TextColor="{DynamicResource KineticVolt}"
+                                                       FontSize="9"
+                                                       FontAttributes="Bold"
+                                                       VerticalOptions="Center" />
                                             </Border>
 
                                             <!-- Title -->
@@ -237,7 +234,7 @@
                                         Opacity="0.85">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.EditGoalCommand}"
+                                            Command="{Binding ViewModel.EditGoalCommand, Source={x:Reference ThisPage}, x:DataType=pages:GoalsPage}"
                                             CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="8">
@@ -248,14 +245,11 @@
                                                     StrokeShape="RoundRectangle 6"
                                                     Padding="6,2"
                                                     VerticalOptions="Center">
-                                                <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
-                                                    <Label Text="{Binding TypeIcon}" FontSize="11" VerticalOptions="Center" />
-                                                    <Label Text="{Binding TypeBadge}"
-                                                           TextColor="{DynamicResource KineticTextMuted}"
-                                                           FontSize="9"
-                                                           FontAttributes="Bold"
-                                                           VerticalOptions="Center" />
-                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding TypeBadge}"
+                                                       TextColor="{DynamicResource KineticTextMuted}"
+                                                       FontSize="9"
+                                                       FontAttributes="Bold"
+                                                       VerticalOptions="Center" />
                                             </Border>
 
                                             <Label Grid.Column="1"
@@ -271,8 +265,8 @@
                                                     StrokeShape="RoundRectangle 6"
                                                     Padding="8,2"
                                                     VerticalOptions="Center">
-                                                <Label Text="ДОСТИГНУТО 🎉"
-                                                       TextColor="#0A0D12"
+                                                <Label Text="ДОСТИГНУТО"
+                                                       TextColor="{AppThemeBinding Light=#FFFFFF, Dark=#0A0D12}"
                                                        FontSize="10"
                                                        FontAttributes="Bold"
                                                        VerticalOptions="Center" />

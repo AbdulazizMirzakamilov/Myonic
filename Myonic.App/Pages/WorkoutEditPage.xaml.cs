@@ -5,6 +5,7 @@ namespace Myonic.Pages;
 public partial class WorkoutEditPage : ContentPage
 {
     private readonly WorkoutEditViewModel _viewModel;
+    public WorkoutEditViewModel ViewModel => _viewModel;
 
     public WorkoutEditPage(WorkoutEditViewModel viewModel)
     {
@@ -15,6 +16,13 @@ public partial class WorkoutEditPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadExercisesAsync();
+        try
+        {
+            await _viewModel.LoadExercisesAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnAppearing error: {ex}");
+        }
     }
 }

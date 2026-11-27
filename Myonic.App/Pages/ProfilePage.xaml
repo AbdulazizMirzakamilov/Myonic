@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Myonic.ViewModels"
              xmlns:conv="clr-namespace:Myonic.Converters"
+             xmlns:views="clr-namespace:Myonic.Views"
              x:Class="Myonic.Pages.ProfilePage"
              x:DataType="vm:ProfileViewModel"
              Title="Профиль"
@@ -18,46 +19,7 @@
         <VerticalStackLayout Padding="16,14,16,40" Spacing="16">
 
             <!-- Active Workout Banner (Sticky Top) -->
-            <Border IsVisible="{Binding ActiveWorkoutTracker.HasActiveSession}"
-                    Stroke="{DynamicResource KineticVolt}"
-                    StrokeThickness="1.5"
-                    BackgroundColor="{DynamicResource KineticSurface}"
-                    StrokeShape="RoundRectangle 12"
-                    Padding="14,10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="3">
-                        <Label Text="{Binding ActiveWorkoutTracker.Title}"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold"
-                               LineBreakMode="TailTruncation" />
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
-                                    StrokeThickness="1"
-                                    StrokeShape="RoundRectangle 6"
-                                    Padding="6,2">
-                                <Label Text="{Binding ActiveWorkoutTracker.DurationText}"
-                                       TextColor="{DynamicResource KineticVolt}"
-                                       FontSize="12"
-                                       FontAttributes="Bold" />
-                            </Border>
-                            <Label Text="Идёт тренировка"
-                                   TextColor="{DynamicResource KineticTextMuted}"
-                                   FontSize="12"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Продолжить"
-                            Command="{Binding ActiveWorkoutTracker.ResumeCommand}"
-                            Style="{StaticResource VoltButton}"
-                            HeightRequest="38"
-                            Padding="14,0"
-                            FontSize="13"
-                            VerticalOptions="Center" />
-                </Grid>
-            </Border>
+            <views:ActiveWorkoutBannerView />
 
             <!-- Athlete Profile Header Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
@@ -186,7 +148,7 @@
                     </VerticalStackLayout>
 
                     <Button Grid.Column="1"
-                            Text="+ Внести вес"
+                            Text="Внести вес"
                             Command="{Binding QuickAddWeightCommand}"
                             Style="{StaticResource VoltButton}"
                             HeightRequest="38"
@@ -207,21 +169,18 @@
                 </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Label Text="🎯" FontSize="14" VerticalOptions="Center" />
-                            <Label Text="ЦЕЛИ И НОРМАТИВЫ"
-                                   TextColor="{DynamicResource KineticTextMuted}"
-                                   FontSize="10"
-                                   FontAttributes="Bold"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
+                        <Label Text="ЦЕЛИ И НОРМАТИВЫ"
+                               TextColor="{DynamicResource KineticTextMuted}"
+                               FontSize="10"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
 
                         <Button Grid.Column="1"
-                                Text="+ Цель"
+                                Text="Добавить"
                                 Command="{Binding QuickAddGoalCommand}"
                                 Style="{StaticResource VoltButton}"
                                 HeightRequest="32"
-                                Padding="10,0"
+                                Padding="12,0"
                                 FontSize="11"
                                 VerticalOptions="Center" />
                     </Grid>
@@ -272,19 +231,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenWorkoutHistoryCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="📊" FontSize="22" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="Аналитика и Графики"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="Графики объёма, тоннаж, частота и структура мышц"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="22" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="Аналитика и Графики"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="Графики объёма, тоннаж, частота и структура мышц"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- Goals Menu Item -->
@@ -296,19 +251,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenGoalsCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="🎯" FontSize="20" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="Цели и нормативы"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="Силовые рубежи, целевой вес тела и замеры"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="20" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="Цели и нормативы"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="Силовые рубежи, целевой вес тела и замеры"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- Exercise Library Menu Item -->
@@ -320,19 +271,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenExercisesCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="🏋️‍♂️" FontSize="20" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="База упражнений"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="Категории, история подходов и техника"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="20" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="База упражнений"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="Категории, история подходов и техника"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- Personal Records Hall of Fame -->
@@ -344,19 +291,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenPersonalRecordsCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="🏆" FontSize="20" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="Зал славы и рекорды (PR)"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="1RM, 5RM, максимальный рабочий вес"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="20" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="Зал славы и рекорды (PR)"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="1RM, 5RM, максимальный рабочий вес"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- Body Measurements Menu Item -->
@@ -368,19 +311,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenBodyMeasurementsCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="📏" FontSize="20" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="Антропометрия и замеры"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="Динамика веса, объёмы тела и процент жира"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="20" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="Антропометрия и замеры"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="Динамика веса, объёмы тела и процент жира"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- Settings Header -->
@@ -399,19 +338,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="⚙️" FontSize="20" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="Настройки приложения"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="Тема оформления, светлый фон, тактильный отклик"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="20" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="Настройки приложения"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="Тема оформления, светлый фон, тактильный отклик"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- About Myonic App -->
@@ -423,19 +358,15 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding OpenAboutCommand}" />
                 </Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                    <Label Text="ℹ️" FontSize="20" VerticalOptions="Center" />
-                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                        <Label Text="О приложении Myonic"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-                        <Label Text="Версия 1.0 • .NET 10 MAUI"
-                               TextColor="{DynamicResource KineticTextSecondary}"
-                               FontSize="12" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="2" Text="›" TextColor="{DynamicResource KineticTextMuted}" FontSize="20" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                    <Label Text="О приложении Myonic"
+                           TextColor="{DynamicResource KineticText}"
+                           FontSize="15"
+                           FontAttributes="Bold" />
+                    <Label Text="Версия 1.0 • .NET 10 MAUI"
+                           TextColor="{DynamicResource KineticTextSecondary}"
+                           FontSize="12" />
+                </VerticalStackLayout>
             </Border>
 
         </VerticalStackLayout>

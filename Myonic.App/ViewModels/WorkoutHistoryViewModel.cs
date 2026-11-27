@@ -9,20 +9,10 @@ using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
-public sealed class PastWorkoutItem
-{
-    public int Id { get; init; }
-    public string Title { get; init; } = string.Empty;
-    public string DateText { get; init; } = string.Empty;
-    public string DurationText { get; init; } = string.Empty;
-    public string SummaryText { get; init; } = string.Empty;
-}
-
-public partial class WorkoutHistoryViewModel : ObservableObject
+public partial class WorkoutHistoryViewModel : ObservableObject, IHasActiveWorkoutTracker
 {
     private readonly IWorkoutSessionRepository _repository;
 
-    public ObservableCollection<PastWorkoutItem> PastSessions { get; } = [];
     public ObservableCollection<MuscleGroupDistributionItem> MuscleDistribution { get; } = [];
 
     public WeeklyVolumeBarDrawable VolumeBarDrawable { get; } = new();
@@ -31,14 +21,6 @@ public partial class WorkoutHistoryViewModel : ObservableObject
     public event Action? RequestChartsRedraw;
 
     public IActiveWorkoutTracker ActiveWorkoutTracker { get; }
-
-    [ObservableProperty]
-    private bool _isHistoryMode = true;
-
-    public bool IsAnalyticsMode => !IsHistoryMode;
-
-    [ObservableProperty]
-    private bool _hasNoHistory;
 
     [ObservableProperty]
     private AnalyticsPeriod _selectedPeriod = AnalyticsPeriod.Days30;
@@ -100,21 +82,6 @@ public partial class WorkoutHistoryViewModel : ObservableObject
     public async Task LoadHistoryAsync()
     {
         await ActiveWorkoutTracker.RefreshAsync();
-        await LoadAnalyticsAsync();
-    }
-
-    [RelayCommand]
-    public void SelectHistoryMode()
-    {
-        IsHistoryMode = true;
-        OnPropertyChanged(nameof(IsAnalyticsMode));
-    }
-
-    [RelayCommand]
-    public async Task SelectAnalyticsModeAsync()
-    {
-        IsHistoryMode = false;
-        OnPropertyChanged(nameof(IsAnalyticsMode));
         await LoadAnalyticsAsync();
     }
 
@@ -186,12 +153,5 @@ public partial class WorkoutHistoryViewModel : ObservableObject
         {
             IsLoadingAnalytics = false;
         }
-    }
-
-    [RelayCommand]
-    public async Task OpenSessionDetailAsync(PastWorkoutItem? item)
-    {
-        if (item == null) return;
-        await Shell.Current.GoToAsync($"{nameof(WorkoutSessionDetailPage)}?sessionId={item.Id}");
     }
 }

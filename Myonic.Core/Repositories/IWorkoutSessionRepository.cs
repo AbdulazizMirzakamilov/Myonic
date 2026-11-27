@@ -31,6 +31,7 @@ public class SessionExerciseDetail
 public class WorkoutSessionDetail
 {
     public int Id { get; set; }
+    public int? ScheduledWorkoutId { get; set; }
     public string Title { get; set; } = string.Empty;
     public DateTime StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }

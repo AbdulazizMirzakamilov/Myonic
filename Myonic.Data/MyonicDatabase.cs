@@ -34,20 +34,19 @@ public sealed class MyonicDatabase : IAsyncDisposable
 
             // false = даты хранятся читаемым текстом, а не тиками
             var connection = new SQLiteAsyncConnection(_path, storeDateTimeAsTicks: false);
-
-            await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
-            await connection.ExecuteScalarAsync<string>("PRAGMA journal_mode = WAL");
-            await connection.ExecuteAsync("PRAGMA synchronous = NORMAL");
-            await connection.ExecuteAsync("PRAGMA temp_store = MEMORY");
-            await connection.ExecuteAsync("PRAGMA cache_size = -64000");
+            await ApplyPragmasAsync(connection);
 
             // Единый механизм миграций: создание и версионирование всех таблиц схемы
+            var currentVersion = await connection.ExecuteScalarAsync<int>("PRAGMA user_version");
             await Migrator.MigrateAsync(connection);
 
-            // Инициализация внутреннего сопоставления типов sqlite-net (AutoIncPK)
-            foreach (var type in ModelTypes)
+            // Инициализация внутреннего сопоставления типов sqlite-net только при смене схемы
+            if (currentVersion < Migrator.LatestVersion)
             {
-                await connection.CreateTableAsync(type, CreateFlags.ImplicitPK | CreateFlags.AutoIncPK);
+                foreach (var type in ModelTypes)
+                {
+                    await connection.CreateTableAsync(type, CreateFlags.ImplicitPK | CreateFlags.AutoIncPK);
+                }
             }
 
             _connection = connection;
@@ -65,12 +64,117 @@ public sealed class MyonicDatabase : IAsyncDisposable
     public async Task BackupAsync(string destinationPath)
     {
         var conn = await GetConnectionAsync();
-        if (File.Exists(destinationPath))
+        var dir = Path.GetDirectoryName(destinationPath);
+        if (!string.IsNullOrWhiteSpace(dir))
         {
-            File.Delete(destinationPath);
+            Directory.CreateDirectory(dir);
         }
 
-        await conn.ExecuteAsync("VACUUM INTO ?", destinationPath);
+        var tempPath = destinationPath + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await conn.ExecuteAsync("VACUUM INTO ?", tempPath);
+            File.Move(tempPath, destinationPath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempPath))
+            {
+                try { File.Delete(tempPath); } catch { }
+            }
+            throw;
+        }
+    }
+
+    public async Task ReplaceDatabaseFileAsync(string validatedBackupPath)
+    {
+        await _initLock.WaitAsync();
+        try
+        {
+            if (_connection is not null)
+            {
+                await _connection.CloseAsync();
+                _connection = null;
+            }
+
+            var rollbackPath = _path + $".prerestore.{Guid.NewGuid():N}.bak";
+            bool hadExisting = File.Exists(_path);
+            if (hadExisting)
+            {
+                File.Copy(_path, rollbackPath, overwrite: true);
+            }
+
+            try
+            {
+                DeleteWalSidecars(_path);
+                File.Copy(validatedBackupPath, _path, overwrite: true);
+                DeleteWalSidecars(_path);
+
+                var connection = new SQLiteAsyncConnection(_path, storeDateTimeAsTicks: false);
+                await ApplyPragmasAsync(connection);
+
+                await Migrator.MigrateAsync(connection);
+
+                var integrity = await connection.ExecuteScalarAsync<string>("PRAGMA integrity_check");
+                if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
+                {
+                    await connection.CloseAsync();
+                    throw new InvalidDataException($"Восстановленная база данных повреждена: {integrity}");
+                }
+
+                _connection = connection;
+            }
+            catch
+            {
+                if (hadExisting && File.Exists(rollbackPath))
+                {
+                    try
+                    {
+                        DeleteWalSidecars(_path);
+                        File.Copy(rollbackPath, _path, overwrite: true);
+                    }
+                    catch
+                    {
+                    }
+                }
+                throw;
+            }
+            finally
+            {
+                if (File.Exists(rollbackPath))
+                {
+                    try { File.Delete(rollbackPath); } catch { }
+                }
+            }
+        }
+        finally
+        {
+            _initLock.Release();
+        }
+    }
+
+    private static void DeleteWalSidecars(string dbPath)
+    {
+        var walPath = dbPath + "-wal";
+        var shmPath = dbPath + "-shm";
+        if (File.Exists(walPath))
+        {
+            try { File.Delete(walPath); } catch { }
+        }
+        if (File.Exists(shmPath))
+        {
+            try { File.Delete(shmPath); } catch { }
+        }
+    }
+
+    private static async Task ApplyPragmasAsync(SQLiteAsyncConnection connection)
+    {
+        await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
+        await connection.ExecuteScalarAsync<int>("PRAGMA busy_timeout = 5000");
+        await connection.ExecuteScalarAsync<string>("PRAGMA journal_mode = WAL");
+        await connection.ExecuteAsync("PRAGMA synchronous = NORMAL");
+        await connection.ExecuteAsync("PRAGMA temp_store = MEMORY");
+        await connection.ExecuteAsync("PRAGMA cache_size = -64000");
     }
 
     public async Task CloseConnectionAsync()
@@ -92,10 +196,19 @@ public sealed class MyonicDatabase : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_connection is not null)
+        await _initLock.WaitAsync();
+        try
         {
-            await _connection.CloseAsync();
-            _connection = null;
+            if (_connection is not null)
+            {
+                await _connection.CloseAsync();
+                _connection = null;
+            }
+        }
+        finally
+        {
+            _initLock.Release();
+            _initLock.Dispose();
         }
     }
 }

@@ -21,6 +21,8 @@ public class WeightTrendDrawable : IDrawable
 
             if (w <= 0 || h <= 0) return;
 
+            ApplyThemeColors();
+
             canvas.Antialias = true;
             canvas.Font = Microsoft.Maui.Graphics.Font.Default;
 
@@ -172,5 +174,17 @@ public class WeightTrendDrawable : IDrawable
         // Inner core
         canvas.FillColor = DotCoreColor;
         canvas.FillCircle(cx, cy, radius * 0.45f);
+    }
+
+    private void ApplyThemeColors()
+    {
+        bool isDark = ChartThemeColors.IsDarkTheme;
+        var volt = ChartThemeColors.GetColor("KineticVolt", isDark ? Color.FromArgb("#CCFF00") : Color.FromArgb("#65A30D"));
+        LineColor = volt;
+        DotColor = volt;
+        FillColor = volt.WithAlpha(0.15f);
+        GridColor = ChartThemeColors.GetColor("KineticBorder", isDark ? Color.FromArgb("#2A313E") : Color.FromArgb("#CBD5E1"));
+        TextColor = ChartThemeColors.GetColor("KineticTextMuted", isDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
+        DotCoreColor = ChartThemeColors.GetColor("KineticSurface", isDark ? Color.FromArgb("#171A21") : Colors.White);
     }
 }

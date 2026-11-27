@@ -3,15 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Myonic.ViewModels"
              xmlns:repo="clr-namespace:Myonic.Core.Repositories;assembly=Myonic.Core"
+             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.PersonalRecordsPage"
              x:DataType="vm:PersonalRecordsViewModel"
              x:Name="ThisPage"
              Title="Личные рекорды"
              BackgroundColor="{DynamicResource KineticCanvas}">
-
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="+ Добавить" Command="{Binding AddManualRecordCommand}" />
-    </ContentPage.ToolbarItems>
 
     <ScrollView>
         <VerticalStackLayout Padding="16,14,16,40" Spacing="16">
@@ -33,11 +30,11 @@
                                FontSize="13" />
                     </VerticalStackLayout>
                     <Button Grid.Column="1"
-                            Text="+ Вручную"
+                            Text="Добавить"
                             Command="{Binding AddManualRecordCommand}"
                             Style="{StaticResource VoltButton}"
                             HeightRequest="40"
-                            Padding="12,0"
+                            Padding="14,0"
                             FontSize="12" />
                 </Grid>
             </Border>
@@ -50,9 +47,6 @@
                     StrokeShape="RoundRectangle 14"
                     Padding="24,32">
                 <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
-                    <Label Text="🏆"
-                           FontSize="40"
-                           HorizontalTextAlignment="Center" />
                     <Label Text="Рекордов пока нет"
                            TextColor="{DynamicResource KineticText}"
                            FontSize="18"
@@ -62,10 +56,11 @@
                            TextColor="{DynamicResource KineticTextSecondary}"
                            FontSize="13"
                            HorizontalTextAlignment="Center" />
-                    <Button Text="+ Добавить первый рекорд"
+                    <Button Text="Добавить рекорд"
                             Command="{Binding AddManualRecordCommand}"
                             Style="{StaticResource VoltButton}"
                             HeightRequest="44"
+                            Padding="18,0"
                             Margin="0,8,0,0" />
                 </VerticalStackLayout>
             </Border>
@@ -90,8 +85,8 @@
                                            FontSize="17"
                                            FontAttributes="Bold" />
                                     <Button Grid.Column="1"
-                                            Text="История →"
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.OpenExerciseDetailCommand}"
+                                            Text="История"
+                                            Command="{Binding ViewModel.OpenExerciseDetailCommand, Source={x:Reference ThisPage}, x:DataType=pages:PersonalRecordsPage}"
                                             CommandParameter="{Binding .}"
                                             Style="{StaticResource SecondaryActionButton}"
                                             HeightRequest="32"
@@ -148,7 +143,7 @@
                                                     <!-- Delete Button -->
                                                     <Button Grid.Column="3"
                                                             Text="✕"
-                                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.DeleteRecordCommand}"
+                                                            Command="{Binding ViewModel.DeleteRecordCommand, Source={x:Reference ThisPage}, x:DataType=pages:PersonalRecordsPage}"
                                                             CommandParameter="{Binding .}"
                                                             BackgroundColor="Transparent"
                                                             TextColor="{DynamicResource KineticTextMuted}"

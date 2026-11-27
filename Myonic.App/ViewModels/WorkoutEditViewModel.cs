@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Myonic.Core.Formatting;
 using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
+using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
@@ -159,6 +161,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         _workout.Name = Name;
         _workout.DefaultDayOfWeek = WeekdayHelper.FromIndex(DayIndex);
         await _programRepository.UpdateWorkoutAsync(_workout);
+        WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
         await Shell.Current.GoToAsync("..");
     }
 
@@ -174,6 +177,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
         if (!confirmed) return;
 
         await _programRepository.DeleteWorkoutAsync(_workout.Id);
+        WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
         await Shell.Current.GoToAsync("..");
     }
 }

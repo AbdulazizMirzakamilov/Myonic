@@ -24,9 +24,7 @@ public class GeminiAiAnalysisServiceTests
         public string SelectedModel { get; set; } = "gemini-2.5-flash";
         public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com";
 
-        public string? GetApiKey() => ApiKey;
         public Task<string?> GetApiKeyAsync() => Task.FromResult(ApiKey);
-        public void SaveApiKey(string? apiKey) => ApiKey = apiKey;
         public Task SaveApiKeyAsync(string? apiKey)
         {
             ApiKey = apiKey;
@@ -36,7 +34,7 @@ public class GeminiAiAnalysisServiceTests
         public void SaveSelectedModel(string modelName) => SelectedModel = modelName;
         public string GetBaseUrl() => BaseUrl;
         public void SaveBaseUrl(string baseUrl) => BaseUrl = baseUrl;
-        public bool IsConfigured => !string.IsNullOrWhiteSpace(ApiKey);
+        public Task<bool> IsConfiguredAsync() => Task.FromResult(Provider == AiProviderType.Custom || !string.IsNullOrWhiteSpace(ApiKey));
         public IReadOnlyList<string> GetModelsForProvider(AiProviderType provider) => AiProviderDefaults.GetDefaultModels(provider);
     }
 
@@ -84,7 +82,9 @@ public class GeminiAiAnalysisServiceTests
 
         var handler = new MockHttpMessageHandler(req =>
         {
-            Assert.Contains("key=test-fake-key", req.RequestUri!.Query);
+            Assert.DoesNotContain("key=", req.RequestUri!.Query);
+            Assert.True(req.Headers.TryGetValues("x-goog-api-key", out var headerValues));
+            Assert.Equal("test-fake-key", headerValues.FirstOrDefault());
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(mockResponse, Encoding.UTF8, "application/json")

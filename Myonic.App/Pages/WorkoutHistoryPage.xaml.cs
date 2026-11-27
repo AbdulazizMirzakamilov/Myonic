@@ -24,8 +24,15 @@ public partial class WorkoutHistoryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _vm.LoadHistoryAsync();
-        VolumeChartView?.Invalidate();
-        FrequencyChartView?.Invalidate();
+        try
+        {
+            await _vm.LoadHistoryAsync();
+            VolumeChartView?.Invalidate();
+            FrequencyChartView?.Invalidate();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutHistoryPage] OnAppearing error: {ex}");
+        }
     }
 }

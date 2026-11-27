@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Maui.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Myonic.Core.Models;
 using Myonic.Core.Services;
 using Myonic.Data;
@@ -56,9 +57,8 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
         _enableWeightReminders = _notificationSettingsService.EnableWeightReminders;
         _weightReminderTime = _notificationSettingsService.WeightReminderTime;
 
-        // Load AI settings
+        // Load AI settings (API key loaded asynchronously in LoadAsync)
         _selectedProviderIndex = (int)_aiSettingsService.Provider;
-        _geminiApiKey = _aiSettingsService.GetApiKey() ?? string.Empty;
         _selectedModel = _aiSettingsService.GetSelectedModel();
         _baseUrl = _aiSettingsService.GetBaseUrl();
         _isCustomBaseUrl = _aiSettingsService.Provider == AiProviderType.Custom;
@@ -70,8 +70,37 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
         UpdateModelsForProvider(_aiSettingsService.Provider);
 
+        try
+        {
+            _appVersionText = $"{AppInfo.Current.VersionString} ({AppInfo.Current.BuildString})";
+        }
+        catch
+        {
+            _appVersionText = "1.0";
+        }
+
         LoadDatabaseInfo();
-        _ = LoadBackupsListAsync();
+    }
+
+    private bool _aiKeyLoaded;
+
+    public async Task LoadAsync()
+    {
+        if (!_aiKeyLoaded)
+        {
+            _aiKeyLoaded = true;
+            try
+            {
+                GeminiApiKey = await _aiSettingsService.GetApiKeyAsync() ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] LoadAsync key error: {ex}");
+            }
+        }
+
+        LoadDatabaseInfo();
+        await LoadBackupsListAsync();
     }
 
     public ObservableCollection<BackupFileInfo> Backups { get; } = [];
@@ -97,7 +126,7 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
     private bool _isApiKeyVisible;
 
     public bool IsApiKeyObfuscated => !IsApiKeyVisible;
-    public string ApiKeyVisibilityIcon => IsApiKeyVisible ? "🔒" : "👁️";
+    public string ApiKeyVisibilityIcon => IsApiKeyVisible ? "Скрыть" : "Показать";
 
     [ObservableProperty]
     private bool _isTestingConnection;
@@ -116,7 +145,6 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
         if (value >= 0 && value < Enum.GetValues<AiProviderType>().Length)
         {
             var provider = (AiProviderType)value;
-            _aiSettingsService.Provider = provider;
             IsCustomBaseUrl = provider == AiProviderType.Custom;
             BaseUrl = AiProviderDefaults.GetDefaultBaseUrl(provider);
 
@@ -139,7 +167,14 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDarkTheme))]
+    [NotifyPropertyChangedFor(nameof(IsLightTheme))]
+    [NotifyPropertyChangedFor(nameof(IsSystemTheme))]
     private int _selectedThemeIndex;
+
+    public bool IsDarkTheme => SelectedThemeIndex == (int)AppThemeMode.Dark;
+    public bool IsLightTheme => SelectedThemeIndex == (int)AppThemeMode.Light;
+    public bool IsSystemTheme => SelectedThemeIndex == (int)AppThemeMode.System;
 
     [ObservableProperty]
     private bool _showPrBadges;
@@ -243,7 +278,7 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
             await _notificationService.ShowNotificationAsync(
                 NotificationIds.TestNotificationId,
-                "🔔 Тестовое уведомление Myonic",
+                "Тестовое уведомление Myonic",
                 "Система локальных уведомлений работает штатно! Все напоминания настроены.",
                 NotificationCategory.General);
 
@@ -520,10 +555,12 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
             if (summary.Success)
             {
+                WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.All));
+                await SyncNotificationsSafelyAsync();
                 await Shell.Current.DisplayAlertAsync(
-                    "Импорт завершён успешно! 🎉",
+                    "Импорт завершён",
                     summary.ToDisplayString(),
-                    "Отлично");
+                    "OK");
             }
             else
             {
@@ -578,11 +615,13 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
             }
 
             LoadDatabaseInfo();
+            WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.All));
+            await SyncNotificationsSafelyAsync();
 
             await Shell.Current.DisplayAlertAsync(
-                "База данных восстановлена 🎉",
+                "База данных восстановлена",
                 $"Данные успешно восстановлены из копии «{backup.FileName}».",
-                "Отлично");
+                "OK");
         }
         catch (Exception ex)
         {
@@ -636,7 +675,7 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
         // Step 1: First warning
         bool step1 = await Shell.Current.DisplayAlertAsync(
-            "⚠️ Очистить все данные?",
+            "Очистить все данные?",
             "Все тренировки, подходы, программы, замеры тела и цели будут безвозвратно удалены!\n\nБазовый справочник упражнений останется нетронутым.\n\nВы уверены?",
             "Да, продолжить",
             "Отмена");
@@ -645,7 +684,7 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
         // Step 2: Final confirmation
         bool step2 = await Shell.Current.DisplayAlertAsync(
-            "🚨 ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ",
+            "Подтверждение удаления",
             "Это действие НЕЛЬЗЯ отменить. Вся ваша история силовых тренировок будет стёрта.\n\nРекомендуем сначала сделать резервную копию.\n\nТочно удалить все данные?",
             "УДАЛИТЬ ВСЁ",
             "Отмена");
@@ -658,6 +697,8 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
         {
             await _backupService.ClearAllUserDataAsync(keepDefaultExercises: true);
             LoadDatabaseInfo();
+            WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.All));
+            await SyncNotificationsSafelyAsync();
 
             await Shell.Current.DisplayAlertAsync(
                 "Данные очищены",
@@ -671,6 +712,18 @@ public partial class SettingsViewModel : ObservableObject, IHasActiveWorkoutTrac
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private async Task SyncNotificationsSafelyAsync()
+    {
+        try
+        {
+            await _notificationService.SyncScheduledRemindersAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] Notification sync error: {ex}");
         }
     }
 

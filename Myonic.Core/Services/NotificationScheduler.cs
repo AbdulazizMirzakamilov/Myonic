@@ -36,7 +36,7 @@ public class NotificationScheduler : INotificationScheduler
                 var workout = todayPlannedWorkouts[0];
                 items.Add(new NotificationItem(
                     NotificationIds.UpcomingWorkoutId,
-                    "🏋️ Запланирована тренировка!",
+                    "Запланирована тренировка",
                     $"Сегодня по плану: {workout.WorkoutName} ({workout.ProgramName}). Время для продуктивной тренировки!",
                     NotificationCategory.UpcomingWorkout,
                     todayWorkoutTime));
@@ -47,7 +47,7 @@ public class NotificationScheduler : INotificationScheduler
                 DateTime tomorrowWorkoutTime = now.Date.AddDays(1) + settings.UpcomingWorkoutTime;
                 items.Add(new NotificationItem(
                     NotificationIds.UpcomingWorkoutId,
-                    "🏋️ Запланирована тренировка!",
+                    "Запланирована тренировка",
                     $"Завтра по плану: {tomorrowWorkout.WorkoutName} ({tomorrowWorkout.ProgramName}). Будь готов к тренировке!",
                     NotificationCategory.UpcomingWorkout,
                     tomorrowWorkoutTime));
@@ -63,7 +63,7 @@ public class NotificationScheduler : INotificationScheduler
                 var workout = todayPlannedWorkouts[0];
                 items.Add(new NotificationItem(
                     NotificationIds.MissedWorkoutId,
-                    "⚠️ Пропущена тренировка",
+                    "Пропущена тренировка",
                     $"Сегодня была запланирована тренировка «{workout.WorkoutName}». Если ещё есть время — проведи занятие или перенеси его в календаре.",
                     NotificationCategory.MissedWorkout,
                     missedWorkoutTime));
@@ -78,7 +78,7 @@ public class NotificationScheduler : INotificationScheduler
             {
                 items.Add(new NotificationItem(
                     NotificationIds.WeightReminderId,
-                    "⚖️ Замер веса",
+                    "Замер веса",
                     "Утренний замер веса натощак помогает точно отслеживать динамику. Зафиксируй свой вес!",
                     NotificationCategory.WeightMeasurement,
                     todayWeightTime));
@@ -88,7 +88,7 @@ public class NotificationScheduler : INotificationScheduler
                 DateTime tomorrowWeightTime = now.Date.AddDays(1) + settings.WeightReminderTime;
                 items.Add(new NotificationItem(
                     NotificationIds.WeightReminderId,
-                    "⚖️ Замер веса",
+                    "Замер веса",
                     "Утренний замер веса натощак помогает точно отслеживать динамику. Зафиксируй свой вес!",
                     NotificationCategory.WeightMeasurement,
                     tomorrowWeightTime));
