@@ -37,7 +37,10 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     private readonly IProgramExerciseRepository _exerciseRepository;
     private readonly IServiceProvider _serviceProvider;
     private ProgramWorkout? _workout;
+    private int _programId;
     private DayOfWeek? _selectedDay;
+    private bool _isDeleted;
+    private bool _isSavingMetadata;
 
     public WorkoutEditViewModel(
         ITrainingProgramRepository programRepository,
@@ -68,9 +71,11 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     public WeekdayChipItem DayChip5 { get; }
     public WeekdayChipItem DayChip6 { get; }
 
+    [ObservableProperty] private string _title = "Тренировочный день";
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _dayScheduleSummaryText = "Свободный график — не привязана к дню недели";
     [ObservableProperty] private string _exercisesSummaryText = "Пока без упражнений";
+    [ObservableProperty] private bool _isExisting;
 
     public ObservableCollection<PlannedExerciseItem> Exercises { get; } = [];
 
@@ -78,19 +83,40 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     {
         try
         {
-            if (!query.TryGetValue("id", out var value) || !int.TryParse(value?.ToString(), out var id))
+            if (query.TryGetValue("id", out var value) && int.TryParse(value?.ToString(), out var id) && id > 0)
+            {
+                if (_workout != null && _workout.Id == id)
+                    return;
+
+                _workout = await _programRepository.GetWorkoutAsync(id);
+                if (_workout is null) return;
+
+                _programId = _workout.ProgramId;
+                Title = "Тренировочный день";
+                Name = _workout.Name;
+                IsExisting = true;
+                ApplySelectedDay(_workout.DefaultDayOfWeek);
+
+                await LoadExercisesAsync();
                 return;
+            }
 
-            if (_workout != null && _workout.Id == id)
-                return;
+            if (query.TryGetValue("programId", out var pVal) && int.TryParse(pVal?.ToString(), out var pId) && pId > 0)
+            {
+                if (_workout != null || _programId == pId)
+                    return;
 
-            _workout = await _programRepository.GetWorkoutAsync(id);
-            if (_workout is null) return;
+                _programId = pId;
+                Title = "Новый тренировочный день";
+                IsExisting = false;
 
-            Name = _workout.Name;
-            ApplySelectedDay(_workout.DefaultDayOfWeek);
+                if (query.TryGetValue("defaultName", out var dNameObj) && dNameObj != null)
+                {
+                    Name = dNameObj.ToString() ?? string.Empty;
+                }
 
-            await LoadExercisesAsync();
+                ApplySelectedDay(null);
+            }
         }
         catch (Exception ex)
         {
@@ -99,11 +125,16 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     }
 
     [RelayCommand]
-    private void SelectDay(WeekdayChipItem? chip)
+    private async Task SelectDayAsync(WeekdayChipItem? chip)
     {
         if (chip is null) return;
         var nextDay = _selectedDay == chip.Day ? (DayOfWeek?)null : chip.Day;
         ApplySelectedDay(nextDay);
+
+        if (_workout != null && !_isDeleted)
+        {
+            await SaveExistingMetadataAsync();
+        }
     }
 
     private void ApplySelectedDay(DayOfWeek? day)
@@ -162,6 +193,9 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     [RelayCommand]
     private async Task AddExerciseAsync()
     {
+        if (!await EnsureWorkoutPersistedAsync())
+            return;
+
         if (_workout is null) return;
 
         var pickerPage = _serviceProvider.GetRequiredService<ExercisePickerPage>();
@@ -242,19 +276,92 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
     [RelayCommand]
     private async Task SaveAsync()
     {
-        if (_workout is null) return;
-
         if (string.IsNullOrWhiteSpace(Name))
         {
             await Shell.Current.DisplayAlertAsync("Ошибка", "Введите название тренировки.", "OK");
             return;
         }
 
-        _workout.Name = Name;
-        _workout.DefaultDayOfWeek = _selectedDay;
-        await _programRepository.UpdateWorkoutAsync(_workout);
+        try
+        {
+            if (!await EnsureWorkoutPersistedAsync())
+                return;
+
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync("Ошибка", ex.Message, "OK");
+        }
+    }
+
+    public async Task SaveExistingOnLeaveAsync()
+    {
+        if (_workout is null || _isDeleted) return;
+        if (string.IsNullOrWhiteSpace(Name)) return;
+
+        await SaveExistingMetadataAsync();
+    }
+
+    private async Task<bool> EnsureWorkoutPersistedAsync()
+    {
+        if (_workout != null)
+        {
+            await SaveExistingMetadataAsync();
+            return true;
+        }
+
+        if (_programId <= 0)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            await Shell.Current.DisplayAlertAsync("Ошибка", "Введите название тренировки.", "OK");
+            return false;
+        }
+
+        var created = new ProgramWorkout
+        {
+            ProgramId = _programId,
+            Name = Name.Trim(),
+            DefaultDayOfWeek = _selectedDay
+        };
+
+        var id = await _programRepository.AddWorkoutAsync(created);
+        _workout = await _programRepository.GetWorkoutAsync(id) ?? created;
+        _workout.Id = id;
+        IsExisting = true;
+        Title = "Тренировочный день";
+
         WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
-        await Shell.Current.GoToAsync("..");
+        return true;
+    }
+
+    private async Task SaveExistingMetadataAsync()
+    {
+        if (_workout is null || _isDeleted || _isSavingMetadata) return;
+        if (string.IsNullOrWhiteSpace(Name)) return;
+
+        var trimmedName = Name.Trim();
+        if (_workout.Name == trimmedName && _workout.DefaultDayOfWeek == _selectedDay)
+            return;
+
+        _isSavingMetadata = true;
+        try
+        {
+            _workout.Name = trimmedName;
+            _workout.DefaultDayOfWeek = _selectedDay;
+            await _programRepository.UpdateWorkoutAsync(_workout);
+            WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutEditViewModel] SaveExistingMetadataAsync error: {ex}");
+        }
+        finally
+        {
+            _isSavingMetadata = false;
+        }
     }
 
     [RelayCommand]
@@ -268,6 +375,7 @@ public partial class WorkoutEditViewModel : ObservableObject, IQueryAttributable
             "Удалить", "Отмена");
         if (!confirmed) return;
 
+        _isDeleted = true;
         await _programRepository.DeleteWorkoutAsync(_workout.Id);
         WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
         await Shell.Current.GoToAsync("..");

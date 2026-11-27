@@ -25,4 +25,17 @@ public partial class WorkoutEditPage : ContentPage
             System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnAppearing error: {ex}");
         }
     }
+
+    protected override async void OnDisappearing()
+    {
+        base.OnDisappearing();
+        try
+        {
+            await _viewModel.SaveExistingOnLeaveAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[WorkoutEditPage] OnDisappearing error: {ex}");
+        }
+    }
 }

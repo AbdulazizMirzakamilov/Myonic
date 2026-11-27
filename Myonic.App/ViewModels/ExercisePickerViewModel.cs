@@ -22,6 +22,7 @@ public partial class ExercisePickerViewModel : ObservableObject
     private IReadOnlyList<Exercise> _allExercises = [];
     private readonly List<ExercisePickerDisplayItem> _allFilteredPickerItems = [];
     private int _loadedPickerCount;
+    private bool _isClosing;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -126,27 +127,44 @@ public partial class ExercisePickerViewModel : ObservableObject
     [RelayCommand]
     public async Task SelectExerciseAsync(ExercisePickerDisplayItem item)
     {
-        if (item?.Exercise == null) return;
+        if (_isClosing || item?.Exercise == null) return;
+        _isClosing = true;
 
-        var exercise = item.Exercise;
-        var callbackAsync = ExerciseSelectedAsync;
-        var callback = ExerciseSelected;
-
-        await Shell.Current.Navigation.PopModalAsync();
-
-        if (callbackAsync != null)
+        try
         {
-            await callbackAsync.Invoke(exercise);
+            var exercise = item.Exercise;
+            var callbackAsync = ExerciseSelectedAsync;
+            var callback = ExerciseSelected;
+
+            await Shell.Current.Navigation.PopModalAsync();
+
+            if (callbackAsync != null)
+            {
+                await callbackAsync.Invoke(exercise);
+            }
+            else
+            {
+                callback?.Invoke(exercise);
+            }
         }
-        else
+        finally
         {
-            callback?.Invoke(exercise);
+            _isClosing = false;
         }
     }
 
     [RelayCommand]
     public async Task CancelAsync()
     {
-        await Shell.Current.Navigation.PopModalAsync();
+        if (_isClosing) return;
+        _isClosing = true;
+        try
+        {
+            await Shell.Current.Navigation.PopModalAsync();
+        }
+        finally
+        {
+            _isClosing = false;
+        }
     }
 }

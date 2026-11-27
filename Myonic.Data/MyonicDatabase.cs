@@ -17,6 +17,7 @@ public sealed class MyonicDatabase : IAsyncDisposable
     private readonly string _path;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private SQLiteAsyncConnection? _connection;
+    private bool _disposed;
 
     public MyonicDatabase(string databasePath) => _path = databasePath;
 
@@ -37,17 +38,12 @@ public sealed class MyonicDatabase : IAsyncDisposable
             await ApplyPragmasAsync(connection);
 
             // Единый механизм миграций: создание и версионирование всех таблиц схемы
-            var currentVersion = await connection.ExecuteScalarAsync<int>("PRAGMA user_version");
             await Migrator.MigrateAsync(connection);
 
-            // Инициализация внутреннего сопоставления типов sqlite-net только при смене схемы
-            if (currentVersion < Migrator.LatestVersion)
-            {
-                foreach (var type in ModelTypes)
-                {
-                    await connection.CreateTableAsync(type, CreateFlags.ImplicitPK | CreateFlags.AutoIncPK);
-                }
-            }
+            // Всегда регистрируем сопоставление моделей sqlite-net (ImplicitPK | AutoIncPK),
+            // иначе при повторных запусках (когда миграции уже применены) Insert/Find/Update/Delete
+            // падают из-за отсутствия PK и пытаются вставлять Id = 0
+            await InitializeMappingsAndHealAsync(connection);
 
             _connection = connection;
             return connection;
@@ -114,6 +110,7 @@ public sealed class MyonicDatabase : IAsyncDisposable
                 await ApplyPragmasAsync(connection);
 
                 await Migrator.MigrateAsync(connection);
+                await InitializeMappingsAndHealAsync(connection);
 
                 var integrity = await connection.ExecuteScalarAsync<string>("PRAGMA integrity_check");
                 if (!string.Equals(integrity, "ok", StringComparison.OrdinalIgnoreCase))
@@ -167,6 +164,35 @@ public sealed class MyonicDatabase : IAsyncDisposable
         }
     }
 
+    private static async Task InitializeMappingsAndHealAsync(SQLiteAsyncConnection connection)
+    {
+        foreach (var type in ModelTypes)
+        {
+            await connection.CreateTableAsync(type, CreateFlags.ImplicitPK | CreateFlags.AutoIncPK);
+        }
+
+        // Очистка/восстановление некорректных строк с Id = 0, которые могли появиться без AutoIncPK
+        await connection.RunInTransactionAsync(conn =>
+        {
+            conn.Execute("""
+                DELETE FROM PersonalRecord
+                WHERE SetEntryId IN (
+                    SELECT se.Id FROM SetEntry se
+                    INNER JOIN WorkoutExercise we ON we.Id = se.WorkoutExerciseId
+                    INNER JOIN WorkoutSession ws ON ws.Id = we.WorkoutSessionId
+                    WHERE ws.Id = 0 AND ws.FinishedAt IS NULL
+                )
+                """);
+            conn.Execute("DELETE FROM WorkoutSession WHERE Id = 0 AND FinishedAt IS NULL");
+
+            var zeroProgramExerciseCount = conn.ExecuteScalar<int>("SELECT COUNT(*) FROM ProgramExercise WHERE Id = 0");
+            if (zeroProgramExerciseCount > 0)
+            {
+                conn.Execute("UPDATE ProgramExercise SET Id = (SELECT COALESCE(MAX(Id), 0) + 1 FROM ProgramExercise) WHERE Id = 0");
+            }
+        });
+    }
+
     private static async Task ApplyPragmasAsync(SQLiteAsyncConnection connection)
     {
         await connection.ExecuteAsync("PRAGMA foreign_keys = ON");
@@ -196,9 +222,14 @@ public sealed class MyonicDatabase : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed) return;
+
         await _initLock.WaitAsync();
         try
         {
+            if (_disposed) return;
+            _disposed = true;
+
             if (_connection is not null)
             {
                 await _connection.CloseAsync();

@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Myonic.Core.Formatting;
-using Myonic.Core.Models;
 using Myonic.Core.Repositories;
 using Myonic.Pages;
 using Myonic.Services;
@@ -14,7 +14,6 @@ public sealed partial class ProgramSelectorItem : ObservableObject
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;
     public int WorkoutCount { get; init; }
-    public string CountText => RussianPluralHelper.Workouts(WorkoutCount);
 
     [ObservableProperty]
     private bool _isSelected;
@@ -52,12 +51,6 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
     private bool _isStartingWorkout;
 
     [ObservableProperty]
-    private ActiveSessionSummary? _activeSession;
-
-    [ObservableProperty]
-    private bool _hasActiveSession;
-
-    [ObservableProperty]
     private bool _hasPrograms;
 
     [ObservableProperty]
@@ -65,6 +58,9 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
     [ObservableProperty]
     private bool _hasMultiplePrograms;
+
+    [ObservableProperty]
+    private string _headerTitle = "Программа тренировок";
 
     [ObservableProperty]
     private string _selectedProgramName = string.Empty;
@@ -133,9 +129,6 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
     private async Task LoadAsync()
     {
         await ActiveWorkoutTracker.RefreshAsync();
-        var active = await _sessionRepository.GetActiveSessionSummaryAsync();
-        ActiveSession = active;
-        HasActiveSession = active != null;
 
         var items = await _repository.GetSummariesAsync();
         var preferredId = GetPreferredProgramId();
@@ -164,6 +157,7 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
         HasPrograms = Programs.Count > 0;
         HasNoPrograms = !HasPrograms;
         HasMultiplePrograms = Programs.Count > 1;
+        HeaderTitle = HasMultiplePrograms ? "Мои программы" : "Программа тренировок";
 
         if (_selectedProgramId.HasValue)
         {
@@ -285,41 +279,60 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
     }
 
     [RelayCommand]
-    private async Task ResumeActiveSessionAsync()
-    {
-        if (ActiveSession == null) return;
-        await Shell.Current.GoToAsync(
-            nameof(ActiveWorkoutPage),
-            new Dictionary<string, object>
-            {
-                ["sessionId"] = ActiveSession.Id
-            });
-    }
-
-    [RelayCommand]
     private Task AddAsync() => Shell.Current.GoToAsync(nameof(ProgramEditPage));
 
     [RelayCommand]
-    private Task EditSelectedProgramAsync()
-    {
-        if (!_selectedProgramId.HasValue) return Task.CompletedTask;
-        return Shell.Current.GoToAsync($"{nameof(ProgramEditPage)}?id={_selectedProgramId.Value}");
-    }
-
-    [RelayCommand]
-    private async Task AddWorkoutAsync()
+    private async Task ManageProgramAsync()
     {
         if (!_selectedProgramId.HasValue) return;
 
-        var defaultName = $"День {SelectedWorkouts.Count + 1}";
-        var workout = new ProgramWorkout
-        {
-            ProgramId = _selectedProgramId.Value,
-            Name = defaultName
-        };
+        const string optEdit = "Редактировать программу";
+        const string optCreate = "Создать ещё программу";
+        const string optDelete = "Удалить эту программу";
 
-        var id = await _repository.AddWorkoutAsync(workout);
-        await Shell.Current.GoToAsync($"{nameof(WorkoutEditPage)}?id={id}");
+        var choice = await Shell.Current.DisplayActionSheetAsync(
+            SelectedProgramName,
+            "Отмена",
+            optDelete,
+            optEdit,
+            optCreate);
+
+        if (choice == optEdit)
+        {
+            await Shell.Current.GoToAsync($"{nameof(ProgramEditPage)}?id={_selectedProgramId.Value}");
+        }
+        else if (choice == optCreate)
+        {
+            await Shell.Current.GoToAsync(nameof(ProgramEditPage));
+        }
+        else if (choice == optDelete)
+        {
+            var confirmed = await Shell.Current.DisplayAlertAsync(
+                "Удалить программу",
+                $"Удалить «{SelectedProgramName}»? Все тренировочные дни в ней будут удалены, история тренировок сохранится.",
+                "Удалить", "Отмена");
+            if (!confirmed) return;
+
+            await _repository.DeleteProgramAsync(_selectedProgramId.Value);
+            _selectedProgramId = null;
+            ClearPreferredProgramId();
+            WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Programs | DataChangeKind.Schedule));
+            await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    private Task AddWorkoutAsync()
+    {
+        if (!_selectedProgramId.HasValue) return Task.CompletedTask;
+
+        return Shell.Current.GoToAsync(
+            nameof(WorkoutEditPage),
+            new Dictionary<string, object>
+            {
+                ["programId"] = _selectedProgramId.Value,
+                ["defaultName"] = $"День {SelectedWorkouts.Count + 1}"
+            });
     }
 
     [RelayCommand]
@@ -360,6 +373,10 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
                     ["sessionId"] = sessionId
                 });
         }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync("Ошибка", $"Не удалось начать тренировку: {ex.Message}", "OK");
+        }
         finally
         {
             _isStartingWorkout = false;
@@ -384,6 +401,17 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
         try
         {
             Preferences.Set(SelectedProgramPrefKey, programId);
+        }
+        catch
+        {
+        }
+    }
+
+    internal static void ClearPreferredProgramId()
+    {
+        try
+        {
+            Preferences.Remove(SelectedProgramPrefKey);
         }
         catch
         {

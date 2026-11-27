@@ -2,10 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:Myonic.ViewModels"
-             xmlns:pages="clr-namespace:Myonic.Pages"
              x:Class="Myonic.Pages.ProgramEditPage"
              x:DataType="vm:ProgramEditViewModel"
-             x:Name="ThisPage"
              Title="{Binding Title}"
              BackgroundColor="{DynamicResource KineticCanvas}">
 
@@ -14,7 +12,7 @@
                              Spacing="16"
                              HorizontalOptions="Fill">
 
-            <!-- 1. Program Info Card -->
+            <!-- Program Info Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
                     Stroke="{DynamicResource KineticBorder}"
                     StrokeThickness="1"
@@ -26,7 +24,6 @@
                            FontSize="11"
                            FontAttributes="Bold" />
 
-                    <!-- Name -->
                     <VerticalStackLayout Spacing="6">
                         <Label Text="Название программы"
                                TextColor="{DynamicResource KineticTextMuted}"
@@ -40,7 +37,6 @@
                                HeightRequest="46" />
                     </VerticalStackLayout>
 
-                    <!-- Description -->
                     <VerticalStackLayout Spacing="6">
                         <Label Text="Описание (необязательно)"
                                TextColor="{DynamicResource KineticTextMuted}"
@@ -55,7 +51,6 @@
                                 HeightRequest="80" />
                     </VerticalStackLayout>
 
-                    <!-- Primary Save / Create CTA -->
                     <Button Text="{Binding SaveButtonText}"
                             Command="{Binding SaveCommand}"
                             Style="{StaticResource VoltButton}"
@@ -65,127 +60,12 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- 2. Workouts Section (Only for existing programs) -->
-            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsExisting}">
-                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                        <Label Text="СТРУКТУРА ПРОГРАММЫ"
-                               TextColor="{DynamicResource KineticTextMuted}"
-                               FontSize="11"
-                               FontAttributes="Bold" />
-                        <Label Text="Тренировочные дни"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="20"
-                               FontAttributes="Bold" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Добавить день"
-                            Command="{Binding AddWorkoutCommand}"
-                            Style="{StaticResource SecondaryActionButton}"
-                            HeightRequest="38"
-                            Padding="14,0"
-                            FontSize="13"
-                            FontAttributes="Bold" />
-                </Grid>
-
-                <!-- Workouts List -->
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Workouts}" Spacing="10">
-                    <BindableLayout.EmptyView>
-                        <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
-                                StrokeThickness="1"
-                                StrokeShape="RoundRectangle 14"
-                                Padding="20,24">
-                            <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                                <Label Text="Тренировочных дней пока нет"
-                                       TextColor="{DynamicResource KineticText}"
-                                       FontSize="16"
-                                       FontAttributes="Bold"
-                                       HorizontalTextAlignment="Center" />
-                                <Label Text="Добавьте дни тренировок (например, «День 1: Верх тела»)."
-                                       TextColor="{DynamicResource KineticTextMuted}"
-                                       FontSize="12"
-                                       HorizontalTextAlignment="Center" />
-                            </VerticalStackLayout>
-                        </Border>
-                    </BindableLayout.EmptyView>
-
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="vm:WorkoutListItem">
-                            <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                    Stroke="{DynamicResource KineticBorder}"
-                                    StrokeThickness="1"
-                                    StrokeShape="RoundRectangle 14"
-                                    Padding="14,12">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
-                                    <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer
-                                            Command="{Binding ViewModel.OpenWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramEditPage}"
-                                            CommandParameter="{Binding .}" />
-                                    </Grid.GestureRecognizers>
-
-                                    <!-- Day Badge -->
-                                    <Border BackgroundColor="{DynamicResource KineticWell}"
-                                            Stroke="{DynamicResource KineticBorderSubtle}"
-                                            StrokeThickness="1"
-                                            StrokeShape="RoundRectangle 10"
-                                            Padding="10,6"
-                                            VerticalOptions="Center">
-                                        <Border.Triggers>
-                                            <DataTrigger TargetType="Border" Binding="{Binding HasAssignedDay}" Value="True">
-                                                <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
-                                            </DataTrigger>
-                                        </Border.Triggers>
-                                        <Label Text="{Binding DayBadgeText}"
-                                               TextColor="{DynamicResource KineticTextSecondary}"
-                                               FontSize="12"
-                                               FontAttributes="Bold">
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding HasAssignedDay}" Value="True">
-                                                    <Setter Property="TextColor" Value="{DynamicResource KineticVolt}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                    </Border>
-
-                                    <!-- Workout Name and Meta -->
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                        <Label Text="{Binding Name}"
-                                               TextColor="{DynamicResource KineticText}"
-                                               FontSize="16"
-                                               FontAttributes="Bold"
-                                               LineBreakMode="TailTruncation" />
-                                        <Label Text="{Binding SubtitleText}"
-                                               TextColor="{DynamicResource KineticTextSecondary}"
-                                               FontSize="12"
-                                               LineBreakMode="TailTruncation" />
-                                    </VerticalStackLayout>
-
-                                    <!-- Start Workout Button -->
-                                    <Button Grid.Column="2"
-                                            Text="Начать"
-                                            Command="{Binding ViewModel.StartWorkoutCommand, Source={x:Reference ThisPage}, x:DataType=pages:ProgramEditPage}"
-                                            CommandParameter="{Binding .}"
-                                            Style="{StaticResource SecondaryActionButton}"
-                                            HeightRequest="36"
-                                            Padding="12,0"
-                                            FontSize="12"
-                                            FontAttributes="Bold"
-                                            VerticalOptions="Center" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
-            </VerticalStackLayout>
-
-            <!-- 3. Danger Zone (Bottom, safely separated) -->
+            <!-- Delete Program (Only when editing an existing program) -->
             <Button Text="Удалить программу"
                     Command="{Binding DeleteCommand}"
                     IsVisible="{Binding IsExisting}"
                     Style="{StaticResource DangerActionButton}"
-                    HeightRequest="44"
-                    Margin="0,8,0,0" />
+                    HeightRequest="44" />
 
         </VerticalStackLayout>
     </ScrollView>

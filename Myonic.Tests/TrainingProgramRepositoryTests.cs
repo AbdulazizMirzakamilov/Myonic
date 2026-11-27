@@ -219,4 +219,126 @@ public class TrainingProgramRepositoryTests : IAsyncLifetime
     {
         Assert.Equal(expected, RussianPluralHelper.Workouts(count));
     }
+
+    [Fact]
+    public async Task ReopenedExistingDatabase_AllowsMultipleAndDuplicateExercises_AndFullWorkoutLifecycle()
+    {
+        // 1. Первое открытие БД: создаём программу и тренировочный день
+        var programId = await _repo.AddProgramAsync(new TrainingProgram { Name = "Силовая" });
+        var workoutId = await _repo.AddWorkoutAsync(new ProgramWorkout
+        {
+            ProgramId = programId,
+            Name = "День А",
+            DefaultDayOfWeek = DayOfWeek.Monday
+        });
+
+        var exRepo1 = new ExerciseRepository(_db);
+        var peRepo1 = new ProgramExerciseRepository(_db);
+        var ex1 = await exRepo1.AddAsync(new Exercise { Name = "Тест Упр 1" });
+        var ex2 = await exRepo1.AddAsync(new Exercise { Name = "Тест Упр 2" });
+
+        var pe1 = await peRepo1.AddAsync(new ProgramExercise { ProgramWorkoutId = workoutId, ExerciseId = ex1, Sets = 3, Reps = 8 });
+        Assert.True(pe1 > 0);
+
+        await _db.CloseConnectionAsync();
+
+        // 2. Повторное открытие УЖЕ мигрированной БД (currentVersion == LatestVersion)
+        await using var reopenedDb = new MyonicDatabase(_path);
+        var peRepo2 = new ProgramExerciseRepository(reopenedDb);
+        var sessionRepo2 = new WorkoutSessionRepository(reopenedDb);
+        var prRepo2 = new PersonalRecordRepository(reopenedDb);
+
+        // Добавляем 2-е (другое) и 3-е (такое же!) упражнения в тот же день программы
+        var pe2 = await peRepo2.AddAsync(new ProgramExercise { ProgramWorkoutId = workoutId, ExerciseId = ex2, Sets = 4, Reps = 10 });
+        var pe3 = await peRepo2.AddAsync(new ProgramExercise { ProgramWorkoutId = workoutId, ExerciseId = ex1, Sets = 2, Reps = 12 });
+
+        Assert.True(pe2 > pe1);
+        Assert.True(pe3 > pe2);
+
+        // Редактируем и удаляем упражнение в программе
+        var loadedPe2 = await peRepo2.GetByIdAsync(pe2);
+        Assert.NotNull(loadedPe2);
+        loadedPe2.Sets = 5;
+        await peRepo2.UpdateAsync(loadedPe2);
+        await peRepo2.DeleteAsync(pe2);
+
+        var remaining = await peRepo2.GetByWorkoutIdAsync(workoutId);
+        Assert.Equal([1, 2], remaining.Select(r => r.Order));
+
+        // 3. Запуск и ОТМЕНА тренировки на повторно открытой БД
+        var cancelledSessionId = await sessionRepo2.StartSessionFromProgramWorkoutAsync(workoutId);
+        Assert.True(cancelledSessionId > 0);
+        var cancelledDetail = await sessionRepo2.GetSessionDetailAsync(cancelledSessionId);
+        Assert.NotNull(cancelledDetail);
+        Assert.Equal(2, cancelledDetail.Exercises.Count);
+
+        var tempSet = await sessionRepo2.AddSetAsync(cancelledDetail.Exercises[0].WorkoutExerciseId, 100, 5, 8.0);
+        await prRepo2.CheckAndRecordNewPrsAsync(cancelledDetail.Exercises[0].WorkoutExerciseId, tempSet.Id, 100, 5);
+
+        await sessionRepo2.DiscardSessionAsync(cancelledSessionId);
+        Assert.Null(await sessionRepo2.GetActiveSessionSummaryAsync());
+        Assert.Null(await sessionRepo2.GetSessionDetailAsync(cancelledSessionId));
+        Assert.Equal(0, await prRepo2.GetCountAsync());
+        Assert.Equal(0, await sessionRepo2.GetCompletedSessionsCountAsync());
+
+        // 4. Запуск, добавление подхода и ЗАВЕРШЕНИЕ тренировки на повторно открытой БД
+        var finishedSessionId = await sessionRepo2.StartSessionFromProgramWorkoutAsync(workoutId);
+        Assert.True(finishedSessionId > 0);
+        var finishedDetail = await sessionRepo2.GetSessionDetailAsync(finishedSessionId);
+        Assert.NotNull(finishedDetail);
+
+        var savedSet = await sessionRepo2.AddSetAsync(finishedDetail.Exercises[0].WorkoutExerciseId, 90, 8, 8.5);
+        await prRepo2.CheckAndRecordNewPrsAsync(finishedDetail.Exercises[0].WorkoutExerciseId, savedSet.Id, 90, 8);
+        await sessionRepo2.FinishSessionAsync(finishedSessionId);
+
+        Assert.Null(await sessionRepo2.GetActiveSessionSummaryAsync());
+        var completed = await sessionRepo2.GetSessionDetailAsync(finishedSessionId);
+        Assert.NotNull(completed?.FinishedAt);
+        Assert.Equal(1, await sessionRepo2.GetCompletedSessionsCountAsync());
+        Assert.Equal(1, await prRepo2.GetCountAsync());
+    }
+
+    [Fact]
+    public async Task ReopenedDatabase_HealsIdZeroProgramExerciseAndGhostActiveSession()
+    {
+        var programId = await _repo.AddProgramAsync(new TrainingProgram { Name = "HealTest" });
+        var workoutId = await _repo.AddWorkoutAsync(new ProgramWorkout { ProgramId = programId, Name = "День 1" });
+        var exRepo = new ExerciseRepository(_db);
+        var exId = await exRepo.AddAsync(new Exercise { Name = "Тест Лечение" });
+
+        // Симулируем битые строки Id = 0 от старой ошибки отсутствия AutoIncPK
+        var conn = await _db.GetConnectionAsync();
+        await conn.ExecuteAsync(
+            """
+            INSERT INTO ProgramExercise (Id, ProgramWorkoutId, ExerciseId, "Order", Sets, Reps)
+            VALUES (0, ?, ?, 1, 3, 10)
+            """,
+            workoutId, exId);
+        await conn.ExecuteAsync(
+            """
+            INSERT INTO WorkoutSession (Id, Title, StartedAt, FinishedAt)
+            VALUES (0, 'Битая сессия', ?, NULL)
+            """,
+            DateTime.UtcNow);
+        await _db.CloseConnectionAsync();
+
+        // Повторное открытие должно вылечить Id = 0 и позволить без ошибок добавлять новые упражнения
+        await using var healedDb = new MyonicDatabase(_path);
+        var peRepo = new ProgramExerciseRepository(healedDb);
+        var sessionRepo = new WorkoutSessionRepository(healedDb);
+
+        Assert.Null(await sessionRepo.GetActiveSessionSummaryAsync());
+        var list = await peRepo.GetByWorkoutIdAsync(workoutId);
+        Assert.Single(list);
+        Assert.True(list[0].Id > 0);
+
+        var secondId = await peRepo.AddAsync(new ProgramExercise
+        {
+            ProgramWorkoutId = workoutId,
+            ExerciseId = exId,
+            Sets = 4,
+            Reps = 8
+        });
+        Assert.True(secondId > list[0].Id);
+    }
 }

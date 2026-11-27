@@ -175,14 +175,21 @@ public partial class ActiveExerciseViewModel : ObservableObject
         var confirm = await Shell.Current.DisplayAlertAsync("Удаление", $"Удалить подход №{item.SetNumber}?", "Да", "Нет");
         if (!confirm) return;
 
-        await _repository.DeleteSetAsync(item.Id);
-        Sets.Remove(item);
-        _hapticService.TriggerClick();
-
-        // Re-index remaining set numbers locally
-        for (int i = 0; i < Sets.Count; i++)
+        try
         {
-            Sets[i].SetNumber = i + 1;
+            await _repository.DeleteSetAsync(item.Id);
+            Sets.Remove(item);
+            _hapticService.TriggerClick();
+
+            // Re-index remaining set numbers locally
+            for (int i = 0; i < Sets.Count; i++)
+            {
+                Sets[i].SetNumber = i + 1;
+            }
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync("Ошибка", ex.Message, "OK");
         }
     }
 
@@ -296,12 +303,21 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
     [RelayCommand]
     public async Task AddExerciseAsync()
     {
+        if (_sessionId <= 0) return;
+
         var picker = _serviceProvider.GetRequiredService<ExercisePickerPage>();
         var vm = (ExercisePickerViewModel)picker.BindingContext;
         vm.ExerciseSelectedAsync = async exercise =>
         {
-            var detail = await _repository.AddExerciseToSessionAsync(_sessionId, exercise.Id);
-            Exercises.Add(new ActiveExerciseViewModel(_repository, _prRepository, detail, _hapticService));
+            try
+            {
+                var detail = await _repository.AddExerciseToSessionAsync(_sessionId, exercise.Id);
+                Exercises.Add(new ActiveExerciseViewModel(_repository, _prRepository, detail, _hapticService));
+            }
+            catch (Exception ex)
+            {
+                await Shell.Current.DisplayAlertAsync("Ошибка", ex.Message, "OK");
+            }
         };
 
         await Shell.Current.Navigation.PushModalAsync(picker);
@@ -317,14 +333,21 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
             "Да", "Нет");
         if (!confirm) return;
 
-        await _repository.DeleteExerciseFromSessionAsync(item.WorkoutExerciseId);
-        Exercises.Remove(item);
+        try
+        {
+            await _repository.DeleteExerciseFromSessionAsync(item.WorkoutExerciseId);
+            Exercises.Remove(item);
+        }
+        catch (Exception ex)
+        {
+            await Shell.Current.DisplayAlertAsync("Ошибка", ex.Message, "OK");
+        }
     }
 
     [RelayCommand]
     public async Task FinishSessionAsync()
     {
-        if (_isEndingSession) return;
+        if (_isEndingSession || _sessionId <= 0) return;
         _isEndingSession = true;
         try
         {
@@ -340,21 +363,25 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
             StopTimer();
             var finishedSessionId = _sessionId;
             await _repository.FinishSessionAsync(finishedSessionId);
-            try
-            {
-                var notifService = _serviceProvider.GetService<Myonic.Core.Services.INotificationService>();
-                if (notifService != null)
-                {
-                    _ = notifService.SyncScheduledRemindersAsync();
-                }
-            }
-            catch { }
+            _ = SyncRemindersSafeAsync();
+
             _activeWorkoutTracker.NotifySessionFinished();
             WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Workouts | DataChangeKind.Schedule));
             _hapticService.TriggerSuccess();
-            await Shell.Current.DisplayAlertAsync("Отличная работа!", "Тренировка завершена! Открываем итоги тренировки.", "OK");
-            await ExitToScheduleAsync();
-            await Shell.Current.GoToAsync($"{nameof(WorkoutSessionDetailPage)}?sessionId={finishedSessionId}");
+
+            if (Shell.Current.Navigation.NavigationStack.Count > 1)
+            {
+                await Shell.Current.GoToAsync($"../{nameof(WorkoutSessionDetailPage)}?sessionId={finishedSessionId}");
+            }
+            else
+            {
+                await Shell.Current.GoToAsync($"{nameof(WorkoutSessionDetailPage)}?sessionId={finishedSessionId}");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ActiveWorkoutViewModel] FinishSessionAsync error: {ex}");
+            await Shell.Current.DisplayAlertAsync("Ошибка", $"Не удалось завершить тренировку: {ex.Message}", "OK");
         }
         finally
         {
@@ -365,7 +392,7 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
     [RelayCommand]
     public async Task DiscardSessionAsync()
     {
-        if (_isEndingSession) return;
+        if (_isEndingSession || _sessionId <= 0) return;
         _isEndingSession = true;
         try
         {
@@ -378,18 +405,24 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
 
             StopTimer();
             await _repository.DiscardSessionAsync(_sessionId);
-            try
-            {
-                var notifService = _serviceProvider.GetService<Myonic.Core.Services.INotificationService>();
-                if (notifService != null)
-                {
-                    _ = notifService.SyncScheduledRemindersAsync();
-                }
-            }
-            catch { }
+            _ = SyncRemindersSafeAsync();
+
             _activeWorkoutTracker.NotifySessionFinished();
             WeakReferenceMessenger.Default.Send(new DataChangedMessage(DataChangeKind.Workouts | DataChangeKind.Schedule));
-            await ExitToScheduleAsync();
+
+            if (Shell.Current.Navigation.NavigationStack.Count > 1)
+            {
+                await Shell.Current.GoToAsync("..");
+            }
+            else
+            {
+                await Shell.Current.GoToAsync("//SchedulePage");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ActiveWorkoutViewModel] DiscardSessionAsync error: {ex}");
+            await Shell.Current.DisplayAlertAsync("Ошибка", $"Не удалось отменить тренировку: {ex.Message}", "OK");
         }
         finally
         {
@@ -397,16 +430,19 @@ public partial class ActiveWorkoutViewModel : ObservableObject, IQueryAttributab
         }
     }
 
-    private static async Task ExitToScheduleAsync()
+    private async Task SyncRemindersSafeAsync()
     {
-        if (Shell.Current.CurrentPage is ActiveWorkoutPage)
+        try
         {
-            await Shell.Current.GoToAsync("..");
+            var notifService = _serviceProvider.GetService<Myonic.Core.Services.INotificationService>();
+            if (notifService != null)
+            {
+                await notifService.SyncScheduledRemindersAsync();
+            }
         }
-
-        if (Shell.Current.CurrentPage is not SchedulePage)
+        catch (Exception ex)
         {
-            await Shell.Current.GoToAsync("//SchedulePage");
+            System.Diagnostics.Debug.WriteLine($"[ActiveWorkoutViewModel] SyncRemindersSafeAsync error: {ex}");
         }
     }
 }
