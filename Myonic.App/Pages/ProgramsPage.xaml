@@ -8,7 +8,7 @@
              x:Class="Myonic.Pages.ProgramsPage"
              x:DataType="vm:ProgramsViewModel"
              x:Name="ThisPage"
-             Title="Тренинг"
+             Title="Программы"
              BackgroundColor="{DynamicResource KineticCanvas}">
 
     <ScrollView>
@@ -19,10 +19,10 @@
             <!-- Active Workout Banner (Sticky Top) -->
             <views:ActiveWorkoutBannerView />
 
-            <!-- Empty State (Single CTA) -->
-            <VerticalStackLayout IsVisible="{Binding HasNoPrograms}" Spacing="16">
+            <!-- Unified Page Header -->
+            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                    <Label Text="ТРЕНИНГ"
+                    <Label Text="ПЛАНИРОВАНИЕ И БАЗА"
                            TextColor="{DynamicResource KineticTextMuted}"
                            FontSize="11"
                            FontAttributes="Bold" />
@@ -31,7 +31,52 @@
                            FontSize="22"
                            FontAttributes="Bold" />
                 </VerticalStackLayout>
+                <Button Grid.Column="1"
+                        Text="Создать"
+                        Command="{Binding AddCommand}"
+                        Style="{StaticResource SecondaryActionButton}"
+                        HeightRequest="38"
+                        Padding="14,0"
+                        FontSize="12"
+                        FontAttributes="Bold" />
+            </Grid>
 
+            <!-- Exercise Library Quick Access Card -->
+            <Border BackgroundColor="{DynamicResource KineticSurface}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Padding="16,13">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding OpenExercisesCommand}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                        <Label Text="База упражнений"
+                               TextColor="{DynamicResource KineticText}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                        <Label Text="Категории, история подходов и техника"
+                               TextColor="{DynamicResource KineticTextSecondary}"
+                               FontSize="12" />
+                    </VerticalStackLayout>
+                    <Border Grid.Column="1"
+                            BackgroundColor="{DynamicResource KineticWell}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="10,5"
+                            VerticalOptions="Center">
+                        <Label Text="{Binding ExercisesCountText}"
+                               TextColor="{DynamicResource KineticVolt}"
+                               FontSize="12"
+                               FontAttributes="Bold" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Empty State (Single CTA) -->
+            <VerticalStackLayout IsVisible="{Binding HasNoPrograms}" Spacing="16">
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
                         Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
@@ -60,27 +105,6 @@
 
             <!-- Vertical List of Training Programs (No Tabs, No "Управление" Menu) -->
             <VerticalStackLayout IsVisible="{Binding HasPrograms}" Spacing="16">
-
-                <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
-                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                        <Label Text="ТРЕНИНГ"
-                               TextColor="{DynamicResource KineticTextMuted}"
-                               FontSize="11"
-                               FontAttributes="Bold" />
-                        <Label Text="Программы тренировок"
-                               TextColor="{DynamicResource KineticText}"
-                               FontSize="22"
-                               FontAttributes="Bold" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Создать"
-                            Command="{Binding AddCommand}"
-                            Style="{StaticResource SecondaryActionButton}"
-                            HeightRequest="38"
-                            Padding="14,0"
-                            FontSize="12"
-                            FontAttributes="Bold" />
-                </Grid>
 
                 <!-- Vertical Programs Stack -->
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Programs}" Spacing="16">

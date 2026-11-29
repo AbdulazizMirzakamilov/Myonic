@@ -8,8 +8,8 @@ namespace Myonic
     public partial class AppShell : Shell, INotifyPropertyChanged
     {
         private bool _isScheduleActive = true;
-        private bool _isTrainingActive;
-        private bool _isOneRepMaxActive;
+        private bool _isProgressActive;
+        private bool _isProgramsActive;
         private bool _isProfileActive;
         private Border? _hoveredBorder;
         private Border? _pressedBorder;
@@ -20,16 +20,16 @@ namespace Myonic
             set => SetProperty(ref _isScheduleActive, value);
         }
 
-        public bool IsTrainingActive
+        public bool IsProgressActive
         {
-            get => _isTrainingActive;
-            set => SetProperty(ref _isTrainingActive, value);
+            get => _isProgressActive;
+            set => SetProperty(ref _isProgressActive, value);
         }
 
-        public bool IsOneRepMaxActive
+        public bool IsProgramsActive
         {
-            get => _isOneRepMaxActive;
-            set => SetProperty(ref _isOneRepMaxActive, value);
+            get => _isProgramsActive;
+            set => SetProperty(ref _isProgramsActive, value);
         }
 
         public bool IsProfileActive
@@ -61,6 +61,7 @@ namespace Myonic
             Routing.RegisterRoute(nameof(Pages.BodyMeasurementEditPage), typeof(Pages.BodyMeasurementEditPage));
             Routing.RegisterRoute(nameof(Pages.GoalsPage), typeof(Pages.GoalsPage));
             Routing.RegisterRoute(nameof(Pages.GoalEditPage), typeof(Pages.GoalEditPage));
+            Routing.RegisterRoute(nameof(Pages.OneRepMaxPage), typeof(Pages.OneRepMaxPage));
 
             if (DeviceInfo.Idiom != DeviceIdiom.Phone)
             {
@@ -163,8 +164,8 @@ namespace Myonic
             var loc = location.ToLowerInvariant();
 
             bool schedule = false;
-            bool training = false;
-            bool oneRepMax = false;
+            bool progress = false;
+            bool programs = false;
             bool profile = false;
 
             // Exclusive evaluation: specific subpages take precedence over the section they were pushed from
@@ -172,16 +173,16 @@ namespace Myonic
             {
                 schedule = true;
             }
+            else if (loc.Contains("progress") || loc.Contains("workouthistory")
+                || loc.Contains("personalrecord") || loc.Contains("bodymeasurement") || loc.Contains("goal"))
+            {
+                progress = true;
+            }
             else if (loc.Contains("activeworkout") || loc.Contains("exercise") || loc.Contains("program") || loc.Contains("workoutedit"))
             {
-                training = true;
+                programs = true;
             }
-            else if (loc.Contains("onerepmax"))
-            {
-                oneRepMax = true;
-            }
-            else if (loc.Contains("profile") || loc.Contains("setting") || loc.Contains("personalrecord")
-                || loc.Contains("bodymeasurement") || loc.Contains("goal") || loc.Contains("workouthistory"))
+            else if (loc.Contains("profile") || loc.Contains("setting") || loc.Contains("onerepmax"))
             {
                 profile = true;
             }
@@ -191,8 +192,8 @@ namespace Myonic
             }
 
             IsScheduleActive = schedule;
-            IsTrainingActive = training;
-            IsOneRepMaxActive = oneRepMax;
+            IsProgressActive = progress;
+            IsProgramsActive = programs;
             IsProfileActive = profile;
             UpdateAllSidebarItemStates();
         }
@@ -231,8 +232,8 @@ namespace Myonic
         public void NotifyThemeChanged()
         {
             OnPropertyChanged(nameof(IsScheduleActive));
-            OnPropertyChanged(nameof(IsTrainingActive));
-            OnPropertyChanged(nameof(IsOneRepMaxActive));
+            OnPropertyChanged(nameof(IsProgressActive));
+            OnPropertyChanged(nameof(IsProgramsActive));
             OnPropertyChanged(nameof(IsProfileActive));
             UpdateAllSidebarItemStates();
         }
@@ -240,8 +241,8 @@ namespace Myonic
         private void UpdateAllSidebarItemStates()
         {
             ApplyNavItemState(ScheduleNavBorder, ScheduleNavLabel, IsScheduleActive);
-            ApplyNavItemState(TrainingNavBorder, TrainingNavLabel, IsTrainingActive);
-            ApplyNavItemState(OneRepMaxNavBorder, OneRepMaxNavLabel, IsOneRepMaxActive);
+            ApplyNavItemState(ProgressNavBorder, ProgressNavLabel, IsProgressActive);
+            ApplyNavItemState(ProgramsNavBorder, ProgramsNavLabel, IsProgramsActive);
             ApplyNavItemState(ProfileNavBorder, ProfileNavLabel, IsProfileActive);
             ApplyFooterState(FooterNavBorder);
         }

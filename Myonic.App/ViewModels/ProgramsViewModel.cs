@@ -56,6 +56,7 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
 
     private readonly ITrainingProgramRepository _repository;
     private readonly IWorkoutSessionRepository _sessionRepository;
+    private readonly IExerciseRepository? _exerciseRepository;
     private bool _isStartingWorkout;
 
     [ObservableProperty]
@@ -64,15 +65,20 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
     [ObservableProperty]
     private bool _hasNoPrograms = true;
 
+    [ObservableProperty]
+    private string _exercisesCountText = "Открыть ›";
+
     public IActiveWorkoutTracker ActiveWorkoutTracker { get; }
 
     public ProgramsViewModel(
         ITrainingProgramRepository repository,
         IWorkoutSessionRepository sessionRepository,
-        IActiveWorkoutTracker? activeWorkoutTracker = null)
+        IActiveWorkoutTracker? activeWorkoutTracker = null,
+        IExerciseRepository? exerciseRepository = null)
     {
         _repository = repository;
         _sessionRepository = sessionRepository;
+        _exerciseRepository = exerciseRepository;
         ActiveWorkoutTracker = activeWorkoutTracker ?? new ActiveWorkoutTracker(sessionRepository);
     }
 
@@ -83,7 +89,19 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
     {
         await ActiveWorkoutTracker.RefreshAsync();
 
-        var overviews = await _repository.GetAllProgramOverviewsAsync();
+        var overviewsTask = _repository.GetAllProgramOverviewsAsync();
+        var exercisesTask = _exerciseRepository != null
+            ? _exerciseRepository.GetAllAsync()
+            : Task.FromResult<IReadOnlyList<Myonic.Core.Models.Exercise>>([]);
+
+        await Task.WhenAll(overviewsTask, exercisesTask);
+
+        var overviews = await overviewsTask;
+        var exercises = await exercisesTask;
+
+        ExercisesCountText = _exerciseRepository != null
+            ? $"{exercises.Count} упр. ›"
+            : "Открыть ›";
 
         Programs.Clear();
         foreach (var overview in overviews)
@@ -94,6 +112,9 @@ public partial class ProgramsViewModel : ObservableObject, IHasActiveWorkoutTrac
         HasPrograms = Programs.Count > 0;
         HasNoPrograms = !HasPrograms;
     }
+
+    [RelayCommand]
+    private Task OpenExercisesAsync() => Shell.Current.GoToAsync(nameof(ExercisesPage));
 
     private static ProgramCardItem BuildProgramCard(ProgramDetailOverview overview)
     {

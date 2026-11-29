@@ -219,9 +219,15 @@ public partial class ProfileViewModel : ObservableObject, IHasActiveWorkoutTrack
     }
 
     [RelayCommand]
+    public async Task OpenProgramsAsync()
+    {
+        await Shell.Current.GoToAsync("//ProgramsPage");
+    }
+
+    [RelayCommand]
     public async Task OpenOneRepMaxAsync()
     {
-        await Shell.Current.GoToAsync("//OneRepMaxPage");
+        await Shell.Current.GoToAsync(nameof(OneRepMaxPage));
     }
 
     [RelayCommand]

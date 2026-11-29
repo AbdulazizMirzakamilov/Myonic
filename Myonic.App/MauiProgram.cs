@@ -99,6 +99,8 @@ namespace Myonic
             builder.Services.AddTransient<GoalEditPage>();
 
             // Profile
+            builder.Services.AddTransient<ProgressViewModel>();
+            builder.Services.AddTransient<ProgressPage>();
             builder.Services.AddTransient<ProfileViewModel>();
             builder.Services.AddTransient<ProfilePage>();
 

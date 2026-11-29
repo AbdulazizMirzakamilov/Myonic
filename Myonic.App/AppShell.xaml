@@ -61,8 +61,24 @@
                        Style="{StaticResource SidebarNavLabel}" />
             </Border>
 
-            <!-- 2. Тренинг -->
-            <Border x:Name="TrainingNavBorder"
+            <!-- 2. Прогресс -->
+            <Border x:Name="ProgressNavBorder"
+                    Style="{StaticResource SidebarNavBorder}"
+                    ClassId="ProgressPage">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnSidebarItemTapped" />
+                    <PointerGestureRecognizer PointerEntered="OnSidebarPointerEntered"
+                                              PointerExited="OnSidebarPointerExited"
+                                              PointerPressed="OnSidebarPointerPressed"
+                                              PointerReleased="OnSidebarPointerReleased" />
+                </Border.GestureRecognizers>
+                <Label x:Name="ProgressNavLabel"
+                       Text="Прогресс"
+                       Style="{StaticResource SidebarNavLabel}" />
+            </Border>
+
+            <!-- 3. Программы -->
+            <Border x:Name="ProgramsNavBorder"
                     Style="{StaticResource SidebarNavBorder}"
                     ClassId="ProgramsPage">
                 <Border.GestureRecognizers>
@@ -72,24 +88,8 @@
                                               PointerPressed="OnSidebarPointerPressed"
                                               PointerReleased="OnSidebarPointerReleased" />
                 </Border.GestureRecognizers>
-                <Label x:Name="TrainingNavLabel"
-                       Text="Тренинг"
-                       Style="{StaticResource SidebarNavLabel}" />
-            </Border>
-
-            <!-- 3. 1RM -->
-            <Border x:Name="OneRepMaxNavBorder"
-                    Style="{StaticResource SidebarNavBorder}"
-                    ClassId="OneRepMaxPage">
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnSidebarItemTapped" />
-                    <PointerGestureRecognizer PointerEntered="OnSidebarPointerEntered"
-                                              PointerExited="OnSidebarPointerExited"
-                                              PointerPressed="OnSidebarPointerPressed"
-                                              PointerReleased="OnSidebarPointerReleased" />
-                </Border.GestureRecognizers>
-                <Label x:Name="OneRepMaxNavLabel"
-                       Text="1RM"
+                <Label x:Name="ProgramsNavLabel"
+                       Text="Программы"
                        Style="{StaticResource SidebarNavLabel}" />
             </Border>
 
@@ -118,7 +118,7 @@
             <Border x:Name="FooterNavBorder"
                     HeightRequest="56"
                     BackgroundColor="{DynamicResource KineticWell}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 10"
                     Padding="12,8"
@@ -168,21 +168,21 @@
                 Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}" />
         </Tab>
 
-        <Tab Title="Тренинг" Icon="tab_workout.svg" Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}">
+        <Tab Title="Прогресс" Icon="tab_analysis.svg" Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}">
             <ShellContent
-                Title="Тренинг"
-                Icon="tab_workout.svg"
-                ContentTemplate="{DataTemplate pages:ProgramsPage}"
-                Route="ProgramsPage"
+                Title="Прогресс"
+                Icon="tab_analysis.svg"
+                ContentTemplate="{DataTemplate pages:ProgressPage}"
+                Route="ProgressPage"
                 Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}" />
         </Tab>
 
-        <Tab Title="1RM" Icon="tab_calc.svg" Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}">
+        <Tab Title="Программы" Icon="tab_workout.svg" Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}">
             <ShellContent
-                Title="1RM"
-                Icon="tab_calc.svg"
-                ContentTemplate="{DataTemplate pages:OneRepMaxPage}"
-                Route="OneRepMaxPage"
+                Title="Программы"
+                Icon="tab_workout.svg"
+                ContentTemplate="{DataTemplate pages:ProgramsPage}"
+                Route="ProgramsPage"
                 Shell.TabBarIsVisible="{OnIdiom Phone=True, Desktop=False}" />
         </Tab>
 
