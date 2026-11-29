@@ -257,6 +257,16 @@ public partial class ScheduleViewModel : ObservableObject, IHasActiveWorkoutTrac
         OnPropertyChanged(nameof(Day5));
         OnPropertyChanged(nameof(Day6));
         OnPropertyChanged(nameof(MonthWeeks));
+
+        if (Workouts.Count > 0)
+        {
+            var snapshot = Workouts.ToList();
+            Workouts.Clear();
+            foreach (var item in snapshot)
+            {
+                Workouts.Add(item);
+            }
+        }
     }
 
     public void SubscribeThemeEvents()

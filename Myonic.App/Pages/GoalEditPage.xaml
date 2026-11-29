@@ -13,7 +13,7 @@
 
             <!-- Type & Category Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -25,7 +25,7 @@
 
                     <!-- Goal Type Picker -->
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="12,4">
@@ -43,7 +43,7 @@
                                TextColor="{DynamicResource KineticTextSecondary}"
                                FontSize="12" />
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="12,4">
@@ -63,7 +63,7 @@
                                TextColor="{DynamicResource KineticTextSecondary}"
                                FontSize="12" />
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="12,4">
@@ -80,7 +80,7 @@
 
             <!-- Goal Title & Target Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -96,7 +96,7 @@
                                TextColor="{DynamicResource KineticTextSecondary}"
                                FontSize="12" />
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="12,4">
@@ -125,7 +125,7 @@
                                        FontSize="12" />
                             </HorizontalStackLayout>
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 10"
                                     Padding="10,4">
@@ -155,7 +155,7 @@
                                        FontSize="12" />
                             </HorizontalStackLayout>
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 10"
                                     Padding="10,4">
@@ -180,7 +180,7 @@
 
             <!-- Target Date & Status Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -208,7 +208,7 @@
                                TextColor="{DynamicResource KineticTextSecondary}"
                                FontSize="12" />
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="12,4">
@@ -226,7 +226,7 @@
                                TextColor="{DynamicResource KineticTextSecondary}"
                                FontSize="12" />
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="12,4">
@@ -241,7 +241,7 @@
 
             <!-- Notes Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -251,7 +251,7 @@
                            FontSize="11"
                            FontAttributes="Bold" />
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">

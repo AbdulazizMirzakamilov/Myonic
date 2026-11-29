@@ -26,6 +26,7 @@ public partial class BodyMeasurementsPage : ContentPage
             {
                 await _vm.ActiveWorkoutTracker.RefreshAsync();
             }
+            _vm.NotifyThemeChanged();
             await _vm.LoadAsync();
             ChartView?.Invalidate();
         }

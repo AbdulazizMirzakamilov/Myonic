@@ -9,9 +9,11 @@ using Myonic.Services;
 
 namespace Myonic.ViewModels;
 
-public partial class WorkoutHistoryViewModel : ObservableObject, IHasActiveWorkoutTracker
+public partial class WorkoutHistoryViewModel : ObservableObject, IHasActiveWorkoutTracker, IDisposable
 {
     private readonly IWorkoutSessionRepository _repository;
+    private readonly IThemeService? _themeService;
+    private readonly Action<bool>? _themeChangedHandler;
 
     public ObservableCollection<MuscleGroupDistributionItem> MuscleDistribution { get; } = [];
 
@@ -72,10 +74,32 @@ public partial class WorkoutHistoryViewModel : ObservableObject, IHasActiveWorko
 
     public WorkoutHistoryViewModel(
         IWorkoutSessionRepository repository,
-        IActiveWorkoutTracker? activeWorkoutTracker = null)
+        IActiveWorkoutTracker? activeWorkoutTracker = null,
+        IThemeService? themeService = null)
     {
         _repository = repository;
         ActiveWorkoutTracker = activeWorkoutTracker ?? new ActiveWorkoutTracker(repository);
+        _themeService = themeService ?? IPlatformApplication.Current?.Services?.GetService<IThemeService>();
+
+        if (_themeService != null)
+        {
+            _themeChangedHandler = _ => MainThread.BeginInvokeOnMainThread(NotifyThemeChanged);
+            _themeService.ThemeChanged += _themeChangedHandler;
+        }
+    }
+
+    public void NotifyThemeChanged()
+    {
+        NotifyPeriodSelection();
+        RequestChartsRedraw?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        if (_themeService != null && _themeChangedHandler != null)
+        {
+            _themeService.ThemeChanged -= _themeChangedHandler;
+        }
     }
 
     [RelayCommand]

@@ -21,18 +21,45 @@ public record MeasurementListItem(
     bool HasNotes,
     string? Notes);
 
-public partial class BodyMeasurementsViewModel : ObservableObject, IHasActiveWorkoutTracker
+public partial class BodyMeasurementsViewModel : ObservableObject, IHasActiveWorkoutTracker, IDisposable
 {
     private readonly IBodyMeasurementRepository _repo;
+    private readonly IThemeService? _themeService;
+    private readonly Action<bool>? _themeChangedHandler;
     public IActiveWorkoutTracker? ActiveWorkoutTracker { get; }
 
     public BodyMeasurementsViewModel(
         IBodyMeasurementRepository repo,
-        IActiveWorkoutTracker? activeWorkoutTracker = null)
+        IActiveWorkoutTracker? activeWorkoutTracker = null,
+        IThemeService? themeService = null)
     {
         _repo = repo;
         ActiveWorkoutTracker = activeWorkoutTracker;
+        _themeService = themeService ?? IPlatformApplication.Current?.Services?.GetService<IThemeService>();
         Drawable = new WeightTrendDrawable();
+
+        if (_themeService != null)
+        {
+            _themeChangedHandler = _ => MainThread.BeginInvokeOnMainThread(NotifyThemeChanged);
+            _themeService.ThemeChanged += _themeChangedHandler;
+        }
+    }
+
+    public void NotifyThemeChanged()
+    {
+        OnPropertyChanged(nameof(IsPeriod30));
+        OnPropertyChanged(nameof(IsPeriod90));
+        OnPropertyChanged(nameof(IsPeriod180));
+        OnPropertyChanged(nameof(IsPeriodAll));
+        RequestChartRedraw?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        if (_themeService != null && _themeChangedHandler != null)
+        {
+            _themeService.ThemeChanged -= _themeChangedHandler;
+        }
     }
 
     public ObservableCollection<MeasurementListItem> Measurements { get; } = [];

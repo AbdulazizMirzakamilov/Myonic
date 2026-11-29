@@ -52,7 +52,7 @@
 
                 <!-- Summary Stats Card -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16,14">
@@ -89,7 +89,7 @@
 
                 <!-- Empty State -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="24,36"
@@ -127,7 +127,7 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:GoalItemViewModel">
                                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                        Stroke="{DynamicResource KineticBorder}"
+                                        Stroke="{DynamicResource KineticBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="14,12">
@@ -141,7 +141,7 @@
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
                                             <!-- Badge -->
                                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                     StrokeThickness="1"
                                                     StrokeShape="RoundRectangle 6"
                                                     Padding="6,2"
@@ -227,7 +227,7 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:GoalItemViewModel">
                                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="14,12"
@@ -240,7 +240,7 @@
                                     <VerticalStackLayout Spacing="8">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
                                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                     StrokeThickness="1"
                                                     StrokeShape="RoundRectangle 6"
                                                     Padding="6,2"

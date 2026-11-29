@@ -41,6 +41,8 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
 {
     private const int PageSize = 30;
     private readonly IExerciseRepository _repository;
+    private readonly IThemeService? _themeService;
+    private readonly Action<bool>? _themeChangedHandler;
     private readonly List<ExerciseListItem> _allFilteredExercises = [];
     private int _loadedCount;
     private int _loadRequestId;
@@ -49,11 +51,32 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
 
     public ExercisesViewModel(
         IExerciseRepository repository,
-        IActiveWorkoutTracker? activeWorkoutTracker = null)
+        IActiveWorkoutTracker? activeWorkoutTracker = null,
+        IThemeService? themeService = null)
     {
         _repository = repository;
         ActiveWorkoutTracker = activeWorkoutTracker;
+        _themeService = themeService ?? IPlatformApplication.Current?.Services?.GetService<IThemeService>();
         InitializeMuscleGroupFilters();
+
+        if (_themeService != null)
+        {
+            _themeChangedHandler = _ => MainThread.BeginInvokeOnMainThread(NotifyThemeChanged);
+            _themeService.ThemeChanged += _themeChangedHandler;
+        }
+    }
+
+    public void NotifyThemeChanged()
+    {
+        OnPropertyChanged(nameof(IsAllFilter));
+        OnPropertyChanged(nameof(IsCompoundFilter));
+        OnPropertyChanged(nameof(IsIsolationFilter));
+        foreach (var item in MuscleGroupFilters)
+        {
+            var current = item.IsSelected;
+            item.IsSelected = !current;
+            item.IsSelected = current;
+        }
     }
 
     public ObservableCollection<ExerciseListItem> Exercises { get; } = [];
@@ -120,6 +143,10 @@ public partial class ExercisesViewModel : ObservableObject, IHasActiveWorkoutTra
 
     public void Dispose()
     {
+        if (_themeService != null && _themeChangedHandler != null)
+        {
+            _themeService.ThemeChanged -= _themeChangedHandler;
+        }
         _searchCts?.Cancel();
         _searchCts?.Dispose();
     }

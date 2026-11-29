@@ -12,7 +12,7 @@
 
             <!-- Weight Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -35,7 +35,7 @@
 
                         <Border Grid.Column="1"
                                 BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="8,0">
@@ -70,7 +70,7 @@
 
             <!-- Date + Body Fat -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -98,7 +98,7 @@
                                    TextColor="{DynamicResource KineticTextSecondary}"
                                    FontSize="12" />
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 10"
                                     Padding="10,0">
@@ -117,7 +117,7 @@
 
             <!-- Body Measurements Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -131,7 +131,7 @@
                         <!-- Neck -->
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Шея" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding NeckText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -139,7 +139,7 @@
                         <!-- Chest -->
                         <VerticalStackLayout Grid.Column="1" Spacing="4">
                             <Label Text="Грудь" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding ChestText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -147,7 +147,7 @@
                         <!-- Waist -->
                         <VerticalStackLayout Grid.Row="1" Spacing="4">
                             <Label Text="Талия" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding WaistText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -155,7 +155,7 @@
                         <!-- Hips -->
                         <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="4">
                             <Label Text="Бёдра" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding HipsText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -163,7 +163,7 @@
                         <!-- Bicep -->
                         <VerticalStackLayout Grid.Row="2" Spacing="4">
                             <Label Text="Бицепс" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding BicepText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -171,7 +171,7 @@
                         <!-- Thigh -->
                         <VerticalStackLayout Grid.Row="2" Grid.Column="1" Spacing="4">
                             <Label Text="Бедро" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding ThighText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -179,7 +179,7 @@
                         <!-- Calf -->
                         <VerticalStackLayout Grid.Row="3" Spacing="4">
                             <Label Text="Икры" TextColor="{DynamicResource KineticTextSecondary}" FontSize="12" />
-                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
+                            <Border BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10,0">
                                 <Entry Text="{Binding CalfText}" Placeholder="–" PlaceholderColor="{DynamicResource KineticTextMuted}" TextColor="{DynamicResource KineticText}" FontSize="15" Keyboard="Numeric" BackgroundColor="Transparent" />
                             </Border>
                         </VerticalStackLayout>
@@ -189,7 +189,7 @@
 
             <!-- Notes -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
@@ -199,7 +199,7 @@
                            FontSize="11"
                            FontAttributes="Bold" />
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">

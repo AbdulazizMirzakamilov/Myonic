@@ -8,7 +8,7 @@
              IsVisible="{Binding Tracker.HasActiveSession, Source={x:Reference ThisBanner}, FallbackValue=False, TargetNullValue=False}">
 
     <!-- Active Workout Banner (Sticky Top) -->
-    <Border Stroke="{DynamicResource KineticVolt}"
+    <Border Stroke="{DynamicResource KineticVoltBrush}"
             StrokeThickness="1.5"
             BackgroundColor="{DynamicResource KineticSurface}"
             StrokeShape="RoundRectangle 12"
@@ -22,7 +22,7 @@
                        LineBreakMode="TailTruncation" />
                 <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 6"
                             Padding="6,2">

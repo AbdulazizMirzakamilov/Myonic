@@ -26,7 +26,7 @@
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16">
@@ -38,13 +38,13 @@
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                             <!-- Dark Theme Option -->
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1.5"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="10,14">
                                 <Border.Triggers>
                                     <DataTrigger TargetType="Border" Binding="{Binding IsDarkTheme}" Value="True">
-                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                     </DataTrigger>
                                 </Border.Triggers>
                                 <Border.GestureRecognizers>
@@ -66,13 +66,13 @@
                             <!-- Light Theme Option -->
                             <Border Grid.Column="1"
                                     BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1.5"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="10,14">
                                 <Border.Triggers>
                                     <DataTrigger TargetType="Border" Binding="{Binding IsLightTheme}" Value="True">
-                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                     </DataTrigger>
                                 </Border.Triggers>
                                 <Border.GestureRecognizers>
@@ -94,13 +94,13 @@
                             <!-- System Theme Option -->
                             <Border Grid.Column="2"
                                     BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1.5"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="10,14">
                                 <Border.Triggers>
                                     <DataTrigger TargetType="Border" Binding="{Binding IsSystemTheme}" Value="True">
-                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                     </DataTrigger>
                                 </Border.Triggers>
                                 <Border.GestureRecognizers>
@@ -132,7 +132,7 @@
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16,6">
@@ -187,7 +187,7 @@
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16,6">
@@ -222,7 +222,7 @@
                                    VerticalOptions="Center" />
                             <Border Grid.Column="1"
                                     BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeShape="RoundRectangle 8"
                                     Padding="10,2">
                                 <TimePicker Time="{Binding UpcomingWorkoutTime}"
@@ -265,7 +265,7 @@
                                    VerticalOptions="Center" />
                             <Border Grid.Column="1"
                                     BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeShape="RoundRectangle 8"
                                     Padding="10,2">
                                 <TimePicker Time="{Binding MissedWorkoutTime}"
@@ -308,7 +308,7 @@
                                    VerticalOptions="Center" />
                             <Border Grid.Column="1"
                                     BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeShape="RoundRectangle 8"
                                     Padding="10,2">
                                 <TimePicker Time="{Binding WeightReminderTime}"
@@ -344,11 +344,11 @@
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8FAF8, Dark=#0B3B31}" />
-                                        <Setter Property="Stroke" Value="{DynamicResource KineticEmerald}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource KineticEmeraldBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger TargetType="Border" Binding="{Binding IsTestNotificationSuccess}" Value="False">
                                                 <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FDECEC, Dark=#3B181A}" />
-                                                <Setter Property="Stroke" Value="{DynamicResource KineticCrimson}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource KineticCrimsonBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -383,7 +383,7 @@
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16">
@@ -406,7 +406,7 @@
                                    FontSize="12"
                                    FontAttributes="Bold" />
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 10"
                                     Padding="10,0">
@@ -427,7 +427,7 @@
                                    FontAttributes="Bold" />
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorder}"
+                                        Stroke="{DynamicResource KineticBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 10"
                                         Padding="12,0">
@@ -457,7 +457,7 @@
                                    FontSize="12"
                                    FontAttributes="Bold" />
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 10"
                                     Padding="12,0">
@@ -477,7 +477,7 @@
                                        VerticalOptions="Center" />
                                 <Border Grid.Column="1"
                                         BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="8,0">
                                     <Picker ItemsSource="{Binding AvailableModels}"
@@ -498,7 +498,7 @@
                                    FontSize="12"
                                    FontAttributes="Bold" />
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 10"
                                     Padding="12,0">
@@ -537,7 +537,7 @@
                         <!-- Connection Test Feedback -->
                         <Border IsVisible="{Binding HasConnectionTestResult}"
                                 BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="12,10">
@@ -564,7 +564,7 @@
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16">
@@ -628,7 +628,7 @@
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="models:BackupFileInfo">
                                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                 StrokeThickness="1"
                                                 StrokeShape="RoundRectangle 12"
                                                 Padding="12,10">
@@ -705,7 +705,7 @@
                        Margin="4,0" />
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticCrimson}"
+                        Stroke="{DynamicResource KineticCrimsonBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16">
@@ -731,19 +731,26 @@
 
             <!-- 6. ABOUT APP -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
-                <VerticalStackLayout Spacing="4">
-                    <Label Text="Myonic – Силовой трекер"
-                           TextColor="{DynamicResource KineticText}"
-                           FontSize="15"
-                           FontAttributes="Bold" />
-                    <Label Text="{Binding AppVersionText, StringFormat='Версия {0} • .NET 10 MAUI • SQLite-net'}"
-                           TextColor="{DynamicResource KineticTextMuted}"
-                           FontSize="12" />
-                </VerticalStackLayout>
+                <HorizontalStackLayout Spacing="12" VerticalOptions="Center">
+                    <Image Source="myonic_icon.png"
+                           WidthRequest="36"
+                           HeightRequest="36"
+                           Aspect="AspectFit"
+                           VerticalOptions="Center" />
+                    <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                        <Label Text="Myonic – Силовой трекер"
+                               TextColor="{DynamicResource KineticText}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+                        <Label Text="{Binding AppVersionText, StringFormat='Версия {0} • .NET 10 MAUI • SQLite-net'}"
+                               TextColor="{DynamicResource KineticTextMuted}"
+                               FontSize="12" />
+                    </VerticalStackLayout>
+                </HorizontalStackLayout>
             </Border>
 
         </VerticalStackLayout>

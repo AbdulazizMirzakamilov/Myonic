@@ -23,14 +23,14 @@
 
             <!-- Athlete Profile Header Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" VerticalOptions="Center">
                     <!-- Avatar Badge -->
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticVolt}"
+                            Stroke="{DynamicResource KineticVoltBrush}"
                             StrokeThickness="2"
                             StrokeShape="RoundRectangle 26"
                             WidthRequest="52"
@@ -59,7 +59,7 @@
 
             <!-- Overall Stats 3-Column Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16,14">
@@ -113,7 +113,7 @@
 
             <!-- Weight Quick Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16,14">
@@ -129,7 +129,7 @@
                                    FontSize="22"
                                    FontAttributes="Bold" />
                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 6"
                                     Padding="6,2"
@@ -160,7 +160,7 @@
 
             <!-- Goals Quick Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="16,14">
@@ -224,7 +224,7 @@
 
             <!-- Workout Analytics & Charts Menu Item -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -244,7 +244,7 @@
 
             <!-- Goals Menu Item -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -264,7 +264,7 @@
 
             <!-- Exercise Library Menu Item -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -284,7 +284,7 @@
 
             <!-- Personal Records Hall of Fame -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -304,7 +304,7 @@
 
             <!-- Body Measurements Menu Item -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -331,7 +331,7 @@
 
             <!-- App Settings Menu Item -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -351,7 +351,7 @@
 
             <!-- About Myonic App -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">

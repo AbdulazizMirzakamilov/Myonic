@@ -23,6 +23,7 @@ public partial class ExercisesPage : ContentPage
             {
                 await _viewModel.ActiveWorkoutTracker.RefreshAsync();
             }
+            _viewModel.NotifyThemeChanged();
             await _viewModel.LoadCommand.ExecuteAsync(null);
         }
         catch (Exception ex)

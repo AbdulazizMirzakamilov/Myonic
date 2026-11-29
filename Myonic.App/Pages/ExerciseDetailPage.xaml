@@ -19,7 +19,7 @@
 
             <!-- Exercise Summary Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16">
@@ -32,7 +32,7 @@
                                LineBreakMode="WordWrap" />
                         <Border Grid.Column="1"
                                 BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="10,4"
                                 VerticalOptions="Start">
@@ -46,7 +46,7 @@
                     <!-- Muscle Groups Row -->
                     <HorizontalStackLayout Spacing="8" VerticalOptions="Center" IsVisible="{Binding HasMuscleGroup}">
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="10,4">
                             <Label Text="{Binding ExerciseMuscleGroupText}"
@@ -81,7 +81,7 @@
                 <!-- Max Weight Card -->
                 <Border Grid.Column="0"
                         BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 12"
                         Padding="14,12">
@@ -103,7 +103,7 @@
                 <!-- Best 1RM Card -->
                 <Border Grid.Column="1"
                         BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 12"
                         Padding="14,12">
@@ -125,7 +125,7 @@
 
             <!-- Secondary Volume Metrics -->
             <Border BackgroundColor="{DynamicResource KineticWell}"
-                    Stroke="{DynamicResource KineticBorderSubtle}"
+                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                     StrokeShape="RoundRectangle 10"
                     Padding="14,10">
                 <Grid ColumnDefinitions="*,*">
@@ -142,7 +142,7 @@
 
             <!-- Personal Records Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16">
@@ -165,12 +165,12 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="repo:PersonalRecordItem">
                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="10,8">
                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" VerticalOptions="Center">
                                         <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                 StrokeShape="RoundRectangle 6"
                                                 Padding="6,2"
                                                 VerticalOptions="Center">
@@ -196,14 +196,13 @@
                                                VerticalOptions="Center" />
                                         <Button Grid.Column="3"
                                                 Text="✕"
+                                                Style="{StaticResource CompactIconButton}"
                                                 Command="{Binding ViewModel.DeleteRecordCommand, Source={x:Reference ThisPage}, x:DataType=pages:ExerciseDetailPage}"
                                                 CommandParameter="{Binding .}"
-                                                BackgroundColor="Transparent"
                                                 TextColor="{DynamicResource KineticTextMuted}"
                                                 FontSize="12"
                                                 WidthRequest="28"
-                                                HeightRequest="28"
-                                                Padding="0" />
+                                                HeightRequest="28" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -215,7 +214,7 @@
             <!-- History Section Header -->
             <!-- AI Progress Insights Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="14">
@@ -253,7 +252,7 @@
                     <!-- Inline Error or Unconfigured Notification -->
                     <Border IsVisible="{Binding HasAiError}"
                             BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticCrimson}"
+                            Stroke="{DynamicResource KineticCrimsonBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="14,10">
@@ -274,7 +273,7 @@
                     <!-- Analysis Card -->
                     <Border IsVisible="{Binding HasAiAnalysis}"
                             BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeShape="RoundRectangle 10"
                             Padding="14,12">
                         <VerticalStackLayout Spacing="8">
@@ -300,7 +299,7 @@
             <!-- Empty History View -->
             <Border IsVisible="{Binding HasNoHistory}"
                     BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="24,28">
@@ -324,7 +323,7 @@
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ExerciseHistorySessionDisplayItem">
                         <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="14">
@@ -352,7 +351,7 @@
 
                                 <!-- Sets Box -->
                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="10,8">
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sets}" Spacing="6">
@@ -360,7 +359,7 @@
                                             <DataTemplate x:DataType="vm:ExerciseHistorySetDisplayItem">
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
                                                     <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                                            Stroke="{DynamicResource KineticBorderSubtle}"
+                                                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                             StrokeShape="RoundRectangle 6"
                                                             Padding="6,2"
                                                             VerticalOptions="Center">

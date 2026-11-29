@@ -26,6 +26,7 @@ public partial class WorkoutHistoryPage : ContentPage
         base.OnAppearing();
         try
         {
+            _vm.NotifyThemeChanged();
             await _vm.LoadHistoryAsync();
             VolumeChartView?.Invalidate();
             FrequencyChartView?.Invalidate();

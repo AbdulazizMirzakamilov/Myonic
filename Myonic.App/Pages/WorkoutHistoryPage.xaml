@@ -29,13 +29,15 @@
 
                 <!-- Period Filter Pills -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 12"
                         Padding="4">
                     <Grid ColumnDefinitions="*,*,*,*">
                         <!-- 30 Days -->
                         <Border BackgroundColor="{Binding IsPeriod30, Converter={StaticResource SwitcherBgColorConverter}}"
+                                Stroke="Transparent"
+                                StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="0,6">
                             <Border.GestureRecognizers>
@@ -45,12 +47,15 @@
                                    TextColor="{Binding IsPeriod30, Converter={StaticResource SwitcherTextColorConverter}}"
                                    FontSize="12"
                                    FontAttributes="Bold"
-                                   HorizontalTextAlignment="Center" />
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
                         </Border>
 
                         <!-- 90 Days -->
                         <Border Grid.Column="1"
                                 BackgroundColor="{Binding IsPeriod90, Converter={StaticResource SwitcherBgColorConverter}}"
+                                Stroke="Transparent"
+                                StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="0,6">
                             <Border.GestureRecognizers>
@@ -60,12 +65,15 @@
                                    TextColor="{Binding IsPeriod90, Converter={StaticResource SwitcherTextColorConverter}}"
                                    FontSize="12"
                                    FontAttributes="Bold"
-                                   HorizontalTextAlignment="Center" />
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
                         </Border>
 
                         <!-- 180 Days -->
                         <Border Grid.Column="2"
                                 BackgroundColor="{Binding IsPeriod180, Converter={StaticResource SwitcherBgColorConverter}}"
+                                Stroke="Transparent"
+                                StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="0,6">
                             <Border.GestureRecognizers>
@@ -75,12 +83,15 @@
                                    TextColor="{Binding IsPeriod180, Converter={StaticResource SwitcherTextColorConverter}}"
                                    FontSize="12"
                                    FontAttributes="Bold"
-                                   HorizontalTextAlignment="Center" />
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
                         </Border>
 
                         <!-- All Time -->
                         <Border Grid.Column="3"
                                 BackgroundColor="{Binding IsPeriodAll, Converter={StaticResource SwitcherBgColorConverter}}"
+                                Stroke="Transparent"
+                                StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="0,6">
                             <Border.GestureRecognizers>
@@ -90,7 +101,8 @@
                                    TextColor="{Binding IsPeriodAll, Converter={StaticResource SwitcherTextColorConverter}}"
                                    FontSize="12"
                                    FontAttributes="Bold"
-                                   HorizontalTextAlignment="Center" />
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
                         </Border>
                     </Grid>
                 </Border>
@@ -98,7 +110,7 @@
                 <!-- Empty state for Analytics -->
                 <Border IsVisible="{Binding HasNoAnalyticsData}"
                         BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 14"
                         Padding="24"
@@ -123,7 +135,7 @@
 
                         <!-- 1. Total Volume -->
                         <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
@@ -137,7 +149,7 @@
                         <!-- 2. Workouts Count -->
                         <Border Grid.Column="1"
                                 BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
@@ -151,7 +163,7 @@
                         <!-- 3. Sets & Reps -->
                         <Border Grid.Row="1"
                                 BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
@@ -170,7 +182,7 @@
                         <!-- 4. Average Duration -->
                         <Border Grid.Row="1" Grid.Column="1"
                                 BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
@@ -184,7 +196,7 @@
                         <!-- 5. Frequency per week -->
                         <Border Grid.Row="2"
                                 BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
@@ -201,7 +213,7 @@
                         <!-- 6. Personal Records PR -->
                         <Border Grid.Row="2" Grid.Column="1"
                                 BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="12">
@@ -218,7 +230,7 @@
 
                     <!-- CHART 1: WEEKLY VOLUME BAR CHART -->
                     <Border BackgroundColor="{DynamicResource KineticSurface}"
-                            Stroke="{DynamicResource KineticBorder}"
+                            Stroke="{DynamicResource KineticBorderBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 14"
                             Padding="16">
@@ -247,7 +259,7 @@
 
                     <!-- CHART 2: WEEKLY FREQUENCY CHART -->
                     <Border BackgroundColor="{DynamicResource KineticSurface}"
-                            Stroke="{DynamicResource KineticBorder}"
+                            Stroke="{DynamicResource KineticBorderBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 14"
                             Padding="16">
@@ -276,7 +288,7 @@
 
                     <!-- SECTION 3: LOAD STRUCTURE & MUSCLE GROUPS -->
                     <Border BackgroundColor="{DynamicResource KineticSurface}"
-                            Stroke="{DynamicResource KineticBorder}"
+                            Stroke="{DynamicResource KineticBorderBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 14"
                             Padding="16">
@@ -294,7 +306,7 @@
                             <!-- Compound vs Isolation Chips -->
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="10,8">
                                     <VerticalStackLayout Spacing="2">
@@ -308,7 +320,7 @@
 
                                 <Border Grid.Column="1"
                                         BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="10,8">
                                     <VerticalStackLayout Spacing="2">

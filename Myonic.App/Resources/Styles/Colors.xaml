@@ -30,10 +30,14 @@
     <SolidColorBrush x:Key="KineticCanvasBrush" Color="{StaticResource KineticCanvas}"/>
     <SolidColorBrush x:Key="KineticSurfaceBrush" Color="{StaticResource KineticSurface}"/>
     <SolidColorBrush x:Key="KineticWellBrush" Color="{StaticResource KineticWell}"/>
+    <SolidColorBrush x:Key="KineticSurfaceHighBrush" Color="{StaticResource KineticSurfaceHigh}"/>
     <SolidColorBrush x:Key="KineticPrimaryLightBrush" Color="{StaticResource KineticPrimaryLight}"/>
     <SolidColorBrush x:Key="KineticBorderBrush" Color="{StaticResource KineticBorder}"/>
+    <SolidColorBrush x:Key="KineticBorderSubtleBrush" Color="{StaticResource KineticBorderSubtle}"/>
     <SolidColorBrush x:Key="KineticVoltBrush" Color="{StaticResource KineticVolt}"/>
+    <SolidColorBrush x:Key="KineticVoltMutedBrush" Color="{StaticResource KineticVoltMuted}"/>
     <SolidColorBrush x:Key="KineticAccentBrush" Color="{StaticResource KineticAccent}"/>
+    <SolidColorBrush x:Key="KineticAccentLightBrush" Color="{StaticResource KineticAccentLight}"/>
     <SolidColorBrush x:Key="KineticEmeraldBrush" Color="{StaticResource KineticEmerald}"/>
     <SolidColorBrush x:Key="KineticIceBlueBrush" Color="{StaticResource KineticIceBlue}"/>
     <SolidColorBrush x:Key="KineticWarningBrush" Color="{StaticResource KineticWarning}"/>

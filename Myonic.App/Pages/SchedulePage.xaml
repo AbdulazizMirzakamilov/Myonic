@@ -53,14 +53,31 @@
 
                 <!-- Navigation Buttons: Previous, Today, Next -->
                 <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
-                    <Button Text="‹"
-                            Command="{Binding PreviousPeriodCommand}"
-                            Style="{StaticResource SecondaryActionButton}"
+                    <Border x:Name="PrevPeriodBorder"
+                            ClassId="Prev"
                             WidthRequest="38"
                             HeightRequest="38"
-                            Padding="0"
-                            FontSize="18"
-                            FontAttributes="Bold" />
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="0">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnNavArrowTapped" />
+                            <PointerGestureRecognizer PointerEntered="OnNavArrowPointerEntered"
+                                                      PointerExited="OnNavArrowPointerExited"
+                                                      PointerPressed="OnNavArrowPointerPressed"
+                                                      PointerReleased="OnNavArrowPointerReleased" />
+                        </Border.GestureRecognizers>
+                        <Path x:Name="PrevPeriodArrow"
+                              Data="M 6,1 L 1,6 L 6,11"
+                              StrokeThickness="2"
+                              StrokeLineCap="Round"
+                              StrokeLineJoin="Round"
+                              WidthRequest="7"
+                              HeightRequest="12"
+                              HorizontalOptions="Center"
+                              VerticalOptions="Center"
+                              InputTransparent="True" />
+                    </Border>
                     <Button Text="Сегодня"
                             Command="{Binding TodayCommand}"
                             Style="{StaticResource SecondaryActionButton}"
@@ -68,21 +85,38 @@
                             Padding="12,0"
                             FontSize="12"
                             FontAttributes="Bold" />
-                    <Button Text="›"
-                            Command="{Binding NextPeriodCommand}"
-                            Style="{StaticResource SecondaryActionButton}"
+                    <Border x:Name="NextPeriodBorder"
+                            ClassId="Next"
                             WidthRequest="38"
                             HeightRequest="38"
-                            Padding="0"
-                            FontSize="18"
-                            FontAttributes="Bold" />
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="0">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnNavArrowTapped" />
+                            <PointerGestureRecognizer PointerEntered="OnNavArrowPointerEntered"
+                                                      PointerExited="OnNavArrowPointerExited"
+                                                      PointerPressed="OnNavArrowPointerPressed"
+                                                      PointerReleased="OnNavArrowPointerReleased" />
+                        </Border.GestureRecognizers>
+                        <Path x:Name="NextPeriodArrow"
+                              Data="M 1,1 L 6,6 L 1,11"
+                              StrokeThickness="2"
+                              StrokeLineCap="Round"
+                              StrokeLineJoin="Round"
+                              WidthRequest="7"
+                              HeightRequest="12"
+                              HorizontalOptions="Center"
+                              VerticalOptions="Center"
+                              InputTransparent="True" />
+                    </Border>
                 </HorizontalStackLayout>
 
                 <!-- Mode Switcher: Неделя / Месяц -->
                 <Border Grid.Row="1"
                         Grid.ColumnSpan="2"
                         BackgroundColor="{DynamicResource KineticWell}"
-                        Stroke="{DynamicResource KineticBorderSubtle}"
+                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 10"
                         Padding="3"
@@ -90,6 +124,8 @@
                     <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="4">
                         <!-- Week View Button -->
                         <Border BackgroundColor="{Binding IsWeekView, Converter={StaticResource SwitcherBgColorConverter}}"
+                                Stroke="Transparent"
+                                StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="16,6">
                             <Border.GestureRecognizers>
@@ -98,12 +134,17 @@
                             <Label Text="Неделя"
                                    TextColor="{Binding IsWeekView, Converter={StaticResource SwitcherTextColorConverter}}"
                                    FontSize="13"
-                                   FontAttributes="Bold" />
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   VerticalOptions="Center" />
                         </Border>
 
                         <!-- Month View Button -->
                         <Border Grid.Column="1"
                                 BackgroundColor="{Binding IsMonthView, Converter={StaticResource SwitcherBgColorConverter}}"
+                                Stroke="Transparent"
+                                StrokeThickness="0"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="16,6">
                             <Border.GestureRecognizers>
@@ -112,7 +153,10 @@
                             <Label Text="Месяц"
                                    TextColor="{Binding IsMonthView, Converter={StaticResource SwitcherTextColorConverter}}"
                                    FontSize="13"
-                                   FontAttributes="Bold" />
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   VerticalOptions="Center" />
                         </Border>
                     </Grid>
                 </Border>
@@ -121,7 +165,7 @@
             <!-- Calendar Card: Direct Tap Navigation -->
             <Border x:Name="CalendarOuterCard"
                     BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="10,12">
@@ -151,9 +195,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -174,9 +218,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -197,9 +241,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -220,9 +264,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -243,9 +287,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -266,9 +310,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -289,9 +333,9 @@
                                 <Label Text="{Binding DayName}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextMutedColorConverter}}" FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                 <HorizontalStackLayout Spacing="3" HorizontalOptions="Center">
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                    <Ellipse WidthRequest="5" HeightRequest="5" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
                         </Border>
@@ -335,9 +379,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -358,9 +402,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -381,9 +425,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -404,9 +448,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -427,9 +471,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -450,9 +494,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -473,9 +517,9 @@
                                             <VerticalStackLayout Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                                                 <Label Text="{Binding DayNumber}" TextColor="{Binding IsSelected, Converter={StaticResource DayTextColorConverter}}" FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                                                 <HorizontalStackLayout Spacing="2" HorizontalOptions="Center">
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmerald}" IsVisible="{Binding HasCompletedWorkout}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlue}" IsVisible="{Binding ShowPlannedIndicator}" />
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimson}" IsVisible="{Binding ShowMissedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticEmeraldBrush}" IsVisible="{Binding HasCompletedWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticIceBlueBrush}" IsVisible="{Binding ShowPlannedIndicator}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticCrimsonBrush}" IsVisible="{Binding ShowMissedIndicator}" />
                                                 </HorizontalStackLayout>
                                             </VerticalStackLayout>
                                         </Border>
@@ -530,12 +574,12 @@
                                             </DataTrigger>
                                             <DataTrigger TargetType="Border" Binding="{Binding IsPlanned}" Value="True">
                                                 <Setter Property="BackgroundColor" Value="{DynamicResource KineticWell}" />
-                                                <Setter Property="Stroke" Value="{DynamicResource KineticAccent}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource KineticAccentBrush}" />
                                                 <Setter Property="StrokeThickness" Value="1" />
                                             </DataTrigger>
                                             <DataTrigger TargetType="Border" Binding="{Binding IsMissed}" Value="True">
                                                 <Setter Property="BackgroundColor" Value="{DynamicResource KineticWell}" />
-                                                <Setter Property="Stroke" Value="{DynamicResource KineticCrimson}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource KineticCrimsonBrush}" />
                                                 <Setter Property="StrokeThickness" Value="1" />
                                             </DataTrigger>
                                         </Border.Triggers>
@@ -673,7 +717,7 @@
                                         FontSize="13" />
 
                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="12,8"
@@ -692,7 +736,7 @@
             <!-- Rest Day / Empty State -->
             <Border IsVisible="{Binding IsRestDay}"
                     BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="20,24">
@@ -718,7 +762,7 @@
               InputTransparent="False"
               Padding="24">
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 16"
                     Padding="20"
@@ -736,7 +780,7 @@
                            FontSize="13"
                            LineBreakMode="TailTruncation" />
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">

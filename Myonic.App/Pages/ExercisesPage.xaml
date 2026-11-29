@@ -50,7 +50,7 @@
         <!-- 2. Search Bar -->
         <Border Grid.Row="2"
                 BackgroundColor="{DynamicResource KineticWell}"
-                Stroke="{DynamicResource KineticBorderSubtle}"
+                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 12"
                 Padding="6,2">
@@ -64,13 +64,15 @@
         <!-- 3. Category Filter Chips (Type) + Count Badge -->
         <Grid Grid.Row="3" ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalOptions="Center">
             <Border BackgroundColor="{DynamicResource KineticWell}"
-                    Stroke="{DynamicResource KineticBorderSubtle}"
+                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 10"
                     Padding="3">
                 <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="4">
                     <!-- Filter All -->
                     <Border BackgroundColor="{Binding IsAllFilter, Converter={StaticResource SwitcherBgColorConverter}}"
+                            Stroke="Transparent"
+                            StrokeThickness="0"
                             StrokeShape="RoundRectangle 8"
                             Padding="12,6">
                         <Border.GestureRecognizers>
@@ -79,12 +81,16 @@
                         <Label Text="Все типы"
                                TextColor="{Binding IsAllFilter, Converter={StaticResource SwitcherTextColorConverter}}"
                                FontSize="12"
-                               FontAttributes="Bold" />
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
                     </Border>
 
                     <!-- Filter Compound -->
                     <Border Grid.Column="1"
                             BackgroundColor="{Binding IsCompoundFilter, Converter={StaticResource SwitcherBgColorConverter}}"
+                            Stroke="Transparent"
+                            StrokeThickness="0"
                             StrokeShape="RoundRectangle 8"
                             Padding="12,6">
                         <Border.GestureRecognizers>
@@ -93,12 +99,16 @@
                         <Label Text="Базовые"
                                TextColor="{Binding IsCompoundFilter, Converter={StaticResource SwitcherTextColorConverter}}"
                                FontSize="12"
-                               FontAttributes="Bold" />
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
                     </Border>
 
                     <!-- Filter Isolation -->
                     <Border Grid.Column="2"
                             BackgroundColor="{Binding IsIsolationFilter, Converter={StaticResource SwitcherBgColorConverter}}"
+                            Stroke="Transparent"
+                            StrokeThickness="0"
                             StrokeShape="RoundRectangle 8"
                             Padding="12,6">
                         <Border.GestureRecognizers>
@@ -107,7 +117,9 @@
                         <Label Text="Изолирующие"
                                TextColor="{Binding IsIsolationFilter, Converter={StaticResource SwitcherTextColorConverter}}"
                                FontSize="12"
-                               FontAttributes="Bold" />
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
                     </Border>
                 </Grid>
             </Border>
@@ -135,11 +147,11 @@
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="BackgroundColor" Value="{DynamicResource KineticWell}" />
-                                    <Setter Property="Stroke" Value="{DynamicResource KineticBorderSubtle}" />
+                                    <Setter Property="Stroke" Value="{DynamicResource KineticBorderSubtleBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
                                             <Setter Property="BackgroundColor" Value="{DynamicResource KineticPrimaryLight}" />
-                                            <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                            <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -178,7 +190,7 @@
                         SelectionMode="None">
             <CollectionView.EmptyView>
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="24,36"
@@ -207,7 +219,7 @@
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:ExerciseListItem">
                     <Border BackgroundColor="{DynamicResource KineticSurface}"
-                            Stroke="{DynamicResource KineticBorder}"
+                            Stroke="{DynamicResource KineticBorderBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 14"
                             Padding="14,10"
@@ -229,7 +241,7 @@
                                 <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
                                     <!-- Muscle Group Badge -->
                                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                                            Stroke="{DynamicResource KineticBorderSubtle}"
+                                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                             StrokeThickness="1"
                                             StrokeShape="RoundRectangle 6"
                                             Padding="6,2"
@@ -242,7 +254,7 @@
 
                                     <!-- Undefined Muscle Group Badge -->
                                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                                            Stroke="{DynamicResource KineticBorderSubtle}"
+                                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                             StrokeThickness="1"
                                             StrokeShape="RoundRectangle 6"
                                             Padding="6,2"
@@ -254,7 +266,7 @@
 
                                     <!-- Type badge -->
                                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                                            Stroke="{DynamicResource KineticBorderSubtle}"
+                                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                             StrokeThickness="1"
                                             StrokeShape="RoundRectangle 6"
                                             Padding="6,2">

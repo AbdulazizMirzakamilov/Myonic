@@ -116,10 +116,14 @@ public class ThemeService : IThemeService
         res["KineticCanvasBrush"] = new SolidColorBrush((Color)res["KineticCanvas"]);
         res["KineticSurfaceBrush"] = new SolidColorBrush((Color)res["KineticSurface"]);
         res["KineticWellBrush"] = new SolidColorBrush((Color)res["KineticWell"]);
+        res["KineticSurfaceHighBrush"] = new SolidColorBrush((Color)res["KineticSurfaceHigh"]);
         res["KineticPrimaryLightBrush"] = new SolidColorBrush((Color)res["KineticPrimaryLight"]);
         res["KineticBorderBrush"] = new SolidColorBrush((Color)res["KineticBorder"]);
+        res["KineticBorderSubtleBrush"] = new SolidColorBrush((Color)res["KineticBorderSubtle"]);
         res["KineticVoltBrush"] = new SolidColorBrush((Color)res["KineticVolt"]);
+        res["KineticVoltMutedBrush"] = new SolidColorBrush((Color)res["KineticVoltMuted"]);
         res["KineticAccentBrush"] = new SolidColorBrush((Color)res["KineticAccent"]);
+        res["KineticAccentLightBrush"] = new SolidColorBrush((Color)res["KineticAccentLight"]);
         res["KineticEmeraldBrush"] = new SolidColorBrush((Color)res["KineticEmerald"]);
         res["KineticIceBlueBrush"] = new SolidColorBrush((Color)res["KineticIceBlue"]);
         res["KineticWarningBrush"] = new SolidColorBrush((Color)res["KineticWarning"]);

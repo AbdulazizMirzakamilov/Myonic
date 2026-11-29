@@ -12,7 +12,7 @@
 
             <!-- Workout Overview Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16">
@@ -24,7 +24,7 @@
                                FontAttributes="Bold" />
                         <Border Grid.Column="1"
                                 BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeShape="RoundRectangle 8"
                                 Padding="10,4"
                                 VerticalOptions="Start">
@@ -49,7 +49,7 @@
 
             <!-- Overall Plan / Fact Compliance Card -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16">
@@ -72,7 +72,7 @@
 
                     <!-- Summary Metrics Row -->
                     <Border BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeShape="RoundRectangle 10"
                             Padding="12,10"
                             Margin="0,4,0,0">
@@ -102,7 +102,7 @@
             <!-- Exercise Breakdown Header -->
             <!-- AI Workout Analysis Section -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="14">
@@ -140,7 +140,7 @@
                     <!-- Inline Error or Unconfigured Notification -->
                     <Border IsVisible="{Binding HasAiError}"
                             BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticCrimson}"
+                            Stroke="{DynamicResource KineticCrimsonBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 10"
                             Padding="14,10">
@@ -161,7 +161,7 @@
                     <!-- Analysis Card -->
                     <Border IsVisible="{Binding HasAiAnalysis}"
                             BackgroundColor="{DynamicResource KineticWell}"
-                            Stroke="{DynamicResource KineticBorderSubtle}"
+                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                             StrokeShape="RoundRectangle 10"
                             Padding="14,12">
                         <VerticalStackLayout Spacing="8">
@@ -189,7 +189,7 @@
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ExercisePlanFactDisplayItem">
                         <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 14"
                                 Padding="16">
@@ -203,7 +203,7 @@
                                            FontAttributes="Bold" />
                                     <Border Grid.Column="1"
                                             BackgroundColor="{DynamicResource KineticWell}"
-                                            Stroke="{DynamicResource KineticBorderSubtle}"
+                                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                             StrokeShape="RoundRectangle 6"
                                             Padding="8,3"
                                             VerticalOptions="Center">
@@ -222,7 +222,7 @@
 
                                 <!-- Plan vs Fact Comparison Grid -->
                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="10,8">
                                     <VerticalStackLayout Spacing="6">
@@ -267,7 +267,7 @@
                                         <DataTemplate x:DataType="vm:SessionSetDisplayItem">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalOptions="Center">
                                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                         StrokeShape="RoundRectangle 4"
                                                         Padding="6,2"
                                                         VerticalOptions="Center">

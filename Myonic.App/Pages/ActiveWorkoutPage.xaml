@@ -14,7 +14,7 @@
 
             <!-- Top Session Status Bar -->
             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                    Stroke="{DynamicResource KineticBorder}"
+                    Stroke="{DynamicResource KineticBorderBrush}"
                     StrokeThickness="1"
                     StrokeShape="RoundRectangle 14"
                     Padding="16,14">
@@ -55,7 +55,7 @@
                     <DataTemplate x:DataType="vm:ActiveExerciseViewModel">
                         <Border x:Name="ExerciseCard"
                                 BackgroundColor="{DynamicResource KineticSurface}"
-                                Stroke="{DynamicResource KineticBorder}"
+                                Stroke="{DynamicResource KineticBorderBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 14"
                                 Padding="16">
@@ -108,7 +108,7 @@
                                     <BindableLayout.ItemTemplate>
                                         <DataTemplate x:DataType="vm:SetEntryItem">
                                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                     StrokeThickness="1"
                                                     StrokeShape="RoundRectangle 8"
                                                     Padding="12,8">
@@ -121,7 +121,7 @@
                                                     <Border Grid.Column="1"
                                                             IsVisible="{Binding IsPr}"
                                                             BackgroundColor="{DynamicResource KineticSurface}"
-                                                            Stroke="{DynamicResource KineticVolt}"
+                                                            Stroke="{DynamicResource KineticVoltBrush}"
                                                             StrokeThickness="1"
                                                             StrokeShape="RoundRectangle 6"
                                                             Padding="6,2"
@@ -133,11 +133,10 @@
                                                     </Border>
                                                     <Button Grid.Column="2"
                                                             Text="✕"
+                                                            Style="{StaticResource CompactIconButton}"
                                                             Command="{Binding DeleteSetCommand, Source={RelativeSource Mode=FindAncestorBindingContext, AncestorType={x:Type vm:ActiveExerciseViewModel}}, x:DataType=vm:ActiveExerciseViewModel}"
                                                             CommandParameter="{Binding .}"
-                                                            BackgroundColor="Transparent"
                                                             TextColor="{DynamicResource KineticCrimson}"
-                                                            Padding="0"
                                                             HeightRequest="28"
                                                             WidthRequest="28"
                                                             FontSize="13" />

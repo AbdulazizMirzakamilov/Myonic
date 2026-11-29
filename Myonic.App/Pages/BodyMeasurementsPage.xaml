@@ -55,7 +55,7 @@
 
                 <!-- Weight Trend Stats Card -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="16,14">
@@ -106,7 +106,7 @@
 
                 <!-- Weight Chart -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="12">
@@ -124,13 +124,15 @@
 
                         <!-- Period Filter Chips -->
                         <Border BackgroundColor="{DynamicResource KineticWell}"
-                                Stroke="{DynamicResource KineticBorderSubtle}"
+                                Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                 StrokeThickness="1"
                                 StrokeShape="RoundRectangle 10"
                                 Padding="3"
                                 HorizontalOptions="Center">
                             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="4">
                                 <Border BackgroundColor="{Binding IsPeriod30, Converter={StaticResource SwitcherBgColorConverter}}"
+                                        Stroke="Transparent"
+                                        StrokeThickness="0"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="12,6">
                                     <Border.GestureRecognizers>
@@ -139,11 +141,15 @@
                                     <Label Text="1 мес"
                                            TextColor="{Binding IsPeriod30, Converter={StaticResource SwitcherTextColorConverter}}"
                                            FontSize="12"
-                                           FontAttributes="Bold" />
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center" />
                                 </Border>
 
                                 <Border Grid.Column="1"
                                         BackgroundColor="{Binding IsPeriod90, Converter={StaticResource SwitcherBgColorConverter}}"
+                                        Stroke="Transparent"
+                                        StrokeThickness="0"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="12,6">
                                     <Border.GestureRecognizers>
@@ -152,11 +158,15 @@
                                     <Label Text="3 мес"
                                            TextColor="{Binding IsPeriod90, Converter={StaticResource SwitcherTextColorConverter}}"
                                            FontSize="12"
-                                           FontAttributes="Bold" />
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center" />
                                 </Border>
 
                                 <Border Grid.Column="2"
                                         BackgroundColor="{Binding IsPeriod180, Converter={StaticResource SwitcherBgColorConverter}}"
+                                        Stroke="Transparent"
+                                        StrokeThickness="0"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="12,6">
                                     <Border.GestureRecognizers>
@@ -165,11 +175,15 @@
                                     <Label Text="6 мес"
                                            TextColor="{Binding IsPeriod180, Converter={StaticResource SwitcherTextColorConverter}}"
                                            FontSize="12"
-                                           FontAttributes="Bold" />
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center" />
                                 </Border>
 
                                 <Border Grid.Column="3"
                                         BackgroundColor="{Binding IsPeriodAll, Converter={StaticResource SwitcherBgColorConverter}}"
+                                        Stroke="Transparent"
+                                        StrokeThickness="0"
                                         StrokeShape="RoundRectangle 8"
                                         Padding="12,6">
                                     <Border.GestureRecognizers>
@@ -178,7 +192,9 @@
                                     <Label Text="Всё"
                                            TextColor="{Binding IsPeriodAll, Converter={StaticResource SwitcherTextColorConverter}}"
                                            FontSize="12"
-                                           FontAttributes="Bold" />
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -201,7 +217,7 @@
 
                 <!-- Empty State -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="24,36"
@@ -233,7 +249,7 @@
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:MeasurementListItem">
                             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 14"
                                     Padding="14,12">
@@ -255,7 +271,7 @@
                                                    FontAttributes="Bold"
                                                    VerticalOptions="Center" />
                                             <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                     StrokeThickness="1"
                                                     StrokeShape="RoundRectangle 6"
                                                     Padding="6,2"
@@ -271,7 +287,7 @@
                                     <!-- Body fat badge -->
                                     <Border Grid.Column="1"
                                             BackgroundColor="{DynamicResource KineticWell}"
-                                            Stroke="{DynamicResource KineticBorderSubtle}"
+                                            Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                             StrokeThickness="1"
                                             StrokeShape="RoundRectangle 8"
                                             Padding="8,3"

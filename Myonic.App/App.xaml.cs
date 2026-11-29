@@ -85,6 +85,15 @@ namespace Myonic
                     var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(handle);
                     var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
 
+                    if (appWindow != null)
+                    {
+                        var iconPath = Path.Combine(AppContext.BaseDirectory, "appicon.ico");
+                        if (File.Exists(iconPath))
+                        {
+                            appWindow.SetIcon(iconPath);
+                        }
+                    }
+
                     if (appWindow?.TitleBar != null && Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
                     {
                         var titleBar = appWindow.TitleBar;

@@ -33,7 +33,7 @@
                 </VerticalStackLayout>
 
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 16"
                         Padding="24,36">
@@ -87,7 +87,7 @@
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:ProgramCardItem">
                             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                    Stroke="{DynamicResource KineticBorder}"
+                                    Stroke="{DynamicResource KineticBorderBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 16"
                                     Padding="16">
@@ -132,11 +132,11 @@
 
                                         <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="6">
                                             <Border Grid.Column="0" BindingContext="{Binding WeekDay0}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -148,16 +148,16 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
 
                                             <Border Grid.Column="1" BindingContext="{Binding WeekDay1}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -169,16 +169,16 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
 
                                             <Border Grid.Column="2" BindingContext="{Binding WeekDay2}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -190,16 +190,16 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
 
                                             <Border Grid.Column="3" BindingContext="{Binding WeekDay3}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -211,16 +211,16 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
 
                                             <Border Grid.Column="4" BindingContext="{Binding WeekDay4}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -232,16 +232,16 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
 
                                             <Border Grid.Column="5" BindingContext="{Binding WeekDay5}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -253,16 +253,16 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
 
                                             <Border Grid.Column="6" BindingContext="{Binding WeekDay6}" x:DataType="vm:ProgramScheduleDayItem"
-                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtle}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
+                                                    BackgroundColor="{DynamicResource KineticWell}" Stroke="{DynamicResource KineticBorderSubtleBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0,7">
                                                 <Border.Triggers>
                                                     <DataTrigger TargetType="Border" Binding="{Binding HasWorkout}" Value="True">
                                                         <Setter Property="BackgroundColor" Value="{DynamicResource KineticSurface}" />
-                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                         <Setter Property="StrokeThickness" Value="1.5" />
                                                     </DataTrigger>
                                                 </Border.Triggers>
@@ -274,7 +274,7 @@
                                                             </DataTrigger>
                                                         </Label.Triggers>
                                                     </Label>
-                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVolt}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
+                                                    <Ellipse WidthRequest="4" HeightRequest="4" Fill="{DynamicResource KineticVoltBrush}" HorizontalOptions="Center" IsVisible="{Binding HasWorkout}" />
                                                 </VerticalStackLayout>
                                             </Border>
                                         </Grid>
@@ -295,7 +295,7 @@
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="vm:WorkoutDayCardItem">
                                                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                                                        Stroke="{DynamicResource KineticBorderSubtle}"
+                                                        Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                         StrokeThickness="1"
                                                         StrokeShape="RoundRectangle 12"
                                                         Padding="12,11">
@@ -308,14 +308,14 @@
                                                             </Grid.GestureRecognizers>
 
                                                             <Border BackgroundColor="{DynamicResource KineticSurface}"
-                                                                    Stroke="{DynamicResource KineticBorderSubtle}"
+                                                                    Stroke="{DynamicResource KineticBorderSubtleBrush}"
                                                                     StrokeThickness="1"
                                                                     StrokeShape="RoundRectangle 8"
                                                                     Padding="8,5"
                                                                     VerticalOptions="Center">
                                                                 <Border.Triggers>
                                                                     <DataTrigger TargetType="Border" Binding="{Binding HasAssignedDay}" Value="True">
-                                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVolt}" />
+                                                                        <Setter Property="Stroke" Value="{DynamicResource KineticVoltBrush}" />
                                                                     </DataTrigger>
                                                                 </Border.Triggers>
                                                                 <Label Text="{Binding DayBadgeText}"

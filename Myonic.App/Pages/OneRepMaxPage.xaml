@@ -65,7 +65,7 @@
 
                 <!-- Formulas list (BindableLayout - zero nested RecyclerView lag) -->
                 <Border BackgroundColor="{DynamicResource KineticSurface}"
-                        Stroke="{DynamicResource KineticBorder}"
+                        Stroke="{DynamicResource KineticBorderBrush}"
                         StrokeShape="RoundRectangle 12"
                         Padding="4">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding FormulaResults}" Spacing="2">
@@ -88,7 +88,7 @@
 
                 <!-- Average Section at the end of the formulas list -->
                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                        Stroke="{DynamicResource KineticVolt}"
+                        Stroke="{DynamicResource KineticVoltBrush}"
                         StrokeThickness="1.5"
                         StrokeShape="RoundRectangle 14"
                         Padding="16,14"
@@ -152,7 +152,7 @@
             <!-- Percentage Result -->
             <VerticalStackLayout Spacing="6" IsVisible="{Binding HasPercentResult}" Margin="0,4,0,0">
                 <Border BackgroundColor="{DynamicResource KineticWell}"
-                        Stroke="{DynamicResource KineticVolt}"
+                        Stroke="{DynamicResource KineticVoltBrush}"
                         StrokeThickness="1.5"
                         StrokeShape="RoundRectangle 14"
                         Padding="16,14">
