@@ -1,0 +1,240 @@
+package com.myonic.app.ui.screens.workout
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.myonic.app.R
+import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.time.DateTimeUtils
+import com.myonic.app.data.repository.WorkoutSessionRepository
+import com.myonic.app.domain.analysis.PlanFactAnalyzer
+import com.myonic.app.domain.model.ComplianceTone
+import com.myonic.app.domain.model.WorkoutSessionFull
+import com.myonic.app.ui.components.MyonicCard
+import com.myonic.app.ui.components.MyonicTopHeader
+import com.myonic.app.ui.components.SectionKicker
+import com.myonic.app.ui.components.StatTile
+import com.myonic.app.ui.components.StatusBadge
+import com.myonic.app.ui.theme.MyonicTheme
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+@HiltViewModel
+class SessionDetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    sessionRepo: WorkoutSessionRepository,
+) : ViewModel() {
+    val sessionId: Long = savedStateHandle.get<Long>("sessionId") ?: 0L
+    val session: StateFlow<WorkoutSessionFull?> = sessionRepo.observeSessionFull(sessionId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
+
+@Composable
+fun SessionDetailScreen(
+    onBack: () -> Unit,
+    onOpenExercise: (Long) -> Unit,
+    viewModel: SessionDetailViewModel = hiltViewModel(),
+) {
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    val report = remember(session) { session?.let { PlanFactAnalyzer.analyze(it) } }
+    val semantic = MyonicTheme.semantic
+
+    val freeContainer = MaterialTheme.colorScheme.surfaceContainerHigh
+    val freeContent = MaterialTheme.colorScheme.onSurfaceVariant
+
+    fun toneColors(tone: ComplianceTone): Pair<Color, Color> = when (tone) {
+        ComplianceTone.EXCELLENT -> semantic.successContainer to semantic.success
+        ComplianceTone.GOOD -> semantic.plannedContainer to semantic.planned
+        ComplianceTone.PARTIAL -> semantic.warningContainer to semantic.warning
+        ComplianceTone.LOW -> semantic.missedContainer to semantic.missed
+        ComplianceTone.FREE -> freeContainer to freeContent
+    }
+
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding()),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = innerPadding.calculateBottomPadding() + 36.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                MyonicTopHeader(
+                    title = "Итоги тренировки",
+                    subtitle = session?.title,
+                    onBack = onBack,
+                )
+            }
+
+            session?.let { s ->
+                val finished = s.finishedAtEpochMillis ?: System.currentTimeMillis()
+                val durationMin = ((finished - s.startedAtEpochMillis) / 60_000L).coerceAtLeast(0L)
+                item {
+                    MyonicCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(s.title, style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                text = "${DateTimeUtils.formatFullDateWeekday(DateTimeUtils.instantToLocalDate(s.startedAtEpochMillis))} • ${DateTimeUtils.instantToTimeText(s.startedAtEpochMillis)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StatusBadge(
+                                    text = Formatters.durationHuman(durationMin),
+                                    containerColor = semantic.successContainer,
+                                    contentColor = semantic.success,
+                                    iconRes = R.drawable.ic_timer,
+                                )
+                                if (report != null) {
+                                    val (bg, fg) = toneColors(report.tone)
+                                    StatusBadge(
+                                        text = if (report.hasPlan) "${report.overallPercent}% по плану" else report.statusText,
+                                        containerColor = bg,
+                                        contentColor = fg,
+                                    )
+                                }
+                            }
+                            if (s.comment.isNotBlank()) {
+                                Text(
+                                    text = s.comment,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            report?.let { r ->
+                item {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatTile(
+                            label = "Тоннаж",
+                            value = Formatters.volume(r.totalActualVolumeKg),
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatTile(
+                            label = "Подходы",
+                            value = if (r.hasPlan) "${r.totalActualSets}/${r.totalPlannedSets}" else "${r.totalActualSets}",
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatTile(
+                            label = "Повторы",
+                            value = "${r.totalActualReps}",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                if (r.hasPlan) {
+                    val (_, fg) = toneColors(r.tone)
+                    item {
+                        MyonicCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(r.statusText, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "${r.overallPercent}%",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = fg,
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { (r.overallPercent / 100f).coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                    color = fg,
+                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item { SectionKicker("Разбор упражнений (${r.exercises.size})") }
+
+                items(r.exercises, key = { it.workoutExerciseId }) { ex ->
+                    val (bg, fg) = toneColors(ex.tone)
+                    MyonicCard(onClick = { onOpenExercise(ex.exerciseId) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = ex.exerciseName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatusBadge(
+                                    text = if (ex.hasPlan) "${ex.compliancePercent}%" else ex.statusText,
+                                    containerColor = bg,
+                                    contentColor = fg,
+                                )
+                            }
+                            if (ex.hasPlan) {
+                                Text(
+                                    text = "Подходы: ${ex.actualSets}/${ex.plannedSets} • Повторы: ${ex.actualRepsTotal}/${ex.plannedRepsTotal}" +
+                                        (ex.plannedWeight?.let { " • План ${Formatters.weight(it)}" }.orEmpty()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (ex.sets.isNotEmpty()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = ex.sets.joinToString("   •   ") { s ->
+                                        "${Formatters.numberCompact(s.weight)}×${s.reps}" +
+                                            (if (s.isPr) " ★" else "")
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

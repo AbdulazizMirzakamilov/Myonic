@@ -1,0 +1,34 @@
+# Gradle / Build
+*.iml
+.gradle/
+.kotlin/
+build/
+app/build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+*.binlog
+
+# Local config (SDK path, secrets, signing)
+local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# Android Studio / IntelliJ / VS Code
+.idea/
+.vscode/
+*.ipr
+*.iws
+
+# Diagnostics / OS / Misc
+*.hprof
+*.log
+.DS_Store
+Thumbs.db

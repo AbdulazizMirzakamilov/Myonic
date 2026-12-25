@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Myonic</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_schedule">Расписание</string>
+    <string name="nav_progress">Прогресс</string>
+    <string name="nav_programs">Программы</string>
+    <string name="nav_profile">Профиль</string>
+
+    <!-- Notification channels -->
+    <string name="notif_channel_workouts">Тренировки</string>
+    <string name="notif_channel_workouts_desc">Напоминания о запланированных тренировках</string>
+    <string name="notif_channel_missed">Пропущенные тренировки</string>
+    <string name="notif_channel_missed_desc">Напоминания, если тренировка сегодня ещё не выполнена</string>
+    <string name="notif_channel_measurements">Замеры и вес</string>
+    <string name="notif_channel_measurements_desc">Ежедневное напоминание о взвешивании</string>
+    <string name="notif_channel_rest">Таймер отдыха</string>
+    <string name="notif_channel_rest_desc">Оповещение о завершении отдыха между подходами</string>
+    <string name="notif_channel_general">Общие уведомления</string>
+    <string name="notif_channel_general_desc">Системные и тестовые уведомления Myonic</string>
+</resources>
