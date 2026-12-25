@@ -378,4 +378,21 @@
     <string name="feat_settings_wipe_step2_title">Точно удалить навсегда?</string>
     <string name="feat_settings_wipe_step2_msg">Если у вас нет резервной копии, вернуть данные будет невозможно.</string>
     <string name="feat_settings_wipe_step2_btn">Удалить всё</string>
+    <string name="feat_prof_this_week">Эта неделя</string>
+    <string name="feat_prof_streak_weeks">%1$d нед</string>
+    <string name="feat_prof_last_workout">Последняя: %1$s</string>
+    <string name="feat_prof_no_workouts_yet">Завершите первую тренировку, чтобы начать серию</string>
+    <string name="feat_prof_top_lifts">Лучшие жимы и тяги</string>
+    <string name="feat_prof_see_all">Все</string>
+    <string name="feat_prof_top_lifts_empty">Рекордов пока нет — запишите подходы или добавьте PR</string>
+    <string name="feat_prof_volume_label">Тоннаж</string>
+    <string name="feat_prof_quick_access">Быстрый доступ</string>
+    <string name="feat_prof_active_program">Активная программа</string>
+    <string name="feat_prof_no_active_program">Не выбрана</string>
+    <string name="feat_prof_1rm_short_sub">Жим • 7 формул</string>
+    <string name="feat_prof_history_title">История</string>
+    <string name="feat_prof_settings_short_sub">Тема, язык, копии</string>
+    <string name="feat_prof_edit_identity">Личные данные</string>
+    <string name="feat_prof_edit_metrics">Параметры тела</string>
+    <string name="feat_prof_bmi">ИМТ %1$s</string>
 </resources>

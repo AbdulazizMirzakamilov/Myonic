@@ -20,10 +20,15 @@ class ProfileRepository @Inject constructor(
     private val measurementRepo: BodyMeasurementRepository,
     private val appStrings: AppStrings,
 ) {
-    fun observe(): Flow<UserProfileModel> =
-        profileDao.observe().map { it?.toDomain() ?: UserProfileModel() }
+    @Volatile
+    var cached: UserProfileModel? = null
+        private set
 
-    suspend fun get(): UserProfileModel = profileDao.get()?.toDomain() ?: UserProfileModel()
+    fun observe(): Flow<UserProfileModel> =
+        profileDao.observe().map { (it?.toDomain() ?: UserProfileModel()).also { p -> cached = p } }
+
+    suspend fun get(): UserProfileModel =
+        (profileDao.get()?.toDomain() ?: UserProfileModel()).also { cached = it }
 
     suspend fun save(
         name: String,
@@ -42,6 +47,7 @@ class ProfileRepository @Inject constructor(
                 appStrings.get(R.string.dom_profile_err_height)
             }
         }
+        val updatedAt = System.currentTimeMillis()
         db.withTransaction {
             profileDao.upsert(
                 UserProfileEntity(
@@ -49,10 +55,16 @@ class ProfileRepository @Inject constructor(
                     name = trimmed,
                     birthDateEpochDay = birthDate?.toEpochDay(),
                     heightCm = heightCm?.let { kotlin.math.round(it * 10.0) / 10.0 },
-                    updatedAtMillis = System.currentTimeMillis(),
+                    updatedAtMillis = updatedAt,
                 )
             )
         }
+        cached = UserProfileModel(
+            name = trimmed,
+            birthDate = birthDate,
+            heightCm = heightCm?.let { kotlin.math.round(it * 10.0) / 10.0 },
+            updatedAtEpochMillis = updatedAt,
+        )
         if (newWeightKg != null && newWeightKg > 0.0) {
             measurementRepo.recordWeightForToday(newWeightKg)
         }

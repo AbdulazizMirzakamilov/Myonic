@@ -378,4 +378,21 @@
     <string name="feat_settings_wipe_step2_title">Delete permanently?</string>
     <string name="feat_settings_wipe_step2_msg">Without a backup, your data cannot be recovered.</string>
     <string name="feat_settings_wipe_step2_btn">Delete everything</string>
+    <string name="feat_prof_this_week">This week</string>
+    <string name="feat_prof_streak_weeks">%1$d wk</string>
+    <string name="feat_prof_last_workout">Last workout: %1$s</string>
+    <string name="feat_prof_no_workouts_yet">Complete your first workout to build your streak</string>
+    <string name="feat_prof_top_lifts">Top lifts</string>
+    <string name="feat_prof_see_all">See all</string>
+    <string name="feat_prof_top_lifts_empty">No personal records yet — log sets or add a PR</string>
+    <string name="feat_prof_volume_label">Volume</string>
+    <string name="feat_prof_quick_access">Quick access</string>
+    <string name="feat_prof_active_program">Active program</string>
+    <string name="feat_prof_no_active_program">No active program</string>
+    <string name="feat_prof_1rm_short_sub">Bench • 7 formulas</string>
+    <string name="feat_prof_history_title">History</string>
+    <string name="feat_prof_settings_short_sub">Theme, language, backup</string>
+    <string name="feat_prof_edit_identity">Identity</string>
+    <string name="feat_prof_edit_metrics">Body metrics</string>
+    <string name="feat_prof_bmi">BMI %1$s</string>
 </resources>

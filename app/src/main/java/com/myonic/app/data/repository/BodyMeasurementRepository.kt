@@ -22,15 +22,20 @@ class BodyMeasurementRepository @Inject constructor(
     private val goalSync: GoalSyncCoordinator,
     private val appStrings: AppStrings,
 ) {
+    @Volatile
+    var cachedLatest: BodyMeasurementModel? = null
+        private set
+
     fun observeAll(): Flow<List<BodyMeasurementModel>> =
         measurementDao.observeAll().map { list -> list.map { it.toDomain() } }
 
     fun observeLatest(): Flow<BodyMeasurementModel?> =
-        measurementDao.observeLatest().map { it?.toDomain() }
+        measurementDao.observeLatest().map { entity -> entity?.toDomain().also { cachedLatest = it } }
 
     suspend fun getById(id: Long): BodyMeasurementModel? = measurementDao.getById(id)?.toDomain()
 
-    suspend fun getLatest(): BodyMeasurementModel? = measurementDao.getLatest()?.toDomain()
+    suspend fun getLatest(): BodyMeasurementModel? =
+        measurementDao.getLatest()?.toDomain().also { cachedLatest = it }
 
     suspend fun save(model: BodyMeasurementModel): Long {
         require(model.weightKg.isFinite() && model.weightKg in 20.0..350.0) {
