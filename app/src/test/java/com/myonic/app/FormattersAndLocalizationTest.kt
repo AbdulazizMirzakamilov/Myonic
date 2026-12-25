@@ -2,7 +2,10 @@ package com.myonic.app
 
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.time.DateTimeUtils
+import com.myonic.app.domain.program.TexasMethodEngine
+import com.myonic.app.domain.program.TexasMethodOptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -143,5 +146,24 @@ class FormattersAndLocalizationTest {
             map[name] = node.textContent
         }
         return map
+    }
+
+    @Test
+    fun texasMethodAuxExercises_allHaveLocalizationMappings() {
+        val mappings = ExerciseLocalization.allCanonicalMappings()
+        val defaults = TexasMethodOptions()
+        val allNames = buildSet {
+            add(defaults.auxPull)
+            add(defaults.auxArms)
+            add(defaults.auxBack)
+            add(defaults.auxVertPress)
+            add(defaults.auxCore)
+            addAll(TexasMethodEngine.auxPullChoices)
+            addAll(TexasMethodEngine.auxBackChoices)
+            addAll(TexasMethodEngine.auxVertPressChoices)
+            addAll(TexasMethodEngine.auxCoreChoices)
+        }
+        val missing = allNames.filter { it.trim() !in mappings }
+        assertTrue("Texas Method aux exercises missing from ExerciseLocalization: $missing", missing.isEmpty())
     }
 }

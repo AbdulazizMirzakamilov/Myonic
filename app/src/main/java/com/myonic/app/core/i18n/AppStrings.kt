@@ -79,7 +79,27 @@ object ExerciseLocalization {
         "Планка" to R.string.ex_plank,
         "Скручивания на блоке" to R.string.ex_cable_crunch,
         "Подъём ног в висе" to R.string.ex_hanging_leg_raise,
+        "Подъем ног в висе" to R.string.ex_hanging_leg_raise,
         "Колесо для пресса" to R.string.ex_ab_wheel,
+        // Texas Method aux choices
+        "Становая тяга с плинтов (ниже колена)" to R.string.ex_rack_pull_below_knee,
+        "Тяга трэп-грифа" to R.string.ex_trap_bar_deadlift,
+        "Становая тяга рывковым хватом на прямых ногах" to R.string.ex_snatch_grip_sldl,
+        "Обратная гиперэкстензия" to R.string.ex_reverse_hyper,
+        "Glute Ham Raise (GHR)" to R.string.ex_ghr,
+        "Тяга верхнего блока узким/широким хватом" to R.string.ex_lat_pulldown_wide_close,
+        "Вертикальная тяга в хамере" to R.string.ex_hammer_vertical_pull,
+        "Тяга пендли" to R.string.ex_pendlay_row,
+        "Тяга в наклоне" to R.string.ex_bent_over_row_generic,
+        "Горизонтальная тяга блока узким/широким хватом" to R.string.ex_seated_cable_row_wide_close,
+        "Армейский жим гирь" to R.string.ex_kettlebell_press,
+        "Отжимания в стойке на руках" to R.string.ex_handstand_pushup,
+        "Z-жим" to R.string.ex_z_press,
+        "Растянутый суперсет: бицепс+трицепс" to R.string.ex_stretched_superset_arms,
+        "Молитва в блоке" to R.string.ex_cable_prayer_crunch,
+        "Копенгагенская планка" to R.string.ex_copenhagen_plank,
+        "Скручивания лежа на полу" to R.string.ex_floor_crunch,
+        "Скручивания на фитболе" to R.string.ex_swiss_ball_crunch,
     )
 
     @StringRes

@@ -7,7 +7,10 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myonic.app.data.backup.DataBackupManager
 import com.myonic.app.data.local.MyonicDatabase
+import org.junit.Assert.assertFalse
+import java.io.File
 import com.myonic.app.data.local.SeedExercises
 import com.myonic.app.data.local.entity.BodyMeasurementEntity
 import com.myonic.app.data.local.entity.ExerciseEntity
@@ -256,5 +259,57 @@ class MyonicDatabaseTest {
         db.maintenanceDao().clearScheduledWorkouts()
         assertEquals(0, db.goalDao().observeActiveCount().first())
         assertTrue(db.scheduleDao().getAll().isEmpty())
+    }
+
+    @Test
+    fun sessionDao_completedSessionSummariesUpdatesAfterSetEditAndDelete() = runBlocking {
+        val exId = db.exerciseDao().insert(
+            ExerciseEntity(name = "Squat", type = ExerciseType.COMPOUND.dbValue, muscleGroup = MuscleGroup.CHEST.dbValue)
+        )
+        val sessionId = db.sessionDao().insertSession(
+            WorkoutSessionEntity(title = "Leg Day", startedAtMillis = 1000L, finishedAtMillis = 5000L)
+        )
+        val weId = db.sessionDao().insertWorkoutExercise(
+            WorkoutExerciseEntity(workoutSessionId = sessionId, exerciseId = exId, orderIndex = 1)
+        )
+        val setId = db.sessionDao().insertSet(
+            SetEntryEntity(workoutExerciseId = weId, setNumber = 1, weight = 100.0, reps = 5, completedAtMillis = 3000L)
+        )
+
+        val initial = db.sessionDao().observeCompletedSessionSummaries().first()
+        assertEquals(1, initial.size)
+        assertEquals(1, initial.first().exercisesCount)
+        assertEquals(1, initial.first().setsCount)
+        assertEquals(500.0, initial.first().totalVolumeKg, 0.001)
+
+        // Editing a set must update the SQL aggregate summary
+        db.sessionDao().updateSet(
+            SetEntryEntity(id = setId, workoutExerciseId = weId, setNumber = 1, weight = 120.0, reps = 5, completedAtMillis = 3000L)
+        )
+        val afterEdit = db.sessionDao().observeCompletedSessionSummaries().first()
+        assertEquals(600.0, afterEdit.first().totalVolumeKg, 0.001)
+
+        // Deleting the set must zero out sets and volume while keeping the completed session
+        db.sessionDao().deleteSetById(setId)
+        val afterDelete = db.sessionDao().observeCompletedSessionSummaries().first()
+        assertEquals(0, afterDelete.first().setsCount)
+        assertEquals(0.0, afterDelete.first().totalVolumeKg, 0.001)
+    }
+
+    @Test
+    fun backupValidator_rejectsForeignSqliteDatabase() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val foreignDbFile = File(context.cacheDir, "foreign_test.db3")
+        if (foreignDbFile.exists()) foreignDbFile.delete()
+        try {
+            android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(foreignDbFile, null).use { sqlite ->
+                sqlite.execSQL("CREATE TABLE not_myonic (id INTEGER PRIMARY KEY, name TEXT)")
+                sqlite.execSQL("INSERT INTO not_myonic (name) VALUES ('hello')")
+                sqlite.version = 2
+            }
+            assertFalse(DataBackupManager.validateSqliteFile(foreignDbFile, maxSchemaVersion = 2))
+        } finally {
+            if (foreignDbFile.exists()) foreignDbFile.delete()
+        }
     }
 }

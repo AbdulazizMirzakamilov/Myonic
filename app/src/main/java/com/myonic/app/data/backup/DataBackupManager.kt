@@ -22,6 +22,8 @@ import com.myonic.app.data.local.entity.UserProfileEntity
 import com.myonic.app.data.local.entity.WorkoutExerciseEntity
 import com.myonic.app.data.local.entity.WorkoutSessionEntity
 import com.myonic.app.data.preferences.AppPreferences
+import com.myonic.app.data.repository.BodyMeasurementRepository
+import com.myonic.app.data.repository.ProfileRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -79,6 +81,8 @@ class DataBackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: MyonicDatabase,
     private val preferences: AppPreferences,
+    private val profileRepository: ProfileRepository,
+    private val bodyMeasurementRepository: BodyMeasurementRepository,
     private val appStrings: AppStrings,
 ) {
     private val json = Json {
@@ -149,7 +153,9 @@ class DataBackupManager @Inject constructor(
     }
 
     suspend fun importJsonFile(file: File): Int = withContext(Dispatchers.IO) {
+        val maxBytes = 32L * 1024L * 1024L // 32 MB safety limit
         require(file.exists() && file.length() > 0) { appStrings.get(R.string.dom_backup_err_missing_or_empty) }
+        require(file.length() <= maxBytes) { appStrings.get(R.string.dom_backup_err_too_large) }
         importJsonText(file.readText(Charsets.UTF_8))
     }
 
@@ -218,6 +224,8 @@ class DataBackupManager @Inject constructor(
                 db.profileDao().upsert(UserProfileEntity(1L, p.name, p.birthDateEpochDay, p.heightCm, p.updatedAtMillis))
             }
         }
+        profileRepository.clearCache()
+        bodyMeasurementRepository.clearCache()
         return root.workoutSessions.size
     }
 
@@ -235,47 +243,84 @@ class DataBackupManager @Inject constructor(
     }
 
     suspend fun verifySqliteBackup(file: File): Boolean = withContext(Dispatchers.IO) {
-        if (!file.exists() || file.length() < 100L) return@withContext false
-        val header = ByteArray(16)
-        file.inputStream().use { it.read(header) }
-        if (String(header, Charsets.US_ASCII) != "SQLite format 3\u0000") return@withContext false
-        runCatching {
-            SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { sqlite ->
-                sqlite.rawQuery("PRAGMA integrity_check", null).use { c ->
-                    c.moveToFirst() && c.getString(0) == "ok"
-                }
-            }
-        }.getOrDefault(false)
+        validateSqliteFile(file, db.openHelper.readableDatabase.version)
     }
 
+    /**
+     * Stages a verified SQLite snapshot for atomic swap on next process startup
+     * (avoids closing the live Hilt singleton RoomDatabase while Flows are active).
+     */
     suspend fun restoreSqliteSnapshot(sourceFile: File) = withContext(Dispatchers.IO) {
         require(verifySqliteBackup(sourceFile)) { appStrings.get(R.string.dom_backup_err_sqlite_corrupt) }
         val dbFile = context.getDatabasePath(MyonicDatabase.DB_NAME)
-        val walFile = File(dbFile.path + "-wal")
-        val shmFile = File(dbFile.path + "-shm")
-        val rollback = File(dbFile.parentFile, "${dbFile.name}.prerestore")
+        val pendingFile = File(dbFile.parentFile, "${dbFile.name}$PENDING_RESTORE_SUFFIX")
+        val tmpPending = File(dbFile.parentFile, "${pendingFile.name}.tmp")
+        dbFile.parentFile?.mkdirs()
 
-        // Ensure current WAL is checkpointed before closing
-        runCatching {
-            db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
-        }
-        db.close()
-
-        if (dbFile.exists()) {
-            dbFile.copyTo(rollback, overwrite = true)
-        }
         try {
-            if (walFile.exists()) walFile.delete()
-            if (shmFile.exists()) shmFile.delete()
-            sourceFile.copyTo(dbFile, overwrite = true)
-            preferences.resetUserStateKeepTheme()
-            if (rollback.exists()) rollback.delete()
-        } catch (e: Exception) {
-            if (rollback.exists()) {
-                rollback.copyTo(dbFile, overwrite = true)
-                rollback.delete()
+            sourceFile.copyTo(tmpPending, overwrite = true)
+            require(validateSqliteFile(tmpPending, db.openHelper.readableDatabase.version)) {
+                appStrings.get(R.string.dom_backup_err_sqlite_corrupt)
             }
+            if (!tmpPending.renameTo(pendingFile)) {
+                tmpPending.copyTo(pendingFile, overwrite = true)
+                tmpPending.delete()
+            }
+            preferences.resetUserStateKeepTheme()
+        } catch (e: Exception) {
+            if (tmpPending.exists()) tmpPending.delete()
+            if (pendingFile.exists()) pendingFile.delete()
             throw e
+        }
+    }
+
+    companion object {
+        const val PENDING_RESTORE_SUFFIX = ".pending"
+
+        private val REQUIRED_TABLES = setOf(
+            "exercises",
+            "training_programs",
+            "program_workouts",
+            "program_exercises",
+            "scheduled_workouts",
+            "workout_sessions",
+            "workout_exercises",
+            "set_entries",
+            "personal_records",
+            "body_measurements",
+            "goals",
+            "user_profile",
+        )
+
+        fun validateSqliteFile(file: File, maxSchemaVersion: Int): Boolean {
+            if (!file.exists() || file.length() < 100L) return false
+            val header = ByteArray(16)
+            val readCount = file.inputStream().use { it.read(header) }
+            if (readCount < 16 || String(header, Charsets.US_ASCII) != "SQLite format 3\u0000") return false
+            return runCatching {
+                SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { sqlite ->
+                    val integrityOk = sqlite.rawQuery("PRAGMA integrity_check", null).use { c ->
+                        c.moveToFirst() && c.getString(0) == "ok"
+                    }
+                    if (!integrityOk) return@use false
+
+                    val version = sqlite.rawQuery("PRAGMA user_version", null).use { c ->
+                        if (c.moveToFirst()) c.getInt(0) else 0
+                    }
+                    if (version !in 1..maxSchemaVersion) return@use false
+
+                    val existingTables = mutableSetOf<String>()
+                    sqlite.rawQuery(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'",
+                        null,
+                    ).use { c ->
+                        while (c.moveToNext()) {
+                            existingTables += c.getString(0)
+                        }
+                    }
+                    REQUIRED_TABLES.all { it in existingTables }
+                }
+            }.getOrDefault(false)
         }
     }
 
@@ -305,6 +350,8 @@ class DataBackupManager @Inject constructor(
             }
         }
         preferences.resetUserStateKeepTheme()
+        profileRepository.clearCache()
+        bodyMeasurementRepository.clearCache()
         db.openHelper.writableDatabase.execSQL("VACUUM")
     }
 

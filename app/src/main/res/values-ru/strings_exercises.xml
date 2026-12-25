@@ -37,4 +37,22 @@
     <string name="ex_cable_crunch">Скручивания на блоке</string>
     <string name="ex_hanging_leg_raise">Подъём ног в висе</string>
     <string name="ex_ab_wheel">Колесо для пресса</string>
+    <string name="ex_rack_pull_below_knee">Становая тяга с плинтов (ниже колена)</string>
+    <string name="ex_trap_bar_deadlift">Тяга трэп-грифа</string>
+    <string name="ex_snatch_grip_sldl">Становая тяга рывковым хватом на прямых ногах</string>
+    <string name="ex_reverse_hyper">Обратная гиперэкстензия</string>
+    <string name="ex_ghr">Glute Ham Raise (GHR)</string>
+    <string name="ex_lat_pulldown_wide_close">Тяга верхнего блока узким/широким хватом</string>
+    <string name="ex_hammer_vertical_pull">Вертикальная тяга в хамере</string>
+    <string name="ex_pendlay_row">Тяга пендли</string>
+    <string name="ex_bent_over_row_generic">Тяга в наклоне</string>
+    <string name="ex_seated_cable_row_wide_close">Горизонтальная тяга блока узким/широким хватом</string>
+    <string name="ex_kettlebell_press">Армейский жим гирь</string>
+    <string name="ex_handstand_pushup">Отжимания в стойке на руках</string>
+    <string name="ex_z_press">Z-жим</string>
+    <string name="ex_stretched_superset_arms">Растянутый суперсет: бицепс+трицепс</string>
+    <string name="ex_cable_prayer_crunch">Молитва в блоке</string>
+    <string name="ex_copenhagen_plank">Копенгагенская планка</string>
+    <string name="ex_floor_crunch">Скручивания лежа на полу</string>
+    <string name="ex_swiss_ball_crunch">Скручивания на фитболе</string>
 </resources>

@@ -37,4 +37,22 @@
     <string name="ex_cable_crunch">Cable Crunch</string>
     <string name="ex_hanging_leg_raise">Hanging Leg Raise</string>
     <string name="ex_ab_wheel">Ab Wheel Rollout</string>
+    <string name="ex_rack_pull_below_knee">Block Pull (Below Knee)</string>
+    <string name="ex_trap_bar_deadlift">Trap Bar Deadlift</string>
+    <string name="ex_snatch_grip_sldl">Snatch-Grip Stiff-Leg Deadlift</string>
+    <string name="ex_reverse_hyper">Reverse Hyperextension</string>
+    <string name="ex_ghr">Glute Ham Raise (GHR)</string>
+    <string name="ex_lat_pulldown_wide_close">Lat Pulldown (Wide/Close Grip)</string>
+    <string name="ex_hammer_vertical_pull">Hammer Strength Vertical Pulldown</string>
+    <string name="ex_pendlay_row">Pendlay Row</string>
+    <string name="ex_bent_over_row_generic">Bent-Over Row</string>
+    <string name="ex_seated_cable_row_wide_close">Seated Cable Row (Wide/Close Grip)</string>
+    <string name="ex_kettlebell_press">Kettlebell Military Press</string>
+    <string name="ex_handstand_pushup">Handstand Push-Ups</string>
+    <string name="ex_z_press">Z-Press</string>
+    <string name="ex_stretched_superset_arms">Stretched Superset: Biceps + Triceps</string>
+    <string name="ex_cable_prayer_crunch">Cable Prayer Crunch</string>
+    <string name="ex_copenhagen_plank">Copenhagen Plank</string>
+    <string name="ex_floor_crunch">Floor Crunches</string>
+    <string name="ex_swiss_ball_crunch">Swiss Ball Crunches</string>
 </resources>

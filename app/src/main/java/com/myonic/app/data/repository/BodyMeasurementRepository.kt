@@ -26,6 +26,10 @@ class BodyMeasurementRepository @Inject constructor(
     var cachedLatest: BodyMeasurementModel? = null
         private set
 
+    fun clearCache() {
+        cachedLatest = null
+    }
+
     fun observeAll(): Flow<List<BodyMeasurementModel>> =
         measurementDao.observeAll().map { list -> list.map { it.toDomain() } }
 
@@ -84,6 +88,7 @@ class BodyMeasurementRepository @Inject constructor(
                 targetId
             }
         }
+        cachedLatest = measurementDao.getLatest()?.toDomain()
         goalSync.syncAfterMeasurementMutation(revertAchievedIfUnmet = true)
         return id
     }
@@ -107,11 +112,13 @@ class BodyMeasurementRepository @Inject constructor(
                 )
             }
         }
+        cachedLatest = measurementDao.getLatest()?.toDomain()
         goalSync.syncAfterMeasurementMutation(revertAchievedIfUnmet = true)
     }
 
     suspend fun delete(id: Long) {
         db.withTransaction { measurementDao.deleteById(id) }
+        cachedLatest = measurementDao.getLatest()?.toDomain()
         goalSync.syncAfterMeasurementMutation(revertAchievedIfUnmet = true)
     }
 

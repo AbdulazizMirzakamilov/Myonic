@@ -119,7 +119,7 @@ object WorkoutShareHelper {
     suspend fun shareImage(context: Context, session: WorkoutSessionFull, report: PlanFactReport) {
         val locCtx = LocaleHelper.localizedContext(context)
         val locale = LocaleHelper.currentLocale(locCtx)
-        val pngFile = withContext(Dispatchers.Default) {
+        val pngFile = withContext(Dispatchers.IO) {
             renderCardPng(locCtx, session, report)
         }
         val uri = FileProvider.getUriForFile(
@@ -144,6 +144,7 @@ object WorkoutShareHelper {
         val w = 1080
         val h = 1350
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        try {
         val canvas = Canvas(bitmap)
 
         // Background gradient (Myonic brand petrol teal)
@@ -326,8 +327,10 @@ object WorkoutShareHelper {
         FileOutputStream(target).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        bitmap.recycle()
         return target
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun drawMyonicMark(canvas: Canvas, left: Float, top: Float, size: Float) {

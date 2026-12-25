@@ -11,6 +11,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -243,9 +245,11 @@ fun FloatingBottomDock(
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(pillShape)
-                            .clickable(
+                            .selectable(
+                                selected = selected,
                                 interactionSource = interaction,
                                 indication = null,
+                                role = Role.Tab,
                                 onClick = {
                                     if (tab != selectedTab) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

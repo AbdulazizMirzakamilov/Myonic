@@ -94,12 +94,12 @@ import com.myonic.app.ui.components.SectionKicker
 import com.myonic.app.ui.components.StatusBadge
 import com.myonic.app.ui.state.ActiveWorkoutController
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
@@ -125,8 +125,8 @@ class SettingsViewModel @Inject constructor(
     private val _backups = MutableStateFlow<List<BackupFileInfo>>(emptyList())
     val backups: StateFlow<List<BackupFileInfo>> = _backups.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>()
-    val messages = _messages.asSharedFlow()
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages = _messages.receiveAsFlow()
 
     init {
         refreshBackups()
@@ -189,38 +189,38 @@ class SettingsViewModel @Inject constructor(
     fun createJsonBackup() = runBusy(appStrings.get(R.string.feat_settings_busy_json)) {
         val file = backupManager.createJsonBackupFile()
         refreshBackups()
-        _messages.emit(appStrings.get(R.string.feat_settings_msg_saved, file.name))
+        _messages.trySend(appStrings.get(R.string.feat_settings_msg_saved, file.name))
     }
 
     fun createSqliteSnapshot() = runBusy(appStrings.get(R.string.feat_settings_busy_sqlite)) {
         val file = backupManager.createSqliteSnapshot()
         refreshBackups()
-        _messages.emit(appStrings.get(R.string.feat_settings_msg_snapshot, file.name))
+        _messages.trySend(appStrings.get(R.string.feat_settings_msg_snapshot, file.name))
     }
 
     fun exportJsonToUri(uri: Uri) = runBusy(appStrings.get(R.string.feat_settings_busy_export)) {
         val count = backupManager.exportJsonToUri(uri)
-        _messages.emit(appStrings.get(R.string.feat_settings_msg_exported, count))
+        _messages.trySend(appStrings.get(R.string.feat_settings_msg_exported, count))
     }
 
     fun importJsonFromUri(uri: Uri) = runBusy(appStrings.get(R.string.feat_settings_busy_import)) {
         val count = backupManager.importJsonFromUri(uri)
         refreshBackups()
         runCatching { notificationService.syncScheduledReminders() }
-        _messages.emit(appStrings.get(R.string.feat_settings_msg_restored, count))
+        _messages.trySend(appStrings.get(R.string.feat_settings_msg_restored, count))
     }
 
     fun restoreBackupFile(file: File, onRestartApp: () -> Unit) = runBusy(appStrings.get(R.string.feat_settings_busy_restore)) {
         if (file.extension == "db3") {
             backupManager.restoreSqliteSnapshot(file)
-            _messages.emit(appStrings.get(R.string.feat_settings_msg_sqlite_restored))
+            _messages.trySend(appStrings.get(R.string.feat_settings_msg_sqlite_restored))
             kotlinx.coroutines.delay(350L)
             onRestartApp()
         } else {
             val count = backupManager.importJsonFile(file)
             refreshBackups()
             runCatching { notificationService.syncScheduledReminders() }
-            _messages.emit(appStrings.get(R.string.feat_settings_msg_restored, count))
+            _messages.trySend(appStrings.get(R.string.feat_settings_msg_restored, count))
         }
     }
 
@@ -233,14 +233,14 @@ class SettingsViewModel @Inject constructor(
         backupManager.clearAllUserData(keepDefaultExercises = true)
         notificationService.cancelScheduledReminders()
         refreshBackups()
-        _messages.emit(appStrings.get(R.string.feat_settings_msg_wiped))
+        _messages.trySend(appStrings.get(R.string.feat_settings_msg_wiped))
     }
 
     private fun runBusy(label: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             _busyMessage.value = label
             runCatching { block() }
-                .onFailure { _messages.emit(it.message ?: appStrings.get(R.string.feat_error_generic)) }
+                .onFailure { _messages.trySend(it.message ?: appStrings.get(R.string.feat_error_generic)) }
             _busyMessage.value = null
         }
     }

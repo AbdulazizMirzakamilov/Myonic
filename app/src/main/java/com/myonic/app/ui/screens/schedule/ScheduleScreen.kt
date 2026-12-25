@@ -154,11 +154,11 @@ class ScheduleViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            // Keep schedule fresh whenever programs or completed workouts change
+            // Keep schedule fresh whenever programs or completed workouts (incl. set edits) change
             programRepo.observeProgramsFull().collect { reload() }
         }
         viewModelScope.launch {
-            sessionRepo.observeCompletedCount().collect { reload() }
+            sessionRepo.observeCompletedSessionList().collect { reload() }
         }
     }
 

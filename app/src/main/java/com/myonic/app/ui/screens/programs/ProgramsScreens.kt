@@ -173,7 +173,12 @@ class ProgramsViewModel @Inject constructor(
     }
 
     fun setCycleWeek(programId: Long, weekIndex: Int) {
-        viewModelScope.launch { programRepo.setCycleWeek(programId, weekIndex) }
+        viewModelScope.launch {
+            runCatching { programRepo.setCycleWeek(programId, weekIndex) }
+                .onFailure { err ->
+                    _messages.emit(err.message ?: appStrings.get(R.string.dom_prog_err_cycle_read))
+                }
+        }
     }
 
     fun requestStartWorkout(programWorkoutId: Long, onStarted: (Long) -> Unit) {

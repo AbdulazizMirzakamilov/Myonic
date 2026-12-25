@@ -25,7 +25,7 @@ class PersonalRecordRepository @Inject constructor(
     private val appStrings: AppStrings,
 ) {
     fun observeAllWithExercises(): Flow<List<PersonalRecordModel>> =
-        combine(recordDao.observeAll(), exerciseDao.observeActive()) { records, exercises ->
+        combine(recordDao.observeAll(), exerciseDao.observeAll()) { records, exercises ->
             val byId = exercises.associateBy { it.id }
             records.mapNotNull { rec ->
                 val ex = byId[rec.exerciseId]
@@ -116,6 +116,61 @@ class PersonalRecordRepository @Inject constructor(
         goalSync.syncAfterRecordMutation(setOf(exerciseId), revertAchievedIfUnmet = true)
     }
 
+    suspend fun recalculateExerciseInTransaction(exId: Long) {
+        if (exerciseDao.getById(exId) == null) return
+        val completedSets = sessionDao.getCompletedSetsForExercise(exId)
+            .filter { it.weight > 0.0 && it.reps > 0 }
+        val existing = recordDao.getForExercise(exId)
+
+        val bestWeightSet = completedSets.maxWithOrNull(
+            compareBy({ it.weight }, { it.reps }, { -it.completedAtMillis })
+        )
+        val maxExistingWeight = existing
+            .filter { it.type == RecordType.MAX_WEIGHT.dbValue }
+            .maxOfOrNull { it.weight } ?: 0.0
+        if (bestWeightSet != null && bestWeightSet.weight > maxExistingWeight + 0.001) {
+            recordDao.insert(
+                PersonalRecordEntity(
+                    exerciseId = exId,
+                    type = RecordType.MAX_WEIGHT.dbValue,
+                    weight = bestWeightSet.weight,
+                    reps = bestWeightSet.reps,
+                    achievedAtMillis = bestWeightSet.completedAtMillis,
+                    setEntryId = bestWeightSet.id,
+                )
+            )
+        }
+    }
+
+    suspend fun checkAndRecordForSetInTransaction(
+        exerciseId: Long,
+        setEntryId: Long,
+        weightKg: Double,
+        reps: Int,
+        achievedAtMillis: Long,
+    ): Boolean {
+        if (weightKg <= 0.0 || reps <= 0) return false
+        val existingForSet = recordDao.getBySetEntryId(setEntryId)
+        if (existingForSet.isNotEmpty()) return false
+        if (exerciseDao.getById(exerciseId) == null) return false
+        val prevMax = recordDao.getMaxWeight(exerciseId, RecordType.MAX_WEIGHT.dbValue) ?: 0.0
+        return if (weightKg > prevMax + 0.001) {
+            recordDao.insert(
+                PersonalRecordEntity(
+                    exerciseId = exerciseId,
+                    type = RecordType.MAX_WEIGHT.dbValue,
+                    weight = weightKg,
+                    reps = reps,
+                    achievedAtMillis = achievedAtMillis,
+                    setEntryId = setEntryId,
+                )
+            )
+            true
+        } else {
+            false
+        }
+    }
+
     /**
      * Recomputes best PRs strictly from COMPLETED sessions after deleting sets/exercises/sessions.
      * Fixes MAUI bug where unfinished active session sets could become PRs during recalculation.
@@ -124,29 +179,7 @@ class PersonalRecordRepository @Inject constructor(
         if (exerciseIds.isEmpty()) return
         db.withTransaction {
             exerciseIds.forEach { exId ->
-                if (exerciseDao.getById(exId) == null) return@forEach
-                val completedSets = sessionDao.getCompletedSetsForExercise(exId)
-                    .filter { it.weight > 0.0 && it.reps > 0 }
-                val existing = recordDao.getForExercise(exId)
-
-                val bestWeightSet = completedSets.maxWithOrNull(
-                    compareBy({ it.weight }, { it.reps }, { -it.completedAtMillis })
-                )
-                val maxExistingWeight = existing
-                    .filter { it.type == RecordType.MAX_WEIGHT.dbValue }
-                    .maxOfOrNull { it.weight } ?: 0.0
-                if (bestWeightSet != null && bestWeightSet.weight > maxExistingWeight + 0.001) {
-                    recordDao.insert(
-                        PersonalRecordEntity(
-                            exerciseId = exId,
-                            type = RecordType.MAX_WEIGHT.dbValue,
-                            weight = bestWeightSet.weight,
-                            reps = bestWeightSet.reps,
-                            achievedAtMillis = bestWeightSet.completedAtMillis,
-                            setEntryId = bestWeightSet.id,
-                        )
-                    )
-                }
+                recalculateExerciseInTransaction(exId)
             }
         }
         goalSync.syncAfterRecordMutation(exerciseIds, revertAchievedIfUnmet = true)

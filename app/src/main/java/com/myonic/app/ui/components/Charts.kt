@@ -211,6 +211,7 @@ fun WeeklyFrequencyChart(
             )
         }
 
+        val avgDashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(18f, 12f)) }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -248,14 +249,12 @@ fun WeeklyFrequencyChart(
 
             if (avgPerWeek > 0.0) {
                 val avgY = size.height - bottomPad - (avgPerWeek.toFloat() / yMax).coerceIn(0f, 1f) * usableH
-                val dash = 6.dp.toPx()
-                val gap = 4.dp.toPx()
                 drawLine(
                     color = avgLineColor,
                     start = Offset(0f, avgY),
                     end = Offset(size.width, avgY),
                     strokeWidth = 1.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, gap)),
+                    pathEffect = avgDashEffect,
                 )
             }
         }
@@ -373,6 +372,11 @@ fun WeightTrendChart(
             )
         }
 
+        val linePath = remember(points) { Path() }
+        val areaPath = remember(points) { Path() }
+        val areaColors = remember(accentColor) {
+            listOf(accentColor.copy(alpha = 0.25f), accentColor.copy(alpha = 0.02f))
+        }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -422,25 +426,23 @@ fun WeightTrendChart(
             }
 
             if (coords.size > 1) {
-                val linePath = Path().apply {
-                    moveTo(coords.first().x, coords.first().y)
-                    for (i in 1 until coords.size) {
-                        val prev = coords[i - 1]
-                        val curr = coords[i]
-                        val midX = (prev.x + curr.x) / 2f
-                        cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
-                    }
+                linePath.reset()
+                linePath.moveTo(coords.first().x, coords.first().y)
+                for (i in 1 until coords.size) {
+                    val prev = coords[i - 1]
+                    val curr = coords[i]
+                    val midX = (prev.x + curr.x) / 2f
+                    linePath.cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
                 }
-                val areaPath = Path().apply {
-                    addPath(linePath)
-                    lineTo(coords.last().x, size.height - padY)
-                    lineTo(coords.first().x, size.height - padY)
-                    close()
-                }
+                areaPath.reset()
+                areaPath.addPath(linePath)
+                areaPath.lineTo(coords.last().x, size.height - padY)
+                areaPath.lineTo(coords.first().x, size.height - padY)
+                areaPath.close()
                 drawPath(
                     path = areaPath,
                     brush = Brush.verticalGradient(
-                        colors = listOf(accentColor.copy(alpha = 0.25f), accentColor.copy(alpha = 0.02f)),
+                        colors = areaColors,
                         startY = padY,
                         endY = size.height - padY,
                     ),

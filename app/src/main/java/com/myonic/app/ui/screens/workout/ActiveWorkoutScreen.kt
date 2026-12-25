@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,12 +95,12 @@ import com.myonic.app.ui.state.ActiveWorkoutController
 import com.myonic.app.ui.state.RestTimerState
 import com.myonic.app.ui.theme.MyonicTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -135,13 +136,13 @@ class ActiveWorkoutViewModel @Inject constructor(
     val bannerState = controller.bannerState
     val restTimer: StateFlow<RestTimerState> = controller.restTimer
 
-    private val _events = MutableSharedFlow<ActiveWorkoutEvent>()
-    val events = _events.asSharedFlow()
+    private val _events = Channel<ActiveWorkoutEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
 
     fun addExercise(exerciseId: Long) {
         viewModelScope.launch {
             runCatching { sessionRepo.addExerciseToSession(sessionId, exerciseId) }
-                .onFailure { _events.emit(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_add_exercise))) }
+                .onFailure { _events.trySend(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_add_exercise))) }
         }
     }
 
@@ -165,12 +166,12 @@ class ActiveWorkoutViewModel @Inject constructor(
                 }
                 if (result.isPr && settings.value.showPrBadges) {
                     haptics.success()
-                    _events.emit(ActiveWorkoutEvent.PrAchieved(we.exerciseName, weightKg, reps))
+                    _events.trySend(ActiveWorkoutEvent.PrAchieved(we.exerciseName, weightKg, reps))
                 } else {
                     haptics.click()
                 }
             }.onFailure {
-                _events.emit(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_check_weight_reps)))
+                _events.trySend(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_check_weight_reps)))
             }
         }
     }
@@ -226,15 +227,18 @@ class ActiveWorkoutViewModel @Inject constructor(
             runCatching { sessionRepo.finishSession(sessionId, comment) }
                 .onSuccess { res ->
                     haptics.success()
-                    _events.emit(ActiveWorkoutEvent.Finished(res.sessionId, res.cyclePrompt))
+                    _events.trySend(ActiveWorkoutEvent.Finished(res.sessionId, res.cyclePrompt))
                 }
-                .onFailure { _events.emit(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_finish_workout))) }
+                .onFailure { _events.trySend(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_finish_workout))) }
         }
     }
 
     fun advanceCycleWeek(prompt: CycleAdvancePrompt, onDone: () -> Unit) {
         viewModelScope.launch {
-            programRepo.setCycleWeek(prompt.programId, prompt.nextWeek)
+            runCatching { programRepo.setCycleWeek(prompt.programId, prompt.nextWeek) }
+                .onFailure { err ->
+                    _events.trySend(ActiveWorkoutEvent.Error(err.message ?: appStrings.get(R.string.dom_prog_err_cycle_read)))
+                }
             onDone()
         }
     }
@@ -444,7 +448,7 @@ fun ActiveWorkoutScreen(
     }
 
     if (showFinishDialog) {
-        var comment by remember { mutableStateOf(session?.comment.orEmpty()) }
+        var comment by rememberSaveable { mutableStateOf(session?.comment.orEmpty()) }
         AlertDialog(
             onDismissRequest = { showFinishDialog = false },
             title = { Text(stringResource(R.string.wk_finish_title)) },
@@ -479,10 +483,10 @@ fun ActiveWorkoutScreen(
     }
 
     editingSet?.let { (we, setItem) ->
-        var editWeightText by remember(setItem.id) { mutableStateOf(Formatters.numberCompact(setItem.weight)) }
-        var editRepsText by remember(setItem.id) { mutableStateOf(setItem.reps.toString()) }
-        var editRpe by remember(setItem.id) { mutableStateOf(setItem.rpe) }
-        var editError by remember(setItem.id) { mutableStateOf<String?>(null) }
+        var editWeightText by rememberSaveable(setItem.id) { mutableStateOf(Formatters.numberCompact(setItem.weight)) }
+        var editRepsText by rememberSaveable(setItem.id) { mutableStateOf(setItem.reps.toString()) }
+        var editRpe by rememberSaveable(setItem.id) { mutableStateOf(setItem.rpe) }
+        var editError by rememberSaveable(setItem.id) { mutableStateOf<String?>(null) }
 
         AlertDialog(
             onDismissRequest = { editingSet = null },
@@ -732,14 +736,14 @@ private fun RestTimerCard(
                 )
                 TextButton(onClick = { onAdjust(-15) }) { Text(stringResource(R.string.wk_rest_minus_15)) }
                 TextButton(onClick = { onAdjust(+15) }) { Text(stringResource(R.string.wk_rest_plus_15)) }
-                FilledTonalIconButton(onClick = onTogglePause, modifier = Modifier.size(38.dp)) {
+                FilledTonalIconButton(onClick = onTogglePause, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painterResource(if (state.isPaused) R.drawable.ic_play else R.drawable.ic_pause),
                         contentDescription = stringResource(if (state.isPaused) R.string.action_resume else R.string.action_pause),
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                IconButton(onClick = onSkip, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = onSkip, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_skip_next), contentDescription = stringResource(R.string.action_skip), modifier = Modifier.size(20.dp))
                 }
             }
@@ -774,10 +778,10 @@ private fun ActiveExerciseCard(
         ?: we.previousHint?.lastReps
         ?: 8
 
-    var weightText by remember(we.id) { mutableStateOf(Formatters.numberCompact(defaultWeight)) }
-    var repsText by remember(we.id) { mutableStateOf(defaultReps.toString()) }
-    var selectedRpe by remember(we.id) { mutableStateOf(we.plannedRpe) }
-    var showRpePicker by remember { mutableStateOf(false) }
+    var weightText by rememberSaveable(we.id) { mutableStateOf(Formatters.numberCompact(defaultWeight)) }
+    var repsText by rememberSaveable(we.id) { mutableStateOf(defaultReps.toString()) }
+    var selectedRpe by rememberSaveable(we.id) { mutableStateOf(we.plannedRpe) }
+    var showRpePicker by rememberSaveable(we.id) { mutableStateOf(false) }
 
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val cardScope = rememberCoroutineScope()
@@ -792,7 +796,15 @@ private fun ActiveExerciseCard(
     val restLabel = we.plannedRestSeconds?.takeIf { it > 0 }?.let {
         stringResource(R.string.wk_plan_rest, Formatters.restSeconds(it))
     }
-    val planLine = remember(we, restLabel) {
+    val planLine = remember(
+        we.plannedSets,
+        we.plannedReps,
+        we.plannedRepsMax,
+        we.plannedWeight,
+        we.plannedRpe,
+        we.plannedRpeMaxDouble,
+        restLabel,
+    ) {
         val base = PlanFactAnalyzer.formatPlanSummary(
             we.plannedSets, we.plannedReps, we.plannedRepsMax, we.plannedWeight, we.plannedRpe, we.plannedRpeMaxDouble, null
         )
@@ -830,10 +842,10 @@ private fun ActiveExerciseCard(
                         )
                     }
                 }
-                IconButton(onClick = onOpenHistory, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onOpenHistory, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_history), contentDescription = stringResource(R.string.wk_history), modifier = Modifier.size(20.dp))
                 }
-                IconButton(onClick = onRemoveExercise, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onRemoveExercise, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.wk_remove),
@@ -896,7 +908,7 @@ private fun ActiveExerciseCard(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                 modifier = Modifier.size(14.dp),
                             )
-                            IconButton(onClick = { onDeleteSet(s.id) }, modifier = Modifier.size(32.dp)) {
+                            IconButton(onClick = { onDeleteSet(s.id) }, modifier = Modifier.size(48.dp)) {
                                 Icon(
                                     painterResource(R.drawable.ic_close),
                                     contentDescription = stringResource(R.string.wk_delete_set),

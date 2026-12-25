@@ -49,7 +49,7 @@ class ProgramRepository @Inject constructor(
         programDao.observeAllWorkouts(),
         programDao.observeAllProgramExercises(),
         programDao.observeAllCycles(),
-        exerciseDao.observeActive(),
+        exerciseDao.observeAll(),
     ) { programs, workouts, pExercises, cycles, exercises ->
         val exById = exercises.associateBy { it.id }
         val workoutsByProgram = workouts.groupBy { it.programId }
@@ -319,8 +319,9 @@ class ProgramRepository @Inject constructor(
 
     suspend fun reorderProgramExercises(workoutId: Long, orderedIds: List<Long>) = db.withTransaction {
         val current = programDao.getExercisesForWorkout(workoutId).associateBy { it.id }
+        val orderedIdSet = orderedIds.toSet()
         val ordered = orderedIds.mapNotNull { current[it] }
-        val remaining = current.values.filter { it.id !in orderedIds.toSet() }.sortedBy { it.orderIndex }
+        val remaining = current.values.filter { it.id !in orderedIdSet }.sortedBy { it.orderIndex }
         (ordered + remaining).forEachIndexed { idx, pe ->
             if (pe.orderIndex != idx + 1) {
                 programDao.updateProgramExercise(pe.copy(orderIndex = idx + 1))

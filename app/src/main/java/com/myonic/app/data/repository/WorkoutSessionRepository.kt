@@ -78,26 +78,22 @@ class WorkoutSessionRepository @Inject constructor(
     fun observeCompletedCount(): Flow<Int> = sessionDao.observeCompletedCount()
 
     fun observeCompletedSessionList(): Flow<List<SessionListItem>> =
-        sessionDao.observeCompletedSessions().map { sessions ->
-            val allWe = sessionDao.getAllWorkoutExercises().groupBy { it.workoutSessionId }
-            val allSets = sessionDao.getAllSets().groupBy { it.workoutExerciseId }
-            sessions.map { s ->
-                val weList = allWe[s.id].orEmpty()
-                val sets = weList.flatMap { allSets[it.id].orEmpty() }
-                val finished = s.finishedAtMillis ?: s.startedAtMillis
+        sessionDao.observeCompletedSessionSummaries().map { rows ->
+            rows.map { row ->
+                val finished = row.finishedAtMillis ?: row.startedAtMillis
                 SessionListItem(
-                    sessionId = s.id,
-                    title = s.title,
-                    startedAtEpochMillis = s.startedAtMillis,
+                    sessionId = row.sessionId,
+                    title = row.title,
+                    startedAtEpochMillis = row.startedAtMillis,
                     finishedAtEpochMillis = finished,
-                    durationMinutes = ((finished - s.startedAtMillis) / 60_000L).coerceAtLeast(0L),
-                    exercisesCount = weList.size,
-                    setsCount = sets.size,
-                    totalVolumeKg = sets.sumOf { it.weight * it.reps },
-                    comment = s.comment,
+                    durationMinutes = ((finished - row.startedAtMillis) / 60_000L).coerceAtLeast(0L),
+                    exercisesCount = row.exercisesCount,
+                    setsCount = row.setsCount,
+                    totalVolumeKg = row.totalVolumeKg,
+                    comment = row.comment,
                 )
             }
-        }
+        }.flowOn(Dispatchers.IO)
 
     fun observeSessionFull(sessionId: Long): Flow<WorkoutSessionFull?> {
         val hintCache = HashMap<Long, PreviousSetHint?>()
@@ -321,7 +317,7 @@ class WorkoutSessionRepository @Inject constructor(
         require(reps > 0) { appStrings.get(R.string.dom_err_reps_positive) }
         require(ProgramExerciseValidator.isValidRpe(rpe)) { appStrings.get(R.string.dom_err_rpe_range) }
 
-        val affected = db.withTransaction {
+        val affectedExerciseId = db.withTransaction {
             val existing = sessionDao.getSetById(setId) ?: return@withTransaction null
             val we = sessionDao.getWorkoutExerciseById(existing.workoutExerciseId) ?: return@withTransaction null
             val session = sessionDao.getSessionById(we.workoutSessionId)
@@ -334,20 +330,20 @@ class WorkoutSessionRepository @Inject constructor(
                     comment = comment?.trim() ?: existing.comment,
                 )
             )
-            Triple(we.exerciseId, session?.finishedAtMillis == null, existing.completedAtMillis)
-        }
-        if (affected != null) {
-            val (exerciseId, isActiveSession, completedAtMillis) = affected
-            recordRepo.recalculateAfterDeletion(setOf(exerciseId))
-            if (isActiveSession) {
-                recordRepo.checkAndRecordForSet(
-                    exerciseId = exerciseId,
+            recordRepo.recalculateExerciseInTransaction(we.exerciseId)
+            if (session?.finishedAtMillis == null) {
+                recordRepo.checkAndRecordForSetInTransaction(
+                    exerciseId = we.exerciseId,
                     setEntryId = setId,
                     weightKg = weightKg,
                     reps = reps,
-                    achievedAtMillis = completedAtMillis,
+                    achievedAtMillis = existing.completedAtMillis,
                 )
             }
+            we.exerciseId
+        }
+        if (affectedExerciseId != null) {
+            goalSync.syncAfterRecordMutation(setOf(affectedExerciseId), revertAchievedIfUnmet = true)
         }
     }
 

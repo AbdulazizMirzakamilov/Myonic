@@ -242,17 +242,31 @@ class ScheduleRepository @Inject constructor(
         return items
     }
 
-    suspend fun getPlannedWorkoutNamesForDate(date: LocalDate): List<String> {
-        ensureScheduledForRange(date, date)
+    suspend fun getPlannedWorkoutNamesForRange(
+        start: LocalDate,
+        end: LocalDate,
+    ): Map<LocalDate, List<String>> {
+        if (end.isBefore(start)) return emptyMap()
+        ensureScheduledForRange(start, end)
         val activeProgramIds = activeProgramsForSchedule().map { it.id }.toSet()
+        if (activeProgramIds.isEmpty()) return emptyMap()
         val workoutsById = programDao.getAllWorkouts().associateBy { it.id }
-        return scheduleDao.getForRange(date.toEpochDay(), date.toEpochDay())
+        return scheduleDao.getForRange(start.toEpochDay(), end.toEpochDay())
+            .asSequence()
             .filter { it.status == ScheduledWorkoutStatus.PLANNED.dbValue }
             .mapNotNull { sw ->
                 val pw = workoutsById[sw.programWorkoutId] ?: return@mapNotNull null
-                if (pw.programId in activeProgramIds) pw.name else null
+                if (pw.programId in activeProgramIds) {
+                    LocalDate.ofEpochDay(sw.dateEpochDay) to pw.name
+                } else {
+                    null
+                }
             }
+            .groupBy(keySelector = { it.first }, valueTransform = { it.second })
     }
+
+    suspend fun getPlannedWorkoutNamesForDate(date: LocalDate): List<String> =
+        getPlannedWorkoutNamesForRange(date, date)[date].orEmpty()
 
     suspend fun reschedule(scheduledWorkoutId: Long, targetDate: LocalDate) = db.withTransaction {
         val current = scheduleDao.getById(scheduledWorkoutId) ?: return@withTransaction
@@ -268,8 +282,10 @@ class ScheduleRepository @Inject constructor(
                         originalDateEpochDay = current.originalDateEpochDay ?: current.dateEpochDay,
                     )
                 )
+                sessionDao.repointScheduledWorkout(current.id, conflict.id)
+            } else if (conflict.status != ScheduledWorkoutStatus.COMPLETED.dbValue) {
+                sessionDao.repointScheduledWorkout(current.id, conflict.id)
             }
-            sessionDao.repointScheduledWorkout(current.id, conflict.id)
             scheduleDao.updateStatus(current.id, ScheduledWorkoutStatus.CANCELLED.dbValue)
         } else {
             scheduleDao.update(

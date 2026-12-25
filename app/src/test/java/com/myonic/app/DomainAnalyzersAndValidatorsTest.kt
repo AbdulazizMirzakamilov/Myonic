@@ -157,4 +157,30 @@ class DomainAnalyzersAndValidatorsTest {
         assertTrue(flat.isTargetMet)
         assertEquals(100, flat.progressPercent)
     }
+
+    @Test
+    fun planFactAnalyzer_marksSkippedFreeExerciseAsSkipped() {
+        val prev = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            val session = WorkoutSessionFull(
+                id = 3, scheduledWorkoutId = null, title = "Free",
+                startedAtEpochMillis = 0L, finishedAtEpochMillis = 1000L, comment = "",
+                exercises = listOf(
+                    WorkoutExerciseDetail(
+                        id = 1, sessionId = 3, exerciseId = 1, exerciseName = "Curl",
+                        muscleGroup = MuscleGroup.BICEPS, order = 1,
+                        plannedSets = null, plannedReps = null, plannedRepsMax = null,
+                        plannedWeight = null, plannedRpe = null, plannedRpeMaxDouble = null,
+                        plannedRestSeconds = null, isSkipped = true, notes = "",
+                        sets = emptyList(),
+                    ),
+                ),
+            )
+            val report = PlanFactAnalyzer.analyze(session)
+            assertEquals("Skipped", report.exercises.first().statusText)
+        } finally {
+            Locale.setDefault(prev)
+        }
+    }
 }

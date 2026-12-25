@@ -24,6 +24,10 @@ class ProfileRepository @Inject constructor(
     var cached: UserProfileModel? = null
         private set
 
+    fun clearCache() {
+        cached = null
+    }
+
     fun observe(): Flow<UserProfileModel> =
         profileDao.observe().map { (it?.toDomain() ?: UserProfileModel()).also { p -> cached = p } }
 

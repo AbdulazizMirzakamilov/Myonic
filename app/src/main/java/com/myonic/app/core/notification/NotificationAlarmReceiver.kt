@@ -9,6 +9,7 @@ import com.myonic.app.data.repository.BodyMeasurementRepository
 import com.myonic.app.data.repository.ScheduleRepository
 import com.myonic.app.data.repository.WorkoutSessionRepository
 import com.myonic.app.domain.model.NotificationCategory
+import com.myonic.app.ui.state.ActiveWorkoutController
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,7 @@ class NotificationAlarmReceiver : BroadcastReceiver() {
     @Inject lateinit var sessionRepo: WorkoutSessionRepository
     @Inject lateinit var measurementRepo: BodyMeasurementRepository
     @Inject lateinit var haptics: HapticController
+    @Inject lateinit var activeWorkoutController: ActiveWorkoutController
 
     override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
@@ -41,8 +43,11 @@ class NotificationAlarmReceiver : BroadcastReceiver() {
             try {
                 withTimeoutOrNull(8_000L) {
                     if (id == NotificationCategory.REST_FINISHED.id) {
-                        haptics.timerDone()
-                        notificationService.showRestFinishedNotification(openSessionId)
+                        val endElapsed = intent.getLongExtra(MyonicNotificationService.EXTRA_REST_END_ELAPSED, 0L)
+                        if (activeWorkoutController.tryClaimRestFinished(endElapsed)) {
+                            haptics.timerDone()
+                            notificationService.showRestFinishedNotification(openSessionId)
+                        }
                         return@withTimeoutOrNull
                     }
 

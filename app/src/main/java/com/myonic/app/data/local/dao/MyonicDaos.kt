@@ -26,6 +26,9 @@ interface ExerciseDao {
     fun observeActive(): Flow<List<ExerciseEntity>>
 
     @Query("SELECT * FROM exercises ORDER BY name ASC")
+    fun observeAll(): Flow<List<ExerciseEntity>>
+
+    @Query("SELECT * FROM exercises ORDER BY name ASC")
     suspend fun getAll(): List<ExerciseEntity>
 
     @Query("SELECT * FROM exercises WHERE isArchived = 0")
@@ -209,10 +212,42 @@ interface ScheduleDao {
     suspend fun deleteFuturePlannedForWorkout(workoutId: Long, fromDay: Long)
 }
 
+data class CompletedSessionSummaryRow(
+    val sessionId: Long,
+    val title: String,
+    val startedAtMillis: Long,
+    val finishedAtMillis: Long?,
+    val comment: String,
+    val exercisesCount: Int,
+    val setsCount: Int,
+    val totalVolumeKg: Double,
+)
+
 @Dao
 interface SessionDao {
     @Query("SELECT * FROM workout_sessions WHERE finishedAtMillis IS NULL ORDER BY startedAtMillis DESC LIMIT 1")
     fun observeActiveSession(): Flow<WorkoutSessionEntity?>
+
+    @Query(
+        """
+        SELECT
+            ws.id AS sessionId,
+            ws.title AS title,
+            ws.startedAtMillis AS startedAtMillis,
+            ws.finishedAtMillis AS finishedAtMillis,
+            ws.comment AS comment,
+            COUNT(DISTINCT we.id) AS exercisesCount,
+            COUNT(se.id) AS setsCount,
+            COALESCE(SUM(se.weight * se.reps), 0.0) AS totalVolumeKg
+        FROM workout_sessions ws
+        LEFT JOIN workout_exercises we ON we.workoutSessionId = ws.id
+        LEFT JOIN set_entries se ON se.workoutExerciseId = we.id
+        WHERE ws.finishedAtMillis IS NOT NULL
+        GROUP BY ws.id
+        ORDER BY ws.finishedAtMillis DESC
+        """
+    )
+    fun observeCompletedSessionSummaries(): Flow<List<CompletedSessionSummaryRow>>
 
     @Query("SELECT * FROM workout_sessions WHERE finishedAtMillis IS NULL ORDER BY startedAtMillis DESC")
     suspend fun getActiveSessions(): List<WorkoutSessionEntity>

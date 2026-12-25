@@ -14,6 +14,9 @@ import com.myonic.app.data.local.entity.ProgramExerciseEntity
 import com.myonic.app.data.local.entity.ProgramWorkoutEntity
 import com.myonic.app.data.local.entity.TrainingProgramEntity
 import com.myonic.app.data.repository.normalizeKey
+import com.myonic.app.domain.model.ProgramCycleModel
+import com.myonic.app.domain.program.TexasMethodEngine
+import com.myonic.app.domain.program.TexasMethodOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -171,7 +174,7 @@ class ProgramShareManager @Inject constructor(
                 )
             )
 
-            val allExercises = exerciseDao.getAll().associateBy { it.name.normalizeKey() }.toMutableMap()
+            val allExercises = exerciseDao.getAllActive().associateBy { it.name.normalizeKey() }.toMutableMap()
             suspend fun resolveExerciseId(ex: SharedProgramExerciseDto): Long {
                 val key = ex.exerciseName.normalizeKey()
                 allExercises[key]?.let { return it.id }
@@ -218,13 +221,24 @@ class ProgramShareManager @Inject constructor(
             }
 
             pDto.cycle?.let { c ->
+                val sanitizedConfig = if (c.cycleType == ProgramCycleModel.TEXAS_METHOD_TYPE) {
+                    val opts = runCatching {
+                        json.decodeFromString(TexasMethodOptions.serializer(), c.configJson)
+                    }.getOrElse {
+                        throw IllegalArgumentException(appStrings.get(R.string.dom_prog_err_cycle_read))
+                    }
+                    TexasMethodEngine.validate(opts)?.let { throw IllegalArgumentException(it) }
+                    json.encodeToString(TexasMethodOptions.serializer(), opts)
+                } else {
+                    c.configJson
+                }
                 programDao.upsertCycle(
                     ProgramCycleEntity(
                         programId = newProgramId,
                         cycleType = c.cycleType,
                         currentWeekIndex = c.currentWeekIndex.coerceAtLeast(1),
                         totalWeeks = c.totalWeeks.coerceAtLeast(1),
-                        configJson = c.configJson,
+                        configJson = sanitizedConfig,
                         updatedAtMillis = System.currentTimeMillis(),
                     )
                 )

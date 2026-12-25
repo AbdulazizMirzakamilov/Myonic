@@ -48,13 +48,10 @@ class MyonicNotificationService @Inject constructor(
 
         val now = ZonedDateTime.now()
         val today: LocalDate = now.toLocalDate()
-        val upcomingDays = buildMap<LocalDate, List<String>> {
-            for (offset in 0L..NotificationScheduler.LOOKAHEAD_DAYS) {
-                val date = today.plusDays(offset)
-                val names = scheduleRepo.getPlannedWorkoutNamesForDate(date)
-                if (names.isNotEmpty()) put(date, names)
-            }
-        }
+        val upcomingDays = scheduleRepo.getPlannedWorkoutNamesForRange(
+            start = today,
+            end = today.plusDays(NotificationScheduler.LOOKAHEAD_DAYS),
+        )
 
         appStrings.localizedContext()
         val plan = NotificationScheduler.buildPlan(
@@ -99,6 +96,7 @@ class MyonicNotificationService @Inject constructor(
             putExtra(EXTRA_BODY, appStrings.get(R.string.dom_notif_rest_finished_body))
             putExtra(EXTRA_CHANNEL, NotificationChannels.REST)
             putExtra(EXTRA_OPEN_SESSION_ID, sessionId)
+            putExtra(EXTRA_REST_END_ELAPSED, triggerAtElapsedRealtime)
         }
         val pending = PendingIntent.getBroadcast(
             context,
@@ -235,6 +233,7 @@ class MyonicNotificationService @Inject constructor(
         const val EXTRA_BODY = "notif_body"
         const val EXTRA_CHANNEL = "notif_channel"
         const val EXTRA_OPEN_SESSION_ID = "open_session_id"
+        const val EXTRA_REST_END_ELAPSED = "rest_end_elapsed"
 
         fun channelFor(category: NotificationCategory): String = when (category) {
             NotificationCategory.UPCOMING_WORKOUT -> NotificationChannels.WORKOUTS

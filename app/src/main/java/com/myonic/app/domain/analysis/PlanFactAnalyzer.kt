@@ -50,10 +50,10 @@ object PlanFactAnalyzer {
                     plannedWeight = ex.plannedWeight,
                     actualAvgWeight = actualAvgWeight,
                     compliancePercent = if (actualSets > 0) 100 else 0,
-                    statusText = if (actualSets > 0) {
-                        if (ru) "Вне плана" else "Unplanned"
-                    } else {
-                        if (ru) "Не выполнено" else "Not done"
+                    statusText = when {
+                        ex.isSkipped -> if (ru) "Пропущено" else "Skipped"
+                        actualSets > 0 -> if (ru) "Вне плана" else "Unplanned"
+                        else -> if (ru) "Не выполнено" else "Not done"
                     },
                     tone = ComplianceTone.FREE,
                     sets = ex.sets,

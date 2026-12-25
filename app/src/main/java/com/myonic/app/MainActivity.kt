@@ -77,8 +77,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settingsState by preferences.settings.collectAsStateWithLifecycle(initialValue = null)
             val currentSettings = settingsState
-            if (currentSettings != null) {
-                settingsLoaded = true
+            LaunchedEffect(currentSettings) {
+                if (currentSettings != null) {
+                    settingsLoaded = true
+                }
             }
             val effective = currentSettings ?: UserSettings()
             val scope = rememberCoroutineScope()
@@ -160,6 +162,16 @@ class MainActivity : ComponentActivity() {
             openSessionRequest.value = sessionId
             intent?.removeExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        activeWorkoutController.setForeground(true)
+    }
+
+    override fun onStop() {
+        activeWorkoutController.setForeground(false)
+        super.onStop()
     }
 
     override fun onResume() {

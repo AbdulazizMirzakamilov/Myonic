@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -302,7 +303,7 @@ fun ProfileScreen(
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onEditProfile()
                                 },
-                                modifier = Modifier.size(42.dp),
+                                modifier = Modifier.size(48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = cs.surfaceContainerHigh,
@@ -320,7 +321,7 @@ fun ProfileScreen(
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onOpenSettings()
                                 },
-                                modifier = Modifier.size(42.dp),
+                                modifier = Modifier.size(48.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = cs.surfaceContainerHigh,
@@ -834,20 +835,21 @@ fun ProfileEditScreen(
     val seedLatest = remember { viewModel.initialLatest }
     val hasSeedProfile = seedProfile != null && seedProfile.updatedAtEpochMillis > 0
 
-    var name by remember { mutableStateOf(if (hasSeedProfile) seedProfile.name else "") }
-    var heightText by remember { mutableStateOf(if (hasSeedProfile) seedProfile.heightCm?.let { Formatters.numberCompact(it) }.orEmpty() else "") }
-    var weightText by remember { mutableStateOf(seedLatest?.let { Formatters.numberCompact(it.weightKg) }.orEmpty()) }
-    var birthDate by remember { mutableStateOf<LocalDate?>(if (hasSeedProfile) seedProfile.birthDate else null) }
-    var showDatePicker by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var profileInitialized by remember { mutableStateOf(hasSeedProfile) }
-    var weightInitialized by remember { mutableStateOf(seedLatest != null) }
+    var name by rememberSaveable { mutableStateOf(if (hasSeedProfile) seedProfile.name else "") }
+    var heightText by rememberSaveable { mutableStateOf(if (hasSeedProfile) seedProfile.heightCm?.let { Formatters.numberCompact(it) }.orEmpty() else "") }
+    var weightText by rememberSaveable { mutableStateOf(seedLatest?.let { Formatters.numberCompact(it.weightKg) }.orEmpty()) }
+    var birthDateEpochDay by rememberSaveable { mutableStateOf<Long?>(if (hasSeedProfile) seedProfile.birthDate?.toEpochDay() else null) }
+    val birthDate = remember(birthDateEpochDay) { birthDateEpochDay?.let { LocalDate.ofEpochDay(it) } }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var profileInitialized by rememberSaveable { mutableStateOf(hasSeedProfile) }
+    var weightInitialized by rememberSaveable { mutableStateOf(seedLatest != null) }
 
     LaunchedEffect(profile) {
         if (!profileInitialized && profile.updatedAtEpochMillis > 0) {
             name = profile.name
             heightText = profile.heightCm?.let { Formatters.numberCompact(it) }.orEmpty()
-            birthDate = profile.birthDate
+            birthDateEpochDay = profile.birthDate?.toEpochDay()
             profileInitialized = true
         }
     }
@@ -862,19 +864,7 @@ fun ProfileEditScreen(
     val draftInitial = draftName.firstOrNull()?.uppercase() ?: "M"
     val parsedHeight = remember(heightText) { Formatters.parseDecimal(heightText) }
     val parsedWeight = remember(weightText) { Formatters.parseDecimal(weightText) }
-    val draftAge = remember(birthDate) {
-        birthDate?.let { dob ->
-            val now = LocalDate.now()
-            if (dob.isAfter(now)) null
-            else {
-                var years = now.year - dob.year
-                if (now.monthValue < dob.monthValue || (now.monthValue == dob.monthValue && now.dayOfMonth < dob.dayOfMonth)) {
-                    years--
-                }
-                years.takeIf { it >= 0 }
-            }
-        }
-    }
+    val draftAge = remember(birthDate) { UserProfileModel(birthDate = birthDate).age() }
     val ageLabel = remember(draftAge, context) {
         draftAge?.let { age ->
             if (LocaleHelper.isRussian(LocaleHelper.currentLocale(context))) {
@@ -1237,7 +1227,7 @@ fun ProfileEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        birthDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                        birthDateEpochDay = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
                     }
                     showDatePicker = false
                 }) { Text(stringResource(R.string.action_done)) }
@@ -1251,8 +1241,8 @@ fun ProfileEditScreen(
 fun OneRepMaxScreen(
     onBack: () -> Unit,
 ) {
-    var weightText by remember { mutableStateOf("90") }
-    var reps by remember { mutableIntStateOf(5) }
+    var weightText by rememberSaveable { mutableStateOf("90") }
+    var reps by rememberSaveable { mutableIntStateOf(5) }
 
     val weight = Formatters.parseDecimal(weightText) ?: 0.0
     val estimate = remember(weight, reps) { OneRepMaxCalculator.estimateAll(weight, reps) }
