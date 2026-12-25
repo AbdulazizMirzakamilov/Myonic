@@ -1,0 +1,284 @@
+package com.myonic.app.data.backup
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.room.withTransaction
+import com.myonic.app.data.local.MyonicDatabase
+import com.myonic.app.data.local.entity.ExerciseEntity
+import com.myonic.app.data.local.entity.ProgramCycleEntity
+import com.myonic.app.data.local.entity.ProgramExerciseEntity
+import com.myonic.app.data.local.entity.ProgramWorkoutEntity
+import com.myonic.app.data.local.entity.TrainingProgramEntity
+import com.myonic.app.data.repository.normalizeKey
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Serializable
+data class MyonicProgramShareRoot(
+    val kind: String = "MyonicProgram",
+    val schemaVersion: Int = 1,
+    val exportedAtMillis: Long,
+    val program: SharedProgramDto,
+)
+
+@Serializable
+data class SharedProgramDto(
+    val name: String,
+    val description: String = "",
+    val cycle: SharedProgramCycleDto? = null,
+    val workouts: List<SharedProgramWorkoutDto> = emptyList(),
+)
+
+@Serializable
+data class SharedProgramCycleDto(
+    val cycleType: String,
+    val currentWeekIndex: Int = 1,
+    val totalWeeks: Int = 12,
+    val configJson: String = "",
+)
+
+@Serializable
+data class SharedProgramWorkoutDto(
+    val name: String,
+    val orderIndex: Int,
+    val defaultDayOfWeek: Int? = null,
+    val exercises: List<SharedProgramExerciseDto> = emptyList(),
+)
+
+@Serializable
+data class SharedProgramExerciseDto(
+    val exerciseName: String,
+    val exerciseType: Int = 0,
+    val muscleGroup: Int = 0,
+    val secondaryMuscleGroup: Int? = null,
+    val orderIndex: Int,
+    val sets: Int,
+    val reps: Int,
+    val repsMax: Int? = null,
+    val weight: Double? = null,
+    val rpe: Double? = null,
+    val rpeMax: Double? = null,
+    val restSeconds: Int? = null,
+    val notes: String = "",
+)
+
+/**
+ * Exports / imports a single training program as a standalone JSON file so friends
+ * can exchange programs without overwriting workout history, PRs, goals, or other programs.
+ */
+@Singleton
+class ProgramShareManager @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val db: MyonicDatabase,
+) {
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    suspend fun exportProgramToShareFile(programId: Long): File = withContext(Dispatchers.IO) {
+        val root = buildShareRoot(programId)
+        val encoded = json.encodeToString(MyonicProgramShareRoot.serializer(), root)
+        val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val safeSlug = root.program.name
+            .lowercase()
+            .replace(Regex("[^a-zа-яё0-9]+"), "_")
+            .trim('_')
+            .take(40)
+            .ifBlank { "program" }
+        val target = File(exportsDir, "myonic_program_${safeSlug}.json")
+        target.writeText(encoded, Charsets.UTF_8)
+        target
+    }
+
+    suspend fun shareProgramFile(activityContext: Context, programId: Long) {
+        val file = exportProgramToShareFile(programId)
+        val uri = FileProvider.getUriForFile(
+            activityContext,
+            "${activityContext.packageName}.fileprovider",
+            file,
+        )
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "application/json"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activityContext.startActivity(Intent.createChooser(send, "Поделиться программой"))
+    }
+
+    suspend fun importProgramFromUri(uri: Uri): Pair<Long, String> = withContext(Dispatchers.IO) {
+        val maxBytes = 4 * 1024 * 1024 // 4 MB safety limit
+        val text = context.contentResolver.openInputStream(uri)?.use { input ->
+            val buf = ByteArray(8 * 1024)
+            val out = ByteArrayOutputStream()
+            var total = 0
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                total += read
+                require(total <= maxBytes) { "Файл программы слишком большой" }
+                out.write(buf, 0, read)
+            }
+            out.toString(Charsets.UTF_8.name())
+        } ?: error("Не удалось прочитать файл программы")
+
+        val root = runCatching {
+            json.decodeFromString(MyonicProgramShareRoot.serializer(), text)
+        }.getOrElse {
+            throw IllegalArgumentException("Неверный формат файла программы Myonic")
+        }
+        require(root.kind == "MyonicProgram") { "Этот файл не является экспортированной программой Myonic" }
+        require(root.schemaVersion == 1) { "Неподдерживаемая версия файла: ${root.schemaVersion}" }
+        val pDto = root.program
+        require(pDto.name.isNotBlank()) { "В файле программы отсутствует название" }
+
+        db.withTransaction {
+            val programDao = db.programDao()
+            val exerciseDao = db.exerciseDao()
+
+            val existingNames = programDao.getActivePrograms().map { it.name.normalizeKey() }.toSet()
+            val baseName = pDto.name.trim()
+            val uniqueName = if (baseName.normalizeKey() !in existingNames) {
+                baseName
+            } else {
+                var n = 2
+                while ("$baseName ($n)".normalizeKey() in existingNames) n++
+                "$baseName ($n)"
+            }
+
+            val hasPrimary = programDao.getPrimaryProgram() != null
+            val newProgramId = programDao.insertProgram(
+                TrainingProgramEntity(
+                    name = uniqueName,
+                    description = pDto.description.trim(),
+                    isArchived = false,
+                    isActive = !hasPrimary,
+                    createdAtEpochDay = LocalDate.now().toEpochDay(),
+                )
+            )
+
+            val allExercises = exerciseDao.getAll().associateBy { it.name.normalizeKey() }.toMutableMap()
+            suspend fun resolveExerciseId(ex: SharedProgramExerciseDto): Long {
+                val key = ex.exerciseName.normalizeKey()
+                allExercises[key]?.let { return it.id }
+                val newEx = ExerciseEntity(
+                    name = ex.exerciseName.trim().ifBlank { "Упражнение" },
+                    type = ex.exerciseType,
+                    muscleGroup = ex.muscleGroup,
+                    secondaryMuscleGroup = ex.secondaryMuscleGroup,
+                    isCustom = true,
+                    isArchived = false,
+                )
+                val insertedId = exerciseDao.insert(newEx)
+                allExercises[key] = newEx.copy(id = insertedId)
+                return insertedId
+            }
+
+            pDto.workouts.sortedBy { it.orderIndex }.forEachIndexed { wIdx, wDto ->
+                val newWorkoutId = programDao.insertWorkout(
+                    ProgramWorkoutEntity(
+                        programId = newProgramId,
+                        name = wDto.name.trim().ifBlank { "День ${wIdx + 1}" },
+                        orderIndex = wIdx + 1,
+                        defaultDayOfWeek = wDto.defaultDayOfWeek?.takeIf { it in 1..7 },
+                    )
+                )
+                val peEntities = wDto.exercises.sortedBy { it.orderIndex }.mapIndexed { eIdx, exDto ->
+                    ProgramExerciseEntity(
+                        programWorkoutId = newWorkoutId,
+                        exerciseId = resolveExerciseId(exDto),
+                        orderIndex = eIdx + 1,
+                        sets = exDto.sets.coerceAtLeast(1),
+                        reps = exDto.reps.coerceAtLeast(1),
+                        repsMax = exDto.repsMax?.takeIf { it > exDto.reps },
+                        weight = exDto.weight?.takeIf { it.isFinite() && it >= 0.0 },
+                        rpe = exDto.rpe?.takeIf { it.isFinite() && it in 5.5..10.0 },
+                        rpeMax = exDto.rpeMax?.takeIf { it.isFinite() && it in 5.5..10.0 },
+                        restSeconds = exDto.restSeconds?.takeIf { it >= 0 },
+                        notes = exDto.notes.trim(),
+                    )
+                }
+                if (peEntities.isNotEmpty()) {
+                    programDao.insertProgramExercises(peEntities)
+                }
+            }
+
+            pDto.cycle?.let { c ->
+                programDao.upsertCycle(
+                    ProgramCycleEntity(
+                        programId = newProgramId,
+                        cycleType = c.cycleType,
+                        currentWeekIndex = c.currentWeekIndex.coerceAtLeast(1),
+                        totalWeeks = c.totalWeeks.coerceAtLeast(1),
+                        configJson = c.configJson,
+                        updatedAtMillis = System.currentTimeMillis(),
+                    )
+                )
+            }
+
+            newProgramId to uniqueName
+        }
+    }
+
+    private suspend fun buildShareRoot(programId: Long): MyonicProgramShareRoot = db.withTransaction {
+        val programDao = db.programDao()
+        val exerciseDao = db.exerciseDao()
+        val program = programDao.getProgramById(programId) ?: error("Программа не найдена")
+        val exById = exerciseDao.getAll().associateBy { it.id }
+        val workouts = programDao.getWorkoutsForProgram(programId).sortedBy { it.orderIndex }
+        val cycle = programDao.getCycleForProgram(programId)
+
+        MyonicProgramShareRoot(
+            exportedAtMillis = System.currentTimeMillis(),
+            program = SharedProgramDto(
+                name = program.name,
+                description = program.description,
+                cycle = cycle?.let {
+                    SharedProgramCycleDto(
+                        cycleType = it.cycleType,
+                        currentWeekIndex = it.currentWeekIndex,
+                        totalWeeks = it.totalWeeks,
+                        configJson = it.configJson,
+                    )
+                },
+                workouts = workouts.map { w ->
+                    val pExercises = programDao.getExercisesForWorkout(w.id).sortedBy { it.orderIndex }
+                    SharedProgramWorkoutDto(
+                        name = w.name,
+                        orderIndex = w.orderIndex,
+                        defaultDayOfWeek = w.defaultDayOfWeek,
+                        exercises = pExercises.map { pe ->
+                            val ex = exById[pe.exerciseId]
+                            SharedProgramExerciseDto(
+                                exerciseName = ex?.name ?: "Упражнение",
+                                exerciseType = ex?.type ?: 0,
+                                muscleGroup = ex?.muscleGroup ?: 0,
+                                secondaryMuscleGroup = ex?.secondaryMuscleGroup,
+                                orderIndex = pe.orderIndex,
+                                sets = pe.sets,
+                                reps = pe.reps,
+                                repsMax = pe.repsMax,
+                                weight = pe.weight,
+                                rpe = pe.rpe,
+                                rpeMax = pe.rpeMax,
+                                restSeconds = pe.restSeconds,
+                                notes = pe.notes,
+                            )
+                        },
+                    )
+                },
+            ),
+        )
+    }
+}

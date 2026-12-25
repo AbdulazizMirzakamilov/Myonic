@@ -1,5 +1,9 @@
 package com.myonic.app.ui.screens.programs
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -41,6 +46,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +57,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +68,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -78,6 +87,7 @@ import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
 import com.myonic.app.core.time.DateTimeUtils
+import com.myonic.app.data.backup.ProgramShareManager
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.preferences.UserSettings
 import com.myonic.app.data.repository.ExerciseRepository
@@ -100,9 +110,11 @@ import com.myonic.app.ui.components.StepperField
 import com.myonic.app.ui.screens.exercises.ExercisePickerSheet
 import com.myonic.app.ui.theme.MyonicTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -117,6 +129,7 @@ class ProgramsViewModel @Inject constructor(
     exerciseRepo: ExerciseRepository,
     private val sessionRepo: WorkoutSessionRepository,
     private val preferences: AppPreferences,
+    private val programShareManager: ProgramShareManager,
 ) : ViewModel() {
     val programs: StateFlow<List<ProgramWithWorkouts>> = programRepo.observeProgramsFull()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -130,6 +143,23 @@ class ProgramsViewModel @Inject constructor(
     private val _conflict = MutableStateFlow<Pair<Long, Pair<Long, String>>?>(null)
     // Triple: (programWorkoutId to (activeSessionId to activeTitle))
     val conflict: StateFlow<Pair<Long, Pair<Long, String>>?> = _conflict.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>()
+    val messages = _messages.asSharedFlow()
+
+    fun importProgram(uri: Uri) {
+        viewModelScope.launch {
+            runCatching {
+                val (id, name) = programShareManager.importProgramFromUri(uri)
+                preferences.setProgramExpanded(id, true)
+                name
+            }.onSuccess { name ->
+                _messages.emit("Импортирована программа «$name»")
+            }.onFailure { err ->
+                _messages.emit(err.message ?: "Не удалось импортировать программу")
+            }
+        }
+    }
 
     fun toggleExpanded(programId: Long) {
         viewModelScope.launch { preferences.toggleProgramExpanded(programId) }
@@ -176,6 +206,7 @@ class ProgramEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val programRepo: ProgramRepository,
     private val preferences: AppPreferences,
+    private val programShareManager: ProgramShareManager,
 ) : ViewModel() {
     private var currentProgramId: Long = savedStateHandle.get<Long>("programId") ?: 0L
     private val _programIdFlow = MutableStateFlow(currentProgramId)
@@ -207,6 +238,26 @@ class ProgramEditViewModel @Inject constructor(
                 id
             }.onSuccess(onDone)
                 .onFailure { onError(it.message ?: "Ошибка сохранения") }
+        }
+    }
+
+    fun duplicate(onDone: (String) -> Unit, onError: (String) -> Unit) {
+        if (currentProgramId <= 0L) return
+        viewModelScope.launch {
+            runCatching {
+                val (newId, copyName) = programRepo.duplicateProgram(currentProgramId)
+                preferences.setProgramExpanded(newId, true)
+                copyName
+            }.onSuccess(onDone)
+                .onFailure { onError(it.message ?: "Ошибка копирования") }
+        }
+    }
+
+    fun share(context: Context, onError: (String) -> Unit) {
+        if (currentProgramId <= 0L) return
+        viewModelScope.launch {
+            runCatching { programShareManager.shareProgramFile(context, currentProgramId) }
+                .onFailure { onError(it.message ?: "Не удалось поделиться программой") }
         }
     }
 
@@ -378,7 +429,22 @@ fun ProgramsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val conflict by viewModel.conflict.collectAsStateWithLifecycle()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val importProgramLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importProgram) }
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = contentBottomPadding),
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateProgram,
@@ -405,6 +471,16 @@ fun ProgramsScreen(
                 MyonicTopHeader(
                     title = "Программы",
                     subtitle = "Конструктор тренировок и циклов",
+                    trailing = {
+                        IconButton(
+                            onClick = { importProgramLauncher.launch(arrayOf("application/json", "*/*")) },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_download),
+                                contentDescription = "Импортировать программу",
+                            )
+                        }
+                    },
                 )
             }
 
@@ -748,6 +824,9 @@ fun ProgramEditScreen(
         else programs.firstOrNull { it.program.id == programId }?.workouts.orEmpty()
     }
 
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var initializedFromDb by remember { mutableStateOf(false) }
@@ -764,7 +843,10 @@ fun ProgramEditScreen(
         }
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -920,6 +1002,44 @@ fun ProgramEditScreen(
             }
 
             if (isEdit) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.duplicate(
+                                    onDone = { copyName ->
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar("Создана «$copyName»")
+                                        }
+                                    },
+                                    onError = { msg -> error = msg },
+                                )
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
+                        ) {
+                            Text("Копировать", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.share(context) { msg -> error = msg }
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Поделиться", maxLines = 1)
+                        }
+                    }
+                }
                 item {
                     FilledTonalButton(
                         onClick = { confirmDelete = true },

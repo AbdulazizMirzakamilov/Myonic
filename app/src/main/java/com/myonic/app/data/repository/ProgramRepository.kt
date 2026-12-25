@@ -128,6 +128,60 @@ class ProgramRepository @Inject constructor(
         }
     }
 
+    suspend fun duplicateProgram(programId: Long): Pair<Long, String> = db.withTransaction {
+        val source = programDao.getProgramById(programId) ?: error("Программа не найдена")
+        val existingNames = programDao.getActivePrograms().map { it.name.normalizeKey() }.toSet()
+        val baseName = source.name.trim().replace(Regex("\\s+копия\\s+\\d+$", RegexOption.IGNORE_CASE), "")
+        var copyIndex = 1
+        var copyName = "$baseName копия $copyIndex"
+        while (copyName.normalizeKey() in existingNames) {
+            copyIndex++
+            copyName = "$baseName копия $copyIndex"
+        }
+
+        val newProgramId = programDao.insertProgram(
+            TrainingProgramEntity(
+                name = copyName,
+                description = source.description,
+                isArchived = false,
+                isActive = false,
+                createdAtEpochDay = LocalDate.now().toEpochDay(),
+            )
+        )
+
+        val workouts = programDao.getWorkoutsForProgram(programId).sortedBy { it.orderIndex }
+        workouts.forEach { w ->
+            val newWorkoutId = programDao.insertWorkout(
+                ProgramWorkoutEntity(
+                    programId = newProgramId,
+                    name = w.name,
+                    orderIndex = w.orderIndex,
+                    defaultDayOfWeek = w.defaultDayOfWeek,
+                )
+            )
+            val exercises = programDao.getExercisesForWorkout(w.id).sortedBy { it.orderIndex }
+            if (exercises.isNotEmpty()) {
+                programDao.insertProgramExercises(
+                    exercises.map { pe ->
+                        pe.copy(id = 0L, programWorkoutId = newWorkoutId)
+                    }
+                )
+            }
+        }
+
+        programDao.getCycleForProgram(programId)?.let { cycle ->
+            programDao.upsertCycle(
+                cycle.copy(
+                    id = 0L,
+                    programId = newProgramId,
+                    updatedAtMillis = System.currentTimeMillis(),
+                )
+            )
+        }
+
+        newProgramId to copyName
+    }
+
     suspend fun saveWorkout(
         programId: Long,
         workoutId: Long = 0L,

@@ -80,6 +80,7 @@ import com.myonic.app.domain.model.WorkoutExerciseDetail
 import com.myonic.app.domain.model.WorkoutSessionFull
 import com.myonic.app.ui.components.ConfirmActionDialog
 import com.myonic.app.ui.components.EmptyStateCard
+import com.myonic.app.ui.components.LabeledStepSlider
 import com.myonic.app.ui.components.MyonicCard
 import com.myonic.app.ui.components.StatusBadge
 import com.myonic.app.ui.components.StepperField
@@ -724,22 +725,18 @@ private fun ActiveExerciseCard(
             }
 
             AnimatedVisibility(visible = showRpePicker) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item {
-                        FilterChip(
-                            selected = selectedRpe == null,
-                            onClick = { selectedRpe = null },
-                            label = { Text("Без RPE") },
-                        )
-                    }
-                    items(listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0)) { r ->
-                        FilterChip(
-                            selected = selectedRpe == r,
-                            onClick = { selectedRpe = r },
-                            label = { Text(Formatters.rpe(r)) },
-                        )
-                    }
-                }
+                LabeledStepSlider(
+                    label = "Оценка RPE",
+                    valueText = selectedRpe?.let { Formatters.rpe(it) } ?: "Без RPE",
+                    value = selectedRpe?.toFloat() ?: 5.5f,
+                    valueRange = 5.5f..10.0f,
+                    stepSize = 0.5f,
+                    minLabel = "Нет",
+                    maxLabel = "10",
+                    onValueChange = { v ->
+                        selectedRpe = if (v <= 5.55f) null else v.toDouble()
+                    },
+                )
             }
 
             Row(
