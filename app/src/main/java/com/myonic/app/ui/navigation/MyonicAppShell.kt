@@ -1,5 +1,7 @@
 package com.myonic.app.ui.navigation
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,12 +14,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -45,6 +57,7 @@ import com.myonic.app.ui.screens.progress.ProgressDashboardScreen
 import com.myonic.app.ui.screens.schedule.ScheduleScreen
 import com.myonic.app.ui.screens.workout.ActiveWorkoutScreen
 import com.myonic.app.ui.screens.workout.SessionDetailScreen
+import kotlinx.coroutines.delay
 
 @Composable
 fun MyonicAppShell(
@@ -55,78 +68,91 @@ fun MyonicAppShell(
     val backStack by navController.currentBackStackEntryAsState()
     val dest = backStack?.destination
 
-    val currentTab: BottomTab? = when {
-        dest?.hasRoute<MyonicRoute.Schedule>() == true -> BottomTab.SCHEDULE
-        dest?.hasRoute<MyonicRoute.Progress>() == true -> BottomTab.PROGRESS
-        dest?.hasRoute<MyonicRoute.Programs>() == true -> BottomTab.PROGRAMS
-        dest?.hasRoute<MyonicRoute.Profile>() == true -> BottomTab.PROFILE
-        else -> null
-    }
-    val showDock = currentTab != null
+    var selectedTabOrdinal by rememberSaveable { mutableIntStateOf(BottomTab.SCHEDULE.ordinal) }
+    val currentTab = BottomTab.entries[selectedTabOrdinal.coerceIn(0, BottomTab.entries.lastIndex)]
+    var visitedTabs by remember { mutableStateOf(setOf(currentTab)) }
+
+    val showDock = dest == null || dest.hasRoute<MyonicRoute.Schedule>()
     val bottomClearance = if (bannerState != null) 172.dp else 96.dp
 
     fun switchTab(tab: BottomTab) {
-        navController.navigate(tab.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
+        if (tab !in visitedTabs) {
+            visitedTabs = visitedTabs + tab
         }
+        selectedTabOrdinal = tab.ordinal
+        if (dest?.hasRoute<MyonicRoute.Schedule>() != true) {
+            navController.popBackStack<MyonicRoute.Schedule>(inclusive = false)
+        }
+    }
+
+    // Pre-warm remaining root tabs after first paint so even the very first tap is instant
+    LaunchedEffect(Unit) {
+        delay(350L)
+        BottomTab.entries.forEach { tab ->
+            if (tab !in visitedTabs) {
+                visitedTabs = visitedTabs + tab
+                withFrameNanos { }
+            }
+        }
+    }
+
+    BackHandler(enabled = showDock && currentTab != BottomTab.SCHEDULE) {
+        selectedTabOrdinal = BottomTab.SCHEDULE.ordinal
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = MyonicRoute.Schedule,
-            enterTransition = { fadeIn(tween(190)) },
-            exitTransition = { fadeOut(tween(140)) },
-            popEnterTransition = { fadeIn(tween(190)) },
-            popExitTransition = { fadeOut(tween(140)) },
+            enterTransition = { fadeIn(tween(180)) },
+            exitTransition = { fadeOut(tween(120)) },
+            popEnterTransition = { fadeIn(tween(180)) },
+            popExitTransition = { fadeOut(tween(120)) },
         ) {
             composable<MyonicRoute.Schedule> {
-                ScheduleScreen(
-                    contentBottomPadding = bottomClearance,
-                    onOpenActiveWorkout = { id -> navController.navigate(MyonicRoute.ActiveWorkout(id)) },
-                    onOpenSessionDetail = { id -> navController.navigate(MyonicRoute.SessionDetail(id)) },
-                )
-            }
-
-            composable<MyonicRoute.Progress> {
-                ProgressDashboardScreen(
-                    contentBottomPadding = bottomClearance,
-                    onOpenHistory = { navController.navigate(MyonicRoute.History) },
-                    onOpenCharts = { navController.navigate(MyonicRoute.AnalyticsCharts) },
-                    onOpenPersonalRecords = { navController.navigate(MyonicRoute.PersonalRecords) },
-                    onOpenGoals = { navController.navigate(MyonicRoute.Goals) },
-                    onAddGoal = { navController.navigate(MyonicRoute.GoalEdit(0L)) },
-                    onOpenMeasurements = { navController.navigate(MyonicRoute.BodyMeasurements) },
-                    onAddMeasurement = { navController.navigate(MyonicRoute.BodyMeasurementEdit(0L)) },
-                )
-            }
-
-            composable<MyonicRoute.Programs> {
-                ProgramsScreen(
-                    contentBottomPadding = bottomClearance,
-                    onOpenExercises = { navController.navigate(MyonicRoute.Exercises) },
-                    onCreateProgram = { navController.navigate(MyonicRoute.ProgramEdit(0L)) },
-                    onEditProgram = { id -> navController.navigate(MyonicRoute.ProgramEdit(id)) },
-                    onEditWorkout = { pId, wId -> navController.navigate(MyonicRoute.WorkoutEdit(pId, wId)) },
-                    onOpenTexasMethod = { pId -> navController.navigate(MyonicRoute.TexasMethod(pId)) },
-                    onOpenActiveWorkout = { id -> navController.navigate(MyonicRoute.ActiveWorkout(id)) },
-                )
-            }
-
-            composable<MyonicRoute.Profile> {
-                ProfileScreen(
-                    contentBottomPadding = bottomClearance,
-                    onEditProfile = { navController.navigate(MyonicRoute.ProfileEdit) },
-                    onOpenHistory = { navController.navigate(MyonicRoute.History) },
-                    onOpenPersonalRecords = { navController.navigate(MyonicRoute.PersonalRecords) },
-                    onOpenPrograms = { switchTab(BottomTab.PROGRAMS) },
-                    onOpenOneRepMax = { navController.navigate(MyonicRoute.OneRepMax) },
-                    onOpenSettings = { navController.navigate(MyonicRoute.Settings) },
-                )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    KeepAliveTab(tab = BottomTab.SCHEDULE, currentTab = currentTab, visitedTabs = visitedTabs) {
+                        ScheduleScreen(
+                            contentBottomPadding = bottomClearance,
+                            onOpenActiveWorkout = { id -> navController.navigate(MyonicRoute.ActiveWorkout(id)) },
+                            onOpenSessionDetail = { id -> navController.navigate(MyonicRoute.SessionDetail(id)) },
+                        )
+                    }
+                    KeepAliveTab(tab = BottomTab.PROGRESS, currentTab = currentTab, visitedTabs = visitedTabs) {
+                        ProgressDashboardScreen(
+                            contentBottomPadding = bottomClearance,
+                            onOpenHistory = { navController.navigate(MyonicRoute.History) },
+                            onOpenCharts = { navController.navigate(MyonicRoute.AnalyticsCharts) },
+                            onOpenPersonalRecords = { navController.navigate(MyonicRoute.PersonalRecords) },
+                            onOpenGoals = { navController.navigate(MyonicRoute.Goals) },
+                            onAddGoal = { navController.navigate(MyonicRoute.GoalEdit(0L)) },
+                            onOpenMeasurements = { navController.navigate(MyonicRoute.BodyMeasurements) },
+                            onAddMeasurement = { navController.navigate(MyonicRoute.BodyMeasurementEdit(0L)) },
+                        )
+                    }
+                    KeepAliveTab(tab = BottomTab.PROGRAMS, currentTab = currentTab, visitedTabs = visitedTabs) {
+                        ProgramsScreen(
+                            contentBottomPadding = bottomClearance,
+                            onOpenExercises = { navController.navigate(MyonicRoute.Exercises) },
+                            onCreateProgram = { navController.navigate(MyonicRoute.ProgramEdit(0L)) },
+                            onEditProgram = { id -> navController.navigate(MyonicRoute.ProgramEdit(id)) },
+                            onEditWorkout = { pId, wId -> navController.navigate(MyonicRoute.WorkoutEdit(pId, wId)) },
+                            onOpenTexasMethod = { pId -> navController.navigate(MyonicRoute.TexasMethod(pId)) },
+                            onOpenActiveWorkout = { id -> navController.navigate(MyonicRoute.ActiveWorkout(id)) },
+                        )
+                    }
+                    KeepAliveTab(tab = BottomTab.PROFILE, currentTab = currentTab, visitedTabs = visitedTabs) {
+                        ProfileScreen(
+                            contentBottomPadding = bottomClearance,
+                            onEditProfile = { navController.navigate(MyonicRoute.ProfileEdit) },
+                            onOpenHistory = { navController.navigate(MyonicRoute.History) },
+                            onOpenPersonalRecords = { navController.navigate(MyonicRoute.PersonalRecords) },
+                            onOpenPrograms = { switchTab(BottomTab.PROGRAMS) },
+                            onOpenOneRepMax = { navController.navigate(MyonicRoute.OneRepMax) },
+                            onOpenSettings = { navController.navigate(MyonicRoute.Settings) },
+                        )
+                    }
+                }
             }
 
             composable<MyonicRoute.ActiveWorkout>(
@@ -275,5 +301,39 @@ fun MyonicAppShell(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun KeepAliveTab(
+    tab: BottomTab,
+    currentTab: BottomTab,
+    visitedTabs: Set<BottomTab>,
+    content: @Composable () -> Unit,
+) {
+    if (tab !in visitedTabs) return
+    val isActive = tab == currentTab
+    val alphaState = animateFloatAsState(
+        targetValue = if (isActive) 1f else 0f,
+        animationSpec = tween(durationMillis = if (isActive) 140 else 90),
+        label = "tabAlpha_${tab.name}",
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isActive) 1f else 0f)
+            .graphicsLayer { alpha = alphaState.value }
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) {
+                    if (isActive || alphaState.value > 0.001f) {
+                        placeable.place(0, 0)
+                    }
+                }
+            }
+            .then(if (!isActive) Modifier.clearAndSetSemantics {} else Modifier),
+    ) {
+        content()
     }
 }
