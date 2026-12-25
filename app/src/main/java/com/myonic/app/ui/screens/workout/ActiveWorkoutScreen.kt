@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,7 @@ import com.myonic.app.data.repository.WorkoutSessionRepository
 import com.myonic.app.domain.analysis.PlanFactAnalyzer
 import com.myonic.app.domain.model.CycleAdvancePrompt
 import com.myonic.app.domain.model.ExerciseModel
+import com.myonic.app.domain.model.SetEntryModel
 import com.myonic.app.domain.model.WorkoutExerciseDetail
 import com.myonic.app.domain.model.WorkoutSessionFull
 import com.myonic.app.ui.components.ConfirmActionDialog
@@ -167,14 +169,50 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
+    fun updateSet(
+        setId: Long,
+        weightKg: Double,
+        reps: Int,
+        rpe: Double?,
+        onDone: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            runCatching {
+                sessionRepo.updateSet(setId, weightKg, reps, rpe)
+            }.onSuccess {
+                haptics.click()
+                onDone()
+            }.onFailure {
+                onError(it.message ?: "Проверьте вес и повторы")
+            }
+        }
+    }
+
     fun deleteSet(setId: Long) {
+        haptics.tick()
         viewModelScope.launch { sessionRepo.deleteSet(setId) }
     }
 
-    fun adjustRest(delta: Int) = controller.adjustRestTimer(delta)
-    fun toggleRestPause() = controller.toggleRestPause()
-    fun skipRest() = controller.skipRestTimer()
-    fun startQuickRest() = controller.startRestTimer(settings.value.defaultRestSeconds)
+    fun adjustRest(delta: Int) {
+        haptics.tick()
+        controller.adjustRestTimer(delta)
+    }
+
+    fun toggleRestPause() {
+        haptics.click()
+        controller.toggleRestPause()
+    }
+
+    fun skipRest() {
+        haptics.tick()
+        controller.skipRestTimer()
+    }
+
+    fun startQuickRest() {
+        haptics.click()
+        controller.startRestTimer(settings.value.defaultRestSeconds)
+    }
 
     fun finish(comment: String) {
         viewModelScope.launch {
@@ -224,6 +262,7 @@ fun ActiveWorkoutScreen(
     var showFinishDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var removingExercise by remember { mutableStateOf<WorkoutExerciseDetail?>(null) }
+    var editingSet by remember { mutableStateOf<Pair<WorkoutExerciseDetail, SetEntryModel>?>(null) }
     var pendingCyclePrompt by remember { mutableStateOf<Pair<Long, CycleAdvancePrompt>?>(null) }
 
     LaunchedEffect(Unit) {
@@ -370,6 +409,7 @@ fun ActiveWorkoutScreen(
                             weightStep = settings.weightStepKg,
                             showPrBadges = settings.showPrBadges,
                             onLogSet = { w, r, rpe -> viewModel.logSet(we, w, r, rpe) },
+                            onEditSet = { s -> editingSet = we to s },
                             onDeleteSet = viewModel::deleteSet,
                             onOpenHistory = { onOpenExercise(we.exerciseId) },
                             onRemoveExercise = {
@@ -434,6 +474,106 @@ fun ActiveWorkoutScreen(
                 ) { Text("Завершить") }
             },
             dismissButton = { TextButton(onClick = { showFinishDialog = false }) { Text("Продолжить") } },
+            shape = RoundedCornerShape(24.dp),
+        )
+    }
+
+    editingSet?.let { (we, setItem) ->
+        var editWeightText by remember(setItem.id) { mutableStateOf(Formatters.numberCompact(setItem.weight)) }
+        var editRepsText by remember(setItem.id) { mutableStateOf(setItem.reps.toString()) }
+        var editRpe by remember(setItem.id) { mutableStateOf(setItem.rpe) }
+        var editError by remember(setItem.id) { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { editingSet = null },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Подход #${setItem.setNumber}", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = we.exerciseName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StepperField(
+                        label = "Вес (кг)",
+                        valueText = editWeightText,
+                        onValueChange = { editWeightText = it; editError = null },
+                        onDecrement = {
+                            val v = ((Formatters.parseDecimal(editWeightText) ?: 0.0) - settings.weightStepKg)
+                                .coerceAtLeast(0.0)
+                            editWeightText = Formatters.numberCompact(v)
+                        },
+                        onIncrement = {
+                            val v = (Formatters.parseDecimal(editWeightText) ?: 0.0) + settings.weightStepKg
+                            editWeightText = Formatters.numberCompact(v)
+                        },
+                        buttonSize = 44.dp,
+                    )
+                    StepperField(
+                        label = "Повторы",
+                        valueText = editRepsText,
+                        onValueChange = { editRepsText = it.filter(Char::isDigit); editError = null },
+                        onDecrement = {
+                            editRepsText = ((editRepsText.toIntOrNull() ?: 1) - 1).coerceAtLeast(1).toString()
+                        },
+                        onIncrement = {
+                            editRepsText = ((editRepsText.toIntOrNull() ?: 1) + 1).coerceAtMost(100).toString()
+                        },
+                        keyboardType = KeyboardType.Number,
+                        buttonSize = 44.dp,
+                    )
+                    LabeledStepSlider(
+                        label = "Оценка RPE",
+                        valueText = editRpe?.let { Formatters.rpe(it) } ?: "Без RPE",
+                        value = editRpe?.toFloat() ?: 5.5f,
+                        valueRange = 5.5f..10.0f,
+                        stepSize = 0.5f,
+                        minLabel = "Нет",
+                        maxLabel = "10",
+                        onValueChange = { v ->
+                            editRpe = if (v <= 5.55f) null else v.toDouble()
+                        },
+                    )
+                    editError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val trimmedW = editWeightText.trim()
+                    val w = if (trimmedW.isEmpty()) 0.0 else Formatters.parseDecimal(trimmedW)
+                    val r = editRepsText.toIntOrNull() ?: 0
+                    if (w == null || w < 0.0) {
+                        editError = "Укажите корректный вес"
+                        return@Button
+                    }
+                    viewModel.updateSet(
+                        setId = setItem.id,
+                        weightKg = w,
+                        reps = r,
+                        rpe = editRpe,
+                        onDone = { editingSet = null },
+                        onError = { editError = it },
+                    )
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            editingSet = null
+                            viewModel.deleteSet(setItem.id)
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text("Удалить") }
+                    TextButton(onClick = { editingSet = null }) { Text("Отмена") }
+                }
+            },
             shape = RoundedCornerShape(24.dp),
         )
     }
@@ -551,6 +691,7 @@ private fun ActiveExerciseCard(
     weightStep: Double,
     showPrBadges: Boolean,
     onLogSet: (Double, Int, Double?) -> Unit,
+    onEditSet: (SetEntryModel) -> Unit,
     onDeleteSet: (Long) -> Unit,
     onOpenHistory: () -> Unit,
     onRemoveExercise: () -> Unit,
@@ -636,6 +777,7 @@ private fun ActiveExerciseCard(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .clickable { onEditSet(s) }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -673,6 +815,12 @@ private fun ActiveExerciseCard(
                                     iconRes = R.drawable.ic_trophy,
                                 )
                             }
+                            Icon(
+                                painterResource(R.drawable.ic_edit),
+                                contentDescription = "Изменить подход",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier.size(14.dp),
+                            )
                             IconButton(onClick = { onDeleteSet(s.id) }, modifier = Modifier.size(32.dp)) {
                                 Icon(
                                     painterResource(R.drawable.ic_close),

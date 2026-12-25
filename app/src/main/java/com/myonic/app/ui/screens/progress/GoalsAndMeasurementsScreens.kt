@@ -51,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -363,6 +365,7 @@ fun GoalEditScreen(
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
     val isEdit = viewModel.goalId > 0L
+    val haptics = LocalHapticFeedback.current
 
     var type by remember { mutableStateOf(GoalType.EXERCISE_WEIGHT) }
     var selectedEx by remember { mutableStateOf<ExerciseModel?>(null) }
@@ -507,7 +510,13 @@ fun GoalEditScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text("Указать дедлайн", style = MaterialTheme.typography.bodyMedium)
-                            Switch(checked = hasDeadline, onCheckedChange = { hasDeadline = it })
+                            Switch(
+                                checked = hasDeadline,
+                                onCheckedChange = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    hasDeadline = it
+                                },
+                            )
                         }
                         if (hasDeadline) {
                             OutlinedButton(
@@ -651,6 +660,7 @@ fun BodyMeasurementsScreen(
     viewModel: BodyMeasurementsViewModel = hiltViewModel(),
 ) {
     val list by viewModel.measurements.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
     val periods = listOf(30 to "1 мес", 90 to "3 мес", 180 to "6 мес", 0 to "Всё")
     var selectedDays by remember { mutableIntStateOf(90) }
     var deletingId by remember { mutableStateOf<Long?>(null) }
@@ -699,7 +709,10 @@ fun BodyMeasurementsScreen(
                     periods.forEachIndexed { idx, (days, label) ->
                         SegmentedButton(
                             selected = selectedDays == days,
-                            onClick = { selectedDays = days },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                selectedDays = days
+                            },
                             shape = SegmentedButtonDefaults.itemShape(idx, periods.size),
                         ) { Text(label) }
                     }

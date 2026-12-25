@@ -292,6 +292,47 @@ class WorkoutSessionRepository @Inject constructor(
         return AddSetResult(setId, isPr, restSuggested)
     }
 
+    suspend fun updateSet(
+        setId: Long,
+        weightKg: Double,
+        reps: Int,
+        rpe: Double?,
+        comment: String? = null,
+    ) {
+        require(weightKg.isFinite() && weightKg >= 0.0) { "Вес не может быть отрицательным" }
+        require(reps > 0) { "Повторы должны быть больше 0" }
+        require(ProgramExerciseValidator.isValidRpe(rpe)) { "RPE должно быть от 5,5 до 10 с шагом 0,5" }
+
+        val affected = db.withTransaction {
+            val existing = sessionDao.getSetById(setId) ?: return@withTransaction null
+            val we = sessionDao.getWorkoutExerciseById(existing.workoutExerciseId) ?: return@withTransaction null
+            val session = sessionDao.getSessionById(we.workoutSessionId)
+            recordDao.deleteBySetEntryId(setId)
+            sessionDao.updateSet(
+                existing.copy(
+                    weight = weightKg,
+                    reps = reps,
+                    rpe = rpe,
+                    comment = comment?.trim() ?: existing.comment,
+                )
+            )
+            Triple(we.exerciseId, session?.finishedAtMillis == null, existing.completedAtMillis)
+        }
+        if (affected != null) {
+            val (exerciseId, isActiveSession, completedAtMillis) = affected
+            recordRepo.recalculateAfterDeletion(setOf(exerciseId))
+            if (isActiveSession) {
+                recordRepo.checkAndRecordForSet(
+                    exerciseId = exerciseId,
+                    setEntryId = setId,
+                    weightKg = weightKg,
+                    reps = reps,
+                    achievedAtMillis = completedAtMillis,
+                )
+            }
+        }
+    }
+
     suspend fun deleteSet(setId: Long) {
         val affectedExerciseId = db.withTransaction {
             val set = sessionDao.getSetById(setId) ?: return@withTransaction null

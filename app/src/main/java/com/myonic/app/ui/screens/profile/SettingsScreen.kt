@@ -57,7 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -240,6 +242,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val busyMsg by viewModel.busyMessage.collectAsStateWithLifecycle()
     val dbSize by viewModel.dbSizeBytes.collectAsStateWithLifecycle()
@@ -304,7 +307,10 @@ fun SettingsScreen(
                             ThemeMode.entries.forEachIndexed { idx, mode ->
                                 SegmentedButton(
                                     selected = settings.themeMode == mode,
-                                    onClick = { viewModel.setThemeMode(mode) },
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setThemeMode(mode)
+                                    },
                                     shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size),
                                 ) { Text(mode.label, maxLines = 1) }
                             }
@@ -776,6 +782,7 @@ private fun SettingSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -785,7 +792,13 @@ private fun SettingSwitchRow(
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(it)
+            },
+        )
     }
 }
 
@@ -797,6 +810,7 @@ private fun ReminderRow(
     onToggle: (Boolean) -> Unit,
     onPickTime: () -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -812,7 +826,13 @@ private fun ReminderRow(
                 Text("Время: ${Formatters.timeOfDay(minutes)}", style = MaterialTheme.typography.bodySmall)
             }
         }
-        Switch(checked = checked, onCheckedChange = onToggle)
+        Switch(
+            checked = checked,
+            onCheckedChange = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggle(it)
+            },
+        )
     }
 }
 

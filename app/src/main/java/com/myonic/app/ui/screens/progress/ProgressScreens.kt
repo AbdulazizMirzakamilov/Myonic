@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -473,6 +475,7 @@ fun AnalyticsChartsScreen(
     val period by viewModel.period.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val semantic = MyonicTheme.semantic
+    val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) { viewModel.selectPeriod(period) }
 
@@ -496,7 +499,10 @@ fun AnalyticsChartsScreen(
                     AnalyticsPeriod.entries.forEachIndexed { idx, p ->
                         SegmentedButton(
                             selected = period == p,
-                            onClick = { viewModel.selectPeriod(p) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.selectPeriod(p)
+                            },
                             shape = SegmentedButtonDefaults.itemShape(idx, AnalyticsPeriod.entries.size),
                         ) {
                             Text(p.label.replace(" дней", " д").replace("Всё время", "Всё"), maxLines = 1)

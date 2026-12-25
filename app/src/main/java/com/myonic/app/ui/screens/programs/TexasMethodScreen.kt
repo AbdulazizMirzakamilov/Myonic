@@ -38,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -163,6 +165,7 @@ fun TexasMethodScreen(
     var showPlateauRules by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var initialized by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(loadedFromDb) {
         if (!initialized && loadedFromDb) {
@@ -270,6 +273,7 @@ fun TexasMethodScreen(
                             Switch(
                                 checked = options.includePeakingBlock,
                                 onCheckedChange = { checked ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     viewModel.updateOptions { it.copy(includePeakingBlock = checked) }
                                 },
                             )
@@ -352,6 +356,7 @@ fun TexasMethodScreen(
                                         FilterChip(
                                             selected = selectedDay == d,
                                             onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                                 viewModel.updateOptions { it.withDayOfWeek(dayType, d) }
                                             },
                                             label = { Text(DateTimeUtils.dayOfWeekShort(d)) },
@@ -413,7 +418,10 @@ fun TexasMethodScreen(
                     items((1..options.totalWeeks).toList()) { w ->
                         FilterChip(
                             selected = selectedWeek == w,
-                            onClick = { viewModel.selectWeek(w) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.selectWeek(w)
+                            },
                             label = { Text("Н$w") },
                         )
                     }

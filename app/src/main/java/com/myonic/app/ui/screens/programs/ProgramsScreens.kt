@@ -575,6 +575,7 @@ private fun ProgramAccordionCard(
         data.workouts.mapNotNull { it.workout.defaultDayOfWeek }.toSet()
     }
     val cycle = data.cycle
+    val haptics = LocalHapticFeedback.current
 
     MyonicCard(
         modifier = Modifier.animateContentSize(animationSpec = spring(dampingRatio = 0.85f)),
@@ -584,7 +585,10 @@ private fun ProgramAccordionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onToggle)
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggle()
+                }
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1164,7 +1168,10 @@ fun WorkoutEditScreen(
                             items(DayOfWeek.entries) { d ->
                                 FilterChip(
                                     selected = dayOfWeek == d,
-                                    onClick = { viewModel.setDayOfWeek(if (dayOfWeek == d) null else d) },
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        viewModel.setDayOfWeek(if (dayOfWeek == d) null else d)
+                                    },
                                     label = { Text(DateTimeUtils.dayOfWeekShort(d)) },
                                 )
                             }

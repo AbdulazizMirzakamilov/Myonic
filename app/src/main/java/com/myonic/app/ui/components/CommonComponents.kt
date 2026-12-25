@@ -370,6 +370,7 @@ fun StepperField(
     buttonSize: Dp = 44.dp,
     onInputFocused: (() -> Unit)? = null,
 ) {
+    val haptics = LocalHapticFeedback.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = label,
@@ -381,7 +382,10 @@ fun StepperField(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilledTonalIconButton(
-                onClick = onDecrement,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onDecrement()
+                },
                 modifier = Modifier.size(buttonSize),
                 shape = RoundedCornerShape(14.dp),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -417,7 +421,10 @@ fun StepperField(
                     ),
             )
             FilledTonalIconButton(
-                onClick = onIncrement,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onIncrement()
+                },
                 modifier = Modifier.size(buttonSize),
                 shape = RoundedCornerShape(14.dp),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
