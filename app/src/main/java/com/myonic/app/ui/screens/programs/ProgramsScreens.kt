@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -175,14 +177,20 @@ class ProgramEditViewModel @Inject constructor(
     private val programRepo: ProgramRepository,
     private val preferences: AppPreferences,
 ) : ViewModel() {
-    val programId: Long = savedStateHandle.get<Long>("programId") ?: 0L
+    private var currentProgramId: Long = savedStateHandle.get<Long>("programId") ?: 0L
+    private val _programIdFlow = MutableStateFlow(currentProgramId)
+    val programIdFlow: StateFlow<Long> = _programIdFlow.asStateFlow()
+
+    val programs: StateFlow<List<ProgramWithWorkouts>> = programRepo.observeProgramsFull()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val _initial = MutableStateFlow<Pair<String, String>?>(null)
     val initial: StateFlow<Pair<String, String>?> = _initial.asStateFlow()
 
     init {
-        if (programId > 0L) {
+        if (currentProgramId > 0L) {
             viewModelScope.launch {
-                programRepo.getProgramById(programId)?.let {
+                programRepo.getProgramById(currentProgramId)?.let {
                     _initial.value = it.name to it.description
                 }
             }
@@ -192,7 +200,9 @@ class ProgramEditViewModel @Inject constructor(
     fun save(name: String, description: String, onDone: (Long) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             runCatching {
-                val id = programRepo.saveProgram(programId, name, description)
+                val id = programRepo.saveProgram(currentProgramId, name, description)
+                currentProgramId = id
+                _programIdFlow.value = id
                 preferences.setProgramExpanded(id, true)
                 id
             }.onSuccess(onDone)
@@ -202,7 +212,9 @@ class ProgramEditViewModel @Inject constructor(
 
     fun delete(onDone: () -> Unit) {
         viewModelScope.launch {
-            programRepo.deleteProgram(programId)
+            if (currentProgramId > 0L) {
+                programRepo.deleteProgram(currentProgramId)
+            }
             onDone()
         }
     }
@@ -623,7 +635,16 @@ private fun ProgramAccordionCard(
                 }
 
                 // Workout days
-                data.workouts.forEach { wFull ->
+                if (data.workouts.isEmpty()) {
+                    EmptyStateCard(
+                        iconRes = R.drawable.ic_dumbbell,
+                        title = "Тренировок пока нет",
+                        subtitle = "Добавьте дни недели и упражнения в эту программу",
+                        actionLabel = "Добавить тренировку",
+                        onAction = onAddWorkout,
+                    )
+                } else {
+                    data.workouts.forEach { wFull ->
                     val w = wFull.workout
                     MyonicCard(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -685,6 +706,7 @@ private fun ProgramAccordionCard(
                         }
                     }
                 }
+                }
 
                 // Actions row
                 Row(
@@ -696,14 +718,14 @@ private fun ProgramAccordionCard(
                             onClick = onSetPrimary,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
-                        ) { Text("Основная") }
+                        ) { Text("Основная", maxLines = 1) }
                     }
                     OutlinedButton(
                         onClick = onAddWorkout,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
-                    ) { Text("+ День") }
-                    TextButton(onClick = onEditProgram) { Text("Изм.") }
+                    ) { Text("+ Тренировка", maxLines = 1) }
+                    TextButton(onClick = onEditProgram) { Text("Изменить") }
                 }
             }
         }
@@ -713,70 +735,202 @@ private fun ProgramAccordionCard(
 @Composable
 fun ProgramEditScreen(
     onBack: () -> Unit,
+    onOpenWorkout: (programId: Long, workoutId: Long) -> Unit,
     viewModel: ProgramEditViewModel = hiltViewModel(),
 ) {
     val initial by viewModel.initial.collectAsStateWithLifecycle()
-    val isEdit = viewModel.programId > 0L
+    val programId by viewModel.programIdFlow.collectAsStateWithLifecycle()
+    val programs by viewModel.programs.collectAsStateWithLifecycle()
+    val isEdit = programId > 0L
+
+    val workouts = remember(programs, programId) {
+        if (programId <= 0L) emptyList()
+        else programs.firstOrNull { it.program.id == programId }?.workouts.orEmpty()
+    }
+
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var initializedFromDb by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(initial) {
-        initial?.let { (n, d) -> name = n; description = d }
+        if (!initializedFromDb) {
+            initial?.let { (n, d) ->
+                name = n
+                description = d
+                initializedFromDb = true
+            }
+        }
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding(), bottom = innerPadding.calculateBottomPadding())
-                .imePadding()
-                .padding(horizontal = 16.dp),
+                .padding(top = innerPadding.calculateTopPadding())
+                .imePadding(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = innerPadding.calculateBottomPadding() + 32.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MyonicTopHeader(
-                title = if (isEdit) "Редактировать программу" else "Новая программа",
-                onBack = onBack,
-            )
-            MyonicCard {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it; error = null },
-                        label = { Text("Название программы") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = description,
-                        onValueChange = { description = it },
-                        label = { Text("Описание (опционально)") },
-                        minLines = 2,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    error?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            item {
+                MyonicTopHeader(
+                    title = if (isEdit) "Программа" else "Новая программа",
+                    subtitle = if (isEdit) RussianPlural.days(workouts.size) else "Шаг 1: название и тренировки",
+                    onBack = onBack,
+                )
+            }
+            item {
+                MyonicCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it; error = null },
+                            label = { Text("Название программы") },
+                            placeholder = { Text("Например, Сплит Верх / Низ") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            label = { Text("Описание (опционально)") },
+                            minLines = 2,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        error?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
-            Button(
-                onClick = { viewModel.save(name, description, { onBack() }, { error = it }) },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text(if (isEdit) "Сохранить" else "Создать программу") }
+
+            item {
+                SectionKicker(
+                    text = "Тренировочные дни (${workouts.size})",
+                    trailing = {
+                        TextButton(onClick = {
+                            viewModel.save(
+                                name = name,
+                                description = description,
+                                onDone = { savedId -> onOpenWorkout(savedId, 0L) },
+                                onError = { error = it },
+                            )
+                        }) { Text("+ Добавить") }
+                    },
+                )
+            }
+
+            if (workouts.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        iconRes = R.drawable.ic_dumbbell,
+                        title = "Тренировок пока нет",
+                        subtitle = if (isEdit) {
+                            "Добавьте первый тренировочный день и выберите упражнения"
+                        } else {
+                            "Введите название выше и нажмите кнопку ниже — программа сохранится, и откроется редактор первого дня"
+                        },
+                        actionLabel = "Добавить тренировку",
+                        onAction = {
+                            viewModel.save(
+                                name = name,
+                                description = description,
+                                onDone = { savedId -> onOpenWorkout(savedId, 0L) },
+                                onError = { error = it },
+                            )
+                        },
+                    )
+                }
+            } else {
+                items(workouts, key = { it.workout.id }) { wFull ->
+                    val w = wFull.workout
+                    MyonicCard(
+                        onClick = { onOpenWorkout(programId, w.id) },
+                        contentPadding = PaddingValues(14.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            w.defaultDayOfWeek?.let { d ->
+                                StatusBadge(
+                                    text = DateTimeUtils.dayOfWeekShort(d),
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(w.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    text = RussianPlural.exercises(wFull.exercises.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                painterResource(R.drawable.ic_chevron_right),
+                                contentDescription = "Редактировать день",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(4.dp))
+                if (workouts.isEmpty()) {
+                    Button(
+                        onClick = {
+                            viewModel.save(
+                                name = name,
+                                description = description,
+                                onDone = { savedId -> onOpenWorkout(savedId, 0L) },
+                                onError = { error = it },
+                            )
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) {
+                        Text(
+                            text = if (isEdit) "Добавить тренировку" else "Далее: добавить тренировку",
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(
+                        onClick = { viewModel.save(name, description, { onBack() }, { error = it }) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(if (isEdit) "Сохранить и выйти" else "Сохранить без тренировок") }
+                } else {
+                    Button(
+                        onClick = { viewModel.save(name, description, { onBack() }, { error = it }) },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                    ) { Text("Сохранить и готово", fontWeight = FontWeight.SemiBold) }
+                }
+            }
+
             if (isEdit) {
-                FilledTonalButton(
-                    onClick = { confirmDelete = true },
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                ) { Text("Удалить программу") }
+                item {
+                    FilledTonalButton(
+                        onClick = { confirmDelete = true },
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) { Text("Удалить программу") }
+                }
             }
         }
     }
@@ -1174,7 +1328,10 @@ fun ProgramExerciseEditScreen(
                             onIncrement = { setsText = ((setsText.toIntOrNull() ?: 1) + 1).coerceAtMost(30).toString() },
                             keyboardType = KeyboardType.Number,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
                             StepperField(
                                 label = "Повторы от",
                                 valueText = repsText,
@@ -1182,16 +1339,37 @@ fun ProgramExerciseEditScreen(
                                 onDecrement = { repsText = ((repsText.toIntOrNull() ?: 1) - 1).coerceAtLeast(1).toString() },
                                 onIncrement = { repsText = ((repsText.toIntOrNull() ?: 1) + 1).coerceAtMost(100).toString() },
                                 keyboardType = KeyboardType.Number,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1.25f),
                             )
-                            OutlinedTextField(
-                                value = repsMaxText,
-                                onValueChange = { repsMaxText = it.filter(Char::isDigit) },
-                                label = { Text("До (опц.)") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.weight(0.75f).padding(top = 20.dp),
-                            )
+                            Column(
+                                modifier = Modifier.weight(0.75f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = "До (опц.)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                OutlinedTextField(
+                                    value = repsMaxText,
+                                    onValueChange = { repsMaxText = it.filter(Char::isDigit) },
+                                    placeholder = {
+                                        Text(
+                                            text = "—",
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                                        textAlign = TextAlign.Center,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                         StepperField(
                             label = "Целевой вес (кг, опционально)",

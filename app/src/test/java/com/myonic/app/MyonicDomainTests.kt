@@ -76,9 +76,28 @@ class MyonicDomainTests {
         val peakOpts = opts.copy(includePeakingBlock = true)
         val cycle15 = TexasMethodEngine.generateCycle(peakOpts)
         assertEquals(15, cycle15.size)
+        assertEquals(TexasCyclePhase.PEAKING_1, cycle15[12].phase)
+        assertEquals(TexasCyclePhase.PEAKING_2, cycle15[13].phase)
         assertEquals(TexasCyclePhase.PEAKING_3, cycle15[14].phase)
+
+        // Week 13 (Peaking 1) exact spec compliance
+        val p1d1 = cycle15[12].days[0].exercises
+        assertEquals(5, p1d1.size) // Squat, Bench, AuxPull, AuxArms, AuxCore
+        assertEquals(8.0, p1d1[2].rpe!!, 0.01)
+        assertEquals(5, p1d1[3].sets)
+        assertEquals(5, p1d1[3].reps)
+        assertEquals(8, p1d1[3].repsMax)
+        val p1d2 = cycle15[12].days[1].exercises
+        assertEquals(4, p1d2.size) // Squat 2x5, Bench 2x5, AuxBack 3x5-8, AuxVertPress 2x5-8
+        assertEquals(2, p1d2[1].sets)
+        val p1d3 = cycle15[12].days[2].exercises
+        assertEquals(4, p1d3.size) // Squat, Bench, Deadlift, AuxCore
+
+        // Week 14 (Peaking 2) Day 1 excludes arms/shoulders/core
+        assertEquals(3, cycle15[13].days[0].exercises.size)
         // Week 15 Day 3 is 1RM test (weight null, RPE 10)
         assertNull(cycle15[14].days[2].exercises.first().weightKg)
+        assertEquals(140.0, cycle15[12].days[2].exercises.first().weightKg!!, 0.01) // (120 + 17.5) + 2.5 = 140.0
     }
 
     @Test

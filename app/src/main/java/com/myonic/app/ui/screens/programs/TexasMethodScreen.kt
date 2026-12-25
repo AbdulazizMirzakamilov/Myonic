@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -153,7 +156,11 @@ fun TexasMethodScreen(
     var squatText by remember { mutableStateOf(Formatters.numberCompact(options.squat5Pm)) }
     var benchText by remember { mutableStateOf(Formatters.numberCompact(options.bench5Pm)) }
     var deadliftText by remember { mutableStateOf(Formatters.numberCompact(options.deadlift5Pm)) }
+    var peakSquatText by remember { mutableStateOf("") }
+    var peakBenchText by remember { mutableStateOf("") }
+    var peakDeadliftText by remember { mutableStateOf("") }
     var showAux by remember { mutableStateOf(false) }
+    var showPlateauRules by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var initialized by remember { mutableStateOf(false) }
 
@@ -162,6 +169,9 @@ fun TexasMethodScreen(
             squatText = Formatters.numberCompact(options.squat5Pm)
             benchText = Formatters.numberCompact(options.bench5Pm)
             deadliftText = Formatters.numberCompact(options.deadlift5Pm)
+            peakSquatText = options.peakSquat5PmOverride?.let { Formatters.numberCompact(it) }.orEmpty()
+            peakBenchText = options.peakBench5PmOverride?.let { Formatters.numberCompact(it) }.orEmpty()
+            peakDeadliftText = options.peakDeadlift5PmOverride?.let { Formatters.numberCompact(it) }.orEmpty()
             initialized = true
         }
     }
@@ -177,7 +187,8 @@ fun TexasMethodScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .imePadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -262,6 +273,63 @@ fun TexasMethodScreen(
                                     viewModel.updateOptions { it.copy(includePeakingBlock = checked) }
                                 },
                             )
+                        }
+                        AnimatedVisibility(visible = options.includePeakingBlock) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Свой 5ПМ для пикирования (необязательно; по умолчанию = старт + 17,5 кг)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val decKb = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                                    OutlinedTextField(
+                                        value = peakSquatText,
+                                        onValueChange = { raw ->
+                                            peakSquatText = raw
+                                            val v = if (raw.isBlank()) null else Formatters.parseDecimal(raw)
+                                            if (raw.isBlank() || (v != null && v in 20.0..500.0)) {
+                                                viewModel.updateOptions { it.copy(peakSquat5PmOverride = v) }
+                                            }
+                                        },
+                                        label = { Text("Присед") },
+                                        singleLine = true,
+                                        keyboardOptions = decKb,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OutlinedTextField(
+                                        value = peakBenchText,
+                                        onValueChange = { raw ->
+                                            peakBenchText = raw
+                                            val v = if (raw.isBlank()) null else Formatters.parseDecimal(raw)
+                                            if (raw.isBlank() || (v != null && v in 20.0..500.0)) {
+                                                viewModel.updateOptions { it.copy(peakBench5PmOverride = v) }
+                                            }
+                                        },
+                                        label = { Text("Жим") },
+                                        singleLine = true,
+                                        keyboardOptions = decKb,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OutlinedTextField(
+                                        value = peakDeadliftText,
+                                        onValueChange = { raw ->
+                                            peakDeadliftText = raw
+                                            val v = if (raw.isBlank()) null else Formatters.parseDecimal(raw)
+                                            if (raw.isBlank() || (v != null && v in 20.0..500.0)) {
+                                                viewModel.updateOptions { it.copy(peakDeadlift5PmOverride = v) }
+                                            }
+                                        },
+                                        label = { Text("Тяга") },
+                                        singleLine = true,
+                                        keyboardOptions = decKb,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -377,14 +445,54 @@ fun TexasMethodScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(day.dayType.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                                     day.exercises.forEach { ex ->
-                                        val wText = ex.weightKg?.let { " • ${Formatters.weight(it)}" } ?: " • тест макс."
+                                        val detailText = when {
+                                            ex.weightKg != null && ex.notes.isNotBlank() ->
+                                                " • ${Formatters.weight(ex.weightKg)} • ${ex.notes}"
+                                            ex.weightKg != null ->
+                                                " • ${Formatters.weight(ex.weightKg)}"
+                                            ex.notes.contains("Тест 1ПМ") ->
+                                                " • тест 1ПМ (1–3 попытки)"
+                                            ex.rpe != null && ex.rpeMax != null ->
+                                                " • RPE ${Formatters.rpe(ex.rpe)}–${Formatters.rpe(ex.rpeMax)}"
+                                            ex.rpe != null ->
+                                                " • RPE ${Formatters.rpe(ex.rpe)}"
+                                            else -> ""
+                                        }
                                         val repsText = if (ex.repsMax != null) "${ex.reps}–${ex.repsMax}" else "${ex.reps}"
                                         Text(
-                                            text = "• ${ex.exerciseName}: ${ex.sets}×$repsText$wText",
+                                            text = "• ${ex.exerciseName}: ${ex.sets}×$repsText$detailText",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                MyonicCard(onClick = { showPlateauRules = !showPlateauRules }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text("Правила при застое (плато)", style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = { showPlateauRules = !showPlateauRules }) {
+                            Text(if (showPlateauRules) "Скрыть" else "Открыть")
+                        }
+                    }
+                    AnimatedVisibility(visible = showPlateauRules) {
+                        Column(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TexasMethodEngine.plateauRules.forEach { (title, body) ->
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }

@@ -240,7 +240,12 @@ fun MyonicAppShell(
             }
 
             composable<MyonicRoute.ProgramEdit> {
-                ProgramEditScreen(onBack = { navController.popBackStack() })
+                ProgramEditScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenWorkout = { pId, wId ->
+                        navController.navigate(MyonicRoute.WorkoutEdit(pId, wId))
+                    },
+                )
             }
 
             composable<MyonicRoute.WorkoutEdit> {

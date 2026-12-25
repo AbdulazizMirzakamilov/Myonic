@@ -31,7 +31,7 @@ data class TexasMethodOptions(
     val peakDeadlift5PmOverride: Double? = null,
     val auxPull: String = "Румынская тяга",
     val auxArms: String = "Растянутый суперсет: бицепс+трицепс",
-    val auxBack: String = "Тяга верхнего блока",
+    val auxBack: String = "Тяга верхнего блока узким/широким хватом",
     val auxVertPress: String = "Жим гантелей сидя",
     val auxCore: String = "Молитва в блоке",
     val day1OfWeek: Int = DayOfWeek.MONDAY.value,
@@ -84,10 +84,47 @@ object TexasMethodEngine {
     const val MAX_5PM = 500.0
     const val STEP_KG = 2.5
 
-    val auxPullChoices = listOf("Румынская тяга", "Тяга штанги в наклоне", "Гудморнинг")
-    val auxBackChoices = listOf("Тяга верхнего блока", "Подтягивания", "Тяга нижнего блока")
-    val auxVertPressChoices = listOf("Жим гантелей сидя", "Жим штанги стоя", "Махи гантелей в стороны")
-    val auxCoreChoices = listOf("Молитва в блоке", "Подъём ног в висе", "Планка с отягощением")
+    val auxPullChoices = listOf(
+        "Румынская тяга",
+        "Становая тяга с плинтов (ниже колена)",
+        "Тяга трэп-грифа",
+        "Становая тяга рывковым хватом на прямых ногах",
+        "Обратная гиперэкстензия",
+        "Glute Ham Raise (GHR)",
+    )
+    val auxBackChoices = listOf(
+        "Тяга верхнего блока узким/широким хватом",
+        "Подтягивания",
+        "Вертикальная тяга в хамере",
+        "Тяга пендли",
+        "Тяга в наклоне",
+        "Горизонтальная тяга блока узким/широким хватом",
+    )
+    val auxVertPressChoices = listOf(
+        "Жим гантелей сидя",
+        "Жим штанги стоя",
+        "Армейский жим гирь",
+        "Отжимания в стойке на руках",
+        "Z-жим",
+    )
+    val auxCoreChoices = listOf(
+        "Молитва в блоке",
+        "Копенгагенская планка",
+        "Скручивания лежа на полу",
+        "Подъем ног в висе",
+        "Скручивания на фитболе",
+    )
+
+    val plateauRules = listOf(
+        "День интенсивности (застой в 1×5)" to
+            "1×5 → 2×3 (+2,5 кг/нед) → 3×2 → 5×1 → сброс на 10–15 кг и возврат к 1×5. " +
+            "Правило 6 повторений: сделал 4 → добей 2 (переход на 3×2); сделал 3 → добей 3 (переход на 2×3).",
+        "День объёма (застой в 5×5)" to
+            "Переход на 8×3 с еженедельной прогрессией. Через 3–5 недель возврат к 5×5 " +
+            "с последнего успешного веса (не с рекордов из 8×3!).",
+        "Безопасность в День 3" to
+            "Работа до отказа запрещена. Интенсивность строго ≤ RPE 9.0 (минимум 1 чистый повтор в запасе).",
+    )
 
     fun roundWeight(weightKg: Double, stepKg: Double = STEP_KG): Double {
         if (!weightKg.isFinite() || weightKg <= 0.0) return stepKg
@@ -211,25 +248,40 @@ object TexasMethodEngine {
                     buildList {
                         add(TexasExercisePlan("Приседания со штангой", 3, 3, weightKg = sqD1, restSeconds = 240))
                         add(TexasExercisePlan("Жим лёжа", 3, 3, weightKg = bpD1, restSeconds = 240))
-                        if (options.auxPull.isNotBlank()) add(TexasExercisePlan(options.auxPull, 2, 3, rpe = 7.5, restSeconds = 180))
-                        if (options.auxArms.isNotBlank()) add(TexasExercisePlan(options.auxArms, 3, 8, repsMax = 10, rpe = 8.0, restSeconds = 90))
+                        if (options.auxPull.isNotBlank()) {
+                            add(TexasExercisePlan(options.auxPull, 2, 3, rpe = 8.0, restSeconds = 180))
+                        }
+                        if (options.auxArms.isNotBlank()) {
+                            add(TexasExercisePlan(options.auxArms, 5, 5, repsMax = 8, rpe = 8.0, rpeMax = 9.0, restSeconds = 90))
+                        }
+                        if (options.auxCore.isNotBlank()) {
+                            add(TexasExercisePlan(options.auxCore, 3, 5, repsMax = 8, rpe = 9.0, restSeconds = 90))
+                        }
                     },
                 ),
                 TexasDayPlan(
                     TexasDayType.RECOVERY,
                     buildList {
                         add(TexasExercisePlan("Приседания со штангой", 2, 5, weightKg = sqD2, restSeconds = 180))
-                        add(TexasExercisePlan("Жим лёжа", 3, 5, weightKg = bpD2, restSeconds = 180))
-                        if (options.auxBack.isNotBlank()) add(TexasExercisePlan(options.auxBack, 2, 8, repsMax = 10, rpe = 8.0, restSeconds = 120))
+                        add(TexasExercisePlan("Жим лёжа", 2, 5, weightKg = bpD2, restSeconds = 180))
+                        if (options.auxBack.isNotBlank()) {
+                            add(TexasExercisePlan(options.auxBack, 3, 5, repsMax = 8, rpe = 8.0, rpeMax = 9.0, restSeconds = 120))
+                        }
+                        if (options.auxVertPress.isNotBlank()) {
+                            add(TexasExercisePlan(options.auxVertPress, 2, 5, repsMax = 8, rpe = 8.0, restSeconds = 120))
+                        }
                     },
                 ),
                 TexasDayPlan(
                     TexasDayType.INTENSITY,
-                    listOf(
-                        TexasExercisePlan("Приседания со штангой", 2, 3, weightKg = sqD3, rpe = 9.0, restSeconds = 300),
-                        TexasExercisePlan("Жим лёжа", 2, 3, weightKg = bpD3, rpe = 9.0, restSeconds = 300),
-                        TexasExercisePlan("Становая тяга", 2, 3, weightKg = dlD3, rpe = 9.0, restSeconds = 300),
-                    ),
+                    buildList {
+                        add(TexasExercisePlan("Приседания со штангой", 2, 3, weightKg = sqD3, rpe = 9.0, restSeconds = 300, notes = "≤ RPE 9"))
+                        add(TexasExercisePlan("Жим лёжа", 2, 3, weightKg = bpD3, rpe = 9.0, restSeconds = 300, notes = "≤ RPE 9"))
+                        add(TexasExercisePlan("Становая тяга", 2, 3, weightKg = dlD3, rpe = 9.0, restSeconds = 300, notes = "≤ RPE 9"))
+                        if (options.auxCore.isNotBlank()) {
+                            add(TexasExercisePlan(options.auxCore, 3, 9, repsMax = 12, rpe = 9.0, restSeconds = 90))
+                        }
+                    },
                 ),
             ),
         )
@@ -305,9 +357,9 @@ object TexasMethodEngine {
                 TexasDayPlan(
                     TexasDayType.INTENSITY,
                     listOf(
-                        TexasExercisePlan("Приседания со штангой", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (максимум)"),
-                        TexasExercisePlan("Жим лёжа", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (максимум)"),
-                        TexasExercisePlan("Становая тяга", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (максимум)"),
+                        TexasExercisePlan("Приседания со штангой", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (1–3 попытки на максимум)"),
+                        TexasExercisePlan("Жим лёжа", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (1–3 попытки на максимум)"),
+                        TexasExercisePlan("Становая тяга", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (1–3 попытки на максимум)"),
                     ),
                 ),
             ),
