@@ -27,7 +27,7 @@ import javax.inject.Singleton
 
 @Singleton
 class MyonicNotificationService @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val preferences: AppPreferences,
     private val scheduleRepo: ScheduleRepository,
     private val sessionRepo: WorkoutSessionRepository,
@@ -46,7 +46,13 @@ class MyonicNotificationService @Inject constructor(
 
         val now = ZonedDateTime.now()
         val today: LocalDate = now.toLocalDate()
-        val tomorrow: LocalDate = today.plusDays(1)
+        val upcomingDays = buildMap<LocalDate, List<String>> {
+            for (offset in 0L..NotificationScheduler.LOOKAHEAD_DAYS) {
+                val date = today.plusDays(offset)
+                val names = scheduleRepo.getPlannedWorkoutNamesForDate(date)
+                if (names.isNotEmpty()) put(date, names)
+            }
+        }
 
         val plan = NotificationScheduler.buildPlan(
             NotificationScheduleInput(
@@ -57,8 +63,7 @@ class MyonicNotificationService @Inject constructor(
                 missedMinutesOfDay = settings.missedReminderMinutes,
                 enableWeight = settings.enableWeightReminders,
                 weightMinutesOfDay = settings.weightReminderMinutes,
-                todayPlannedNames = scheduleRepo.getPlannedWorkoutNamesForDate(today),
-                tomorrowPlannedNames = scheduleRepo.getPlannedWorkoutNamesForDate(tomorrow),
+                upcomingDaysPlanned = upcomingDays,
                 hasFinishedWorkoutToday = sessionRepo.hasFinishedWorkoutOn(today),
                 hasMeasurementToday = measurementRepo.hasMeasurementOn(today),
             )
@@ -79,17 +84,57 @@ class MyonicNotificationService @Inject constructor(
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            runCatching {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.triggerAtEpochMillis, pending)
-                } else {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.triggerAtEpochMillis, pending)
-                }
-            }.onFailure {
-                runCatching {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, item.triggerAtEpochMillis, pending)
-                }
+            scheduleAlarmCompat(alarmManager, AlarmManager.RTC_WAKEUP, item.triggerAtEpochMillis, pending)
+        }
+    }
+
+    fun scheduleRestFinishedAlarm(triggerAtElapsedRealtime: Long, sessionId: Long) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = Intent(context, NotificationAlarmReceiver::class.java).apply {
+            putExtra(EXTRA_ID, NotificationCategory.REST_FINISHED.id)
+            putExtra(EXTRA_TITLE, "Отдых завершён")
+            putExtra(EXTRA_BODY, "Пора выполнять следующий подход!")
+            putExtra(EXTRA_CHANNEL, NotificationChannels.REST)
+            putExtra(EXTRA_OPEN_SESSION_ID, sessionId)
+        }
+        val pending = PendingIntent.getBroadcast(
+            context,
+            NotificationCategory.REST_FINISHED.id,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        scheduleAlarmCompat(alarmManager, AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAtElapsedRealtime, pending)
+    }
+
+    fun cancelRestFinishedAlarm() {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = Intent(context, NotificationAlarmReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            NotificationCategory.REST_FINISHED.id,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )
+        if (pending != null) {
+            alarmManager.cancel(pending)
+            pending.cancel()
+        }
+    }
+
+    private fun scheduleAlarmCompat(
+        alarmManager: AlarmManager,
+        type: Int,
+        triggerAt: Long,
+        pending: PendingIntent,
+    ) {
+        runCatching {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(type, triggerAt, pending)
+            } else {
+                alarmManager.setAndAllowWhileIdle(type, triggerAt, pending)
             }
+        }.onFailure {
+            runCatching { alarmManager.setAndAllowWhileIdle(type, triggerAt, pending) }
         }
     }
 
@@ -127,17 +172,31 @@ class MyonicNotificationService @Inject constructor(
         }
     }
 
+    fun showRestFinishedNotification(sessionId: Long) {
+        showImmediate(
+            id = NotificationCategory.REST_FINISHED.id,
+            title = "Отдых завершён",
+            body = "Пора выполнять следующий подход!",
+            channelId = NotificationChannels.REST,
+            openSessionId = sessionId,
+        )
+    }
+
     fun showImmediate(
         id: Int = NotificationCategory.GENERAL.id,
         title: String,
         body: String,
         channelId: String = NotificationChannels.GENERAL,
+        openSessionId: Long = 0L,
     ) {
         NotificationChannels.ensureAll(context)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (!manager.areNotificationsEnabled()) return
         val tapIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (openSessionId > 0L) {
+                putExtra(EXTRA_OPEN_SESSION_ID, openSessionId)
+            }
         }
         val tapPending = PendingIntent.getActivity(
             context,
@@ -153,7 +212,11 @@ class MyonicNotificationService @Inject constructor(
             .setContentIntent(tapPending)
             .setAutoCancel(true)
             .setPriority(
-                if (channelId == NotificationChannels.WORKOUTS || channelId == NotificationChannels.MISSED) {
+                if (
+                    channelId == NotificationChannels.WORKOUTS ||
+                    channelId == NotificationChannels.MISSED ||
+                    channelId == NotificationChannels.REST
+                ) {
                     NotificationCompat.PRIORITY_HIGH
                 } else {
                     NotificationCompat.PRIORITY_DEFAULT
@@ -168,6 +231,7 @@ class MyonicNotificationService @Inject constructor(
         const val EXTRA_TITLE = "notif_title"
         const val EXTRA_BODY = "notif_body"
         const val EXTRA_CHANNEL = "notif_channel"
+        const val EXTRA_OPEN_SESSION_ID = "open_session_id"
 
         fun channelFor(category: NotificationCategory): String = when (category) {
             NotificationCategory.UPCOMING_WORKOUT -> NotificationChannels.WORKOUTS

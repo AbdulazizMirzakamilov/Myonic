@@ -1,15 +1,10 @@
 package com.myonic.app.ui.state
 
-import android.app.NotificationManager
-import android.content.Context
-import androidx.core.app.NotificationCompat
-import com.myonic.app.R
+import android.os.SystemClock
 import com.myonic.app.core.haptics.HapticController
-import com.myonic.app.core.notification.NotificationChannels
+import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.data.repository.WorkoutSessionRepository
-import com.myonic.app.domain.model.NotificationCategory
 import com.myonic.app.ui.navigation.ActiveWorkoutBannerState
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,13 +29,13 @@ data class RestTimerState(
 
 /**
  * Single global controller for the active workout session elapsed timer and rest timer.
- * Eliminates MAUI's dual 1-second timer bug and feeds both ActiveWorkoutMiniPill and ActiveWorkoutScreen.
+ * Uses SystemClock.elapsedRealtime() + AlarmManager backup so rest finishes accurately even in Doze.
  */
 @Singleton
 class ActiveWorkoutController @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val sessionRepository: WorkoutSessionRepository,
     private val haptics: HapticController,
+    private val notificationService: MyonicNotificationService,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -53,7 +48,7 @@ class ActiveWorkoutController @Inject constructor(
     private var activeSessionId: Long = 0L
     private var activeTitle: String = ""
     private var activeStartedAtMillis: Long = 0L
-    private var restEndAtMillis: Long = 0L
+    private var restEndElapsedRealtime: Long = 0L
     private var tickerJob: Job? = null
 
     init {
@@ -64,7 +59,8 @@ class ActiveWorkoutController @Inject constructor(
                     activeTitle = ""
                     activeStartedAtMillis = 0L
                     _restTimer.value = RestTimerState()
-                    restEndAtMillis = 0L
+                    restEndElapsedRealtime = 0L
+                    notificationService.cancelRestFinishedAlarm()
                     _bannerState.value = null
                     stopTickerIfIdle()
                 } else {
@@ -80,8 +76,9 @@ class ActiveWorkoutController @Inject constructor(
 
     fun startRestTimer(seconds: Int) {
         val clamped = seconds.coerceIn(5, 600)
-        restEndAtMillis = System.currentTimeMillis() + clamped * 1000L
+        restEndElapsedRealtime = SystemClock.elapsedRealtime() + clamped * 1000L
         _restTimer.value = RestTimerState(remainingSeconds = clamped, totalSeconds = clamped, isPaused = false)
+        notificationService.scheduleRestFinishedAlarm(restEndElapsedRealtime, activeSessionId)
         emitNow()
         ensureTicker()
     }
@@ -103,12 +100,19 @@ class ActiveWorkoutController @Inject constructor(
                 emitNow()
             }
         } else {
-            restEndAtMillis += deltaSeconds * 1000L
-            val nextRem = ((restEndAtMillis - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceAtLeast(0)
+            restEndElapsedRealtime += deltaSeconds * 1000L
+            val nextRem = ((restEndElapsedRealtime - SystemClock.elapsedRealtime() + 999L) / 1000L)
+                .toInt()
+                .coerceAtLeast(0)
             if (nextRem == 0) {
                 skipRestTimer()
             } else {
-                _restTimer.value = RestTimerState(remainingSeconds = nextRem, totalSeconds = maxOf(nextTotal, nextRem), isPaused = false)
+                _restTimer.value = RestTimerState(
+                    remainingSeconds = nextRem,
+                    totalSeconds = maxOf(nextTotal, nextRem),
+                    isPaused = false,
+                )
+                notificationService.scheduleRestFinishedAlarm(restEndElapsedRealtime, activeSessionId)
                 emitNow()
             }
         }
@@ -118,18 +122,23 @@ class ActiveWorkoutController @Inject constructor(
         val current = _restTimer.value
         if (!current.isRunning) return
         if (current.isPaused) {
-            restEndAtMillis = System.currentTimeMillis() + current.remainingSeconds * 1000L
+            restEndElapsedRealtime = SystemClock.elapsedRealtime() + current.remainingSeconds * 1000L
             _restTimer.value = current.copy(isPaused = false)
+            notificationService.scheduleRestFinishedAlarm(restEndElapsedRealtime, activeSessionId)
             ensureTicker()
         } else {
-            val rem = ((restEndAtMillis - System.currentTimeMillis() + 999L) / 1000L).toInt().coerceAtLeast(0)
+            val rem = ((restEndElapsedRealtime - SystemClock.elapsedRealtime() + 999L) / 1000L)
+                .toInt()
+                .coerceAtLeast(0)
+            notificationService.cancelRestFinishedAlarm()
             _restTimer.value = current.copy(remainingSeconds = rem, isPaused = true)
         }
         emitNow()
     }
 
     fun skipRestTimer() {
-        restEndAtMillis = 0L
+        restEndElapsedRealtime = 0L
+        notificationService.cancelRestFinishedAlarm()
         _restTimer.value = RestTimerState()
         emitNow()
         stopTickerIfIdle()
@@ -162,33 +171,19 @@ class ActiveWorkoutController @Inject constructor(
     private fun tick() {
         val currentRest = _restTimer.value
         if (currentRest.isRunning && !currentRest.isPaused) {
-            val rem = ((restEndAtMillis - System.currentTimeMillis() + 999L) / 1000L).toInt()
+            val rem = ((restEndElapsedRealtime - SystemClock.elapsedRealtime() + 999L) / 1000L).toInt()
             if (rem <= 0) {
-                restEndAtMillis = 0L
+                restEndElapsedRealtime = 0L
                 _restTimer.value = RestTimerState()
-                onRestFinished()
+                notificationService.cancelRestFinishedAlarm()
+                haptics.timerDone()
+                notificationService.showRestFinishedNotification(activeSessionId)
             } else {
                 _restTimer.value = currentRest.copy(remainingSeconds = rem)
             }
         }
         emitNow()
         stopTickerIfIdle()
-    }
-
-    private fun onRestFinished() {
-        haptics.timerDone()
-        runCatching {
-            val manager = context.getSystemService(NotificationManager::class.java) ?: return
-            if (!manager.areNotificationsEnabled()) return
-            val notification = NotificationCompat.Builder(context, NotificationChannels.REST)
-                .setSmallIcon(R.drawable.ic_notification_myonic)
-                .setContentTitle("Отдых завершён")
-                .setContentText("Пора выполнять следующий подход!")
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .build()
-            manager.notify(NotificationCategory.REST_FINISHED.id, notification)
-        }
     }
 
     private fun emitNow() {

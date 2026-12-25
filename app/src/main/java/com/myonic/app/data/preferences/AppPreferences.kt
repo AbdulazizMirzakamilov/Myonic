@@ -6,13 +6,16 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -71,7 +74,11 @@ class AppPreferences @Inject constructor(
         val EXPANDED_PROGRAMS = stringPreferencesKey("expanded_program_ids")
     }
 
-    val settings: Flow<UserSettings> = context.myonicDataStore.data.map { prefs ->
+    val settings: Flow<UserSettings> = context.myonicDataStore.data
+        .catch { err ->
+            if (err is IOException) emit(emptyPreferences()) else throw err
+        }
+        .map { prefs ->
         val expandedRaw = prefs[Keys.EXPANDED_PROGRAMS].orEmpty()
         val expandedIds = if (expandedRaw.isBlank()) {
             emptySet()

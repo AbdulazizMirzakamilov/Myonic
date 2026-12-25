@@ -9,7 +9,7 @@ val TealDeepDark = Color(0xFF042325)
 val TealMidnight = Color(0xFF012F37)
 val TealSurfaceDark = Color(0xFF0A3234)
 val TealContainerDark = Color(0xFF0E4548)
-val TealContainerHighDark = Color(0xFF14575A)
+val TealContainerHighDark = Color(0xFF0E4346)
 val TealContainerHighestDark = Color(0xFF163A3C)
 val AquaBright = Color(0xFF16C7C7)
 val AquaElectric = Color(0xFF0AFDFE)
@@ -43,14 +43,14 @@ val AmoledSurfaceHigh = Color(0xFF1A2728)
 val AmoledSurfaceHighest = Color(0xFF1A2829)
 val AmoledOutlineVariant = Color(0xFF2D484A)
 
-// Semantic status colors (consistent across themes, harmonized for contrast)
-val StatusEmeraldLight = Color(0xFF1E9B6C)
+// Semantic status colors (harmonized for WCAG contrast on light and dark containers)
+val StatusEmeraldLight = Color(0xFF11704B)
 val StatusEmeraldDark = Color(0xFF4CD99B)
-val StatusWarningLight = Color(0xFFD96D1F)
+val StatusWarningLight = Color(0xFF9F4808)
 val StatusWarningDark = Color(0xFFFFA55C)
-val StatusCrimsonLight = Color(0xFFD14545)
+val StatusCrimsonLight = Color(0xFFB02A2A)
 val StatusCrimsonDark = Color(0xFFFF7B7B)
-val StatusPlannedLight = Color(0xFF0A8789)
+val StatusPlannedLight = Color(0xFF066466)
 val StatusPlannedDark = Color(0xFF3AD8D8)
 
 @Immutable
@@ -79,9 +79,9 @@ val LightSemanticColors = MyonicSemanticColors(
     missedContainer = Color(0xFFFDE4E4),
     planned = StatusPlannedLight,
     plannedContainer = Color(0xFFD8F3F3),
-    prAccent = Color(0xFFD97706),
+    prAccent = Color(0xFF9A4D00),
     chartPrimary = TealDeep,
-    chartAccent = AquaBright,
+    chartAccent = Color(0xFF0A8F92),
 )
 
 val DarkSemanticColors = MyonicSemanticColors(

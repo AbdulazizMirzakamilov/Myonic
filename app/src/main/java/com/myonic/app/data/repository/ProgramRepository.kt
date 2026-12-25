@@ -400,7 +400,9 @@ class ProgramRepository @Inject constructor(
         val cycle = programDao.getCycleForProgram(programId) ?: return
         val options = runCatching {
             json.decodeFromString(TexasMethodOptions.serializer(), cycle.configJson)
-        }.getOrElse { TexasMethodOptions() }
+        }.getOrElse {
+            throw IllegalStateException("Не удалось прочитать настройки цикла программы")
+        }
         saveTexasMethodProgram(programId, options, weekIndex.coerceIn(1, options.totalWeeks))
     }
 

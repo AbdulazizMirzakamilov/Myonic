@@ -178,10 +178,14 @@ class WorkoutSessionRepository @Inject constructor(
         scheduledWorkoutId: Long? = null,
     ): Long = db.withTransaction {
         val pw = programDao.getWorkoutById(programWorkoutId) ?: error("Тренировка не найдена")
+        val resolvedScheduledId = scheduledWorkoutId
+            ?: scheduleDao.getByWorkoutAndDate(programWorkoutId, LocalDate.now().toEpochDay())
+                ?.takeIf { it.status == ScheduledWorkoutStatus.PLANNED.dbValue }
+                ?.id
         val now = System.currentTimeMillis()
         val sessionId = sessionDao.insertSession(
             WorkoutSessionEntity(
-                scheduledWorkoutId = scheduledWorkoutId,
+                scheduledWorkoutId = resolvedScheduledId,
                 title = pw.name,
                 startedAtMillis = now,
                 finishedAtMillis = null,

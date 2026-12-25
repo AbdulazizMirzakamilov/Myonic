@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -730,6 +731,7 @@ fun ProgramEditScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding(), bottom = innerPadding.calculateBottomPadding())
+                .imePadding()
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -842,7 +844,8 @@ fun WorkoutEditScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .imePadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -1144,7 +1147,8 @@ fun ProgramExerciseEditScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .imePadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -1253,7 +1257,7 @@ fun ProgramExerciseEditScreen(
                             repsMax = repsMaxText.toIntOrNull(),
                             weight = Formatters.parseDecimal(weightText),
                             rpe = selectedRpe,
-                            rpeMax = null,
+                            rpeMax = existing?.rpeMax?.takeIf { max -> selectedRpe != null && max > selectedRpe!! },
                             restSeconds = restText.toIntOrNull()?.takeIf { it > 0 },
                             notes = notes,
                             onSaved = onBack,

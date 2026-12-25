@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -51,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -374,9 +377,11 @@ fun GoalEditScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var initializedFromDb by remember { mutableStateOf(false) }
 
     LaunchedEffect(loaded, exercises) {
-        loaded?.let { g ->
+        val g = loaded ?: return@LaunchedEffect
+        if (!initializedFromDb) {
             type = g.type
             title = g.title
             startText = Formatters.numberCompact(g.startValue)
@@ -385,9 +390,10 @@ fun GoalEditScreen(
             g.targetDate?.let { targetDate = it }
             notes = g.notes
             BodyPartMetric.fromKey(g.bodyPart)?.let { bodyPart = it }
-            if (g.exerciseId != null) {
-                selectedEx = exercises.firstOrNull { it.id == g.exerciseId }
-            }
+            initializedFromDb = true
+        }
+        if (selectedEx == null && g.exerciseId != null) {
+            selectedEx = exercises.firstOrNull { it.id == g.exerciseId }
         }
     }
 
@@ -402,7 +408,8 @@ fun GoalEditScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .imePadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -479,6 +486,7 @@ fun GoalEditScreen(
                                 onValueChange = { startText = it },
                                 label = { Text("Старт") },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f),
                             )
@@ -487,6 +495,7 @@ fun GoalEditScreen(
                                 onValueChange = { targetText = it },
                                 label = { Text("Цель") },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f),
                             )
@@ -536,29 +545,41 @@ fun GoalEditScreen(
                             error = "Выберите упражнение"
                             return@Button
                         }
+                        val currentVal = loaded?.currentValue ?: start
+                        val draft = GoalModel(
+                            id = viewModel.goalId,
+                            title = title.ifBlank {
+                                when (type) {
+                                    GoalType.EXERCISE_WEIGHT -> "${selectedEx?.name ?: "Упражнение"} ${Formatters.numberCompact(target)} кг"
+                                    GoalType.BODY_WEIGHT -> "Вес тела ${Formatters.numberCompact(target)} кг"
+                                    GoalType.BODY_MEASUREMENT -> "${bodyPart.label} ${Formatters.numberCompact(target)} ${bodyPart.unit}"
+                                    GoalType.WORKOUTS_FREQUENCY -> "${Formatters.numberCompact(target)} тренировок в месяц"
+                                }
+                            },
+                            type = type,
+                            exerciseId = selectedEx?.id ?: loaded?.exerciseId,
+                            exerciseName = selectedEx?.name ?: loaded?.exerciseName,
+                            bodyPart = bodyPart.key,
+                            startValue = start,
+                            targetValue = target,
+                            currentValue = currentVal,
+                            targetDate = if (hasDeadline) targetDate else null,
+                            status = loaded?.status ?: GoalStatus.ACTIVE,
+                            notes = notes,
+                            createdAtEpochMillis = loaded?.createdAtEpochMillis ?: 0L,
+                            achievedAtEpochMillis = loaded?.achievedAtEpochMillis,
+                        )
+                        val resolvedStatus = when {
+                            draft.isTargetMet -> GoalStatus.ACHIEVED
+                            loaded?.status == GoalStatus.ACHIEVED -> GoalStatus.ACTIVE
+                            else -> draft.status
+                        }
                         viewModel.save(
-                            GoalModel(
-                                id = viewModel.goalId,
-                                title = title.ifBlank {
-                                    when (type) {
-                                        GoalType.EXERCISE_WEIGHT -> "${selectedEx?.name ?: "Упражнение"} ${Formatters.numberCompact(target)} кг"
-                                        GoalType.BODY_WEIGHT -> "Вес тела ${Formatters.numberCompact(target)} кг"
-                                        GoalType.BODY_MEASUREMENT -> "${bodyPart.label} ${Formatters.numberCompact(target)} ${bodyPart.unit}"
-                                        GoalType.WORKOUTS_FREQUENCY -> "${Formatters.numberCompact(target)} тренировок в месяц"
-                                    }
-                                },
-                                type = type,
-                                exerciseId = selectedEx?.id ?: loaded?.exerciseId,
-                                exerciseName = selectedEx?.name ?: loaded?.exerciseName,
-                                bodyPart = bodyPart.key,
-                                startValue = start,
-                                targetValue = target,
-                                currentValue = loaded?.currentValue ?: start,
-                                targetDate = if (hasDeadline) targetDate else null,
-                                status = loaded?.status ?: GoalStatus.ACTIVE,
-                                notes = notes,
-                                createdAtEpochMillis = loaded?.createdAtEpochMillis ?: 0L,
-                                achievedAtEpochMillis = loaded?.achievedAtEpochMillis,
+                            draft.copy(
+                                status = resolvedStatus,
+                                achievedAtEpochMillis = if (resolvedStatus == GoalStatus.ACHIEVED) {
+                                    loaded?.achievedAtEpochMillis ?: System.currentTimeMillis()
+                                } else null,
                             ),
                             onDone = onBack,
                             onError = { error = it },
@@ -801,7 +822,8 @@ fun BodyMeasurementEditScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
+                .padding(top = innerPadding.calculateTopPadding())
+                .imePadding(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -839,6 +861,7 @@ fun BodyMeasurementEditScreen(
                                 onValueChange = { bodyFatText = it },
                                 label = { Text("Жир, %") },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(0.75f),
                             )
@@ -850,19 +873,20 @@ fun BodyMeasurementEditScreen(
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Обхваты (см, опционально)", style = MaterialTheme.typography.titleSmall)
+                        val decKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(neckText, { neckText = it }, label = { Text("Шея") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
-                            OutlinedTextField(chestText, { chestText = it }, label = { Text("Грудь") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(neckText, { neckText = it }, label = { Text("Шея") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(chestText, { chestText = it }, label = { Text("Грудь") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(waistText, { waistText = it }, label = { Text("Талия") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
-                            OutlinedTextField(hipsText, { hipsText = it }, label = { Text("Бёдра") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(waistText, { waistText = it }, label = { Text("Талия") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(hipsText, { hipsText = it }, label = { Text("Бёдра") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(bicepsText, { bicepsText = it }, label = { Text("Бицепс") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
-                            OutlinedTextField(thighText, { thighText = it }, label = { Text("Бедро") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(bicepsText, { bicepsText = it }, label = { Text("Бицепс") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(thighText, { thighText = it }, label = { Text("Бедро") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                         }
-                        OutlinedTextField(calfText, { calfText = it }, label = { Text("Икры") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(calfText, { calfText = it }, label = { Text("Икры") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(notes, { notes = it }, label = { Text("Заметки") }, minLines = 2, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                         error?.let {
                             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

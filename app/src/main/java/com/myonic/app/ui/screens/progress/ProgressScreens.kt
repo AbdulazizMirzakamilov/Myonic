@@ -664,7 +664,7 @@ fun PersonalRecordsScreen(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            list.sortedByDescending { it.weight }.take(4).forEach { rec ->
+                            list.sortedByDescending { it.weight }.forEach { rec ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,

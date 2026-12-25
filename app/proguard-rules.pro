@@ -25,4 +25,8 @@
 -keep,includedescriptorclasses class com.myonic.app.ui.navigation.**$$serializer { *; }
 -keepclassmembers class com.myonic.app.ui.navigation.** {
     *** Companion;
+    public static final ** INSTANCE;
+}
+-keepclasseswithmembers class com.myonic.app.ui.navigation.** {
+    kotlinx.serialization.KSerializer serializer(...);
 }

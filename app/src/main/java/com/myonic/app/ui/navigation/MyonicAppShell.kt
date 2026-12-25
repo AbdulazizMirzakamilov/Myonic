@@ -29,11 +29,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import com.myonic.app.ui.screens.exercises.ExerciseDetailScreen
 import com.myonic.app.ui.screens.exercises.ExerciseEditScreen
 import com.myonic.app.ui.screens.exercises.ExercisesScreen
@@ -61,19 +64,36 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun MyonicAppShell(
-    bannerState: ActiveWorkoutBannerState?,
+    bannerStateFlow: StateFlow<ActiveWorkoutBannerState?>,
+    openSessionRequest: StateFlow<Long?>,
+    onConsumeOpenSession: () -> Unit,
     onSkipRest: () -> Unit,
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val dest = backStack?.destination
 
+    val pendingOpenSession by openSessionRequest.collectAsStateWithLifecycle()
+    val hasBanner by remember(bannerStateFlow) {
+        bannerStateFlow.map { it != null }
+    }.collectAsStateWithLifecycle(initialValue = bannerStateFlow.value != null)
+
     var selectedTabOrdinal by rememberSaveable { mutableIntStateOf(BottomTab.SCHEDULE.ordinal) }
     val currentTab = BottomTab.entries[selectedTabOrdinal.coerceIn(0, BottomTab.entries.lastIndex)]
     var visitedTabs by remember { mutableStateOf(setOf(currentTab)) }
 
     val showDock = dest == null || dest.hasRoute<MyonicRoute.Schedule>()
-    val bottomClearance = if (bannerState != null) 172.dp else 96.dp
+    val bottomClearance = if (hasBanner) 172.dp else 96.dp
+
+    LaunchedEffect(pendingOpenSession) {
+        val targetId = pendingOpenSession ?: return@LaunchedEffect
+        onConsumeOpenSession()
+        if (targetId > 0L) {
+            navController.navigate(MyonicRoute.ActiveWorkout(targetId)) {
+                launchSingleTop = true
+            }
+        }
+    }
 
     fun switchTab(tab: BottomTab) {
         if (tab !in visitedTabs) {
@@ -260,7 +280,10 @@ fun MyonicAppShell(
                 ExerciseEditScreen(
                     onBack = { navController.popBackStack() },
                     onDeleted = {
-                        navController.popBackStack<MyonicRoute.Exercises>(inclusive = false)
+                        if (!navController.popBackStack<MyonicRoute.Exercises>(inclusive = false)) {
+                            navController.popBackStack()
+                            navController.popBackStack()
+                        }
                     },
                 )
             }
@@ -290,8 +313,8 @@ fun MyonicAppShell(
                     .padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ActiveWorkoutMiniPill(
-                    state = bannerState,
+                ActiveWorkoutBannerSlot(
+                    bannerStateFlow = bannerStateFlow,
                     onOpenWorkout = { id -> navController.navigate(MyonicRoute.ActiveWorkout(id)) },
                     onSkipRest = onSkipRest,
                 )
@@ -302,6 +325,20 @@ fun MyonicAppShell(
             }
         }
     }
+}
+
+@Composable
+private fun ActiveWorkoutBannerSlot(
+    bannerStateFlow: StateFlow<ActiveWorkoutBannerState?>,
+    onOpenWorkout: (Long) -> Unit,
+    onSkipRest: () -> Unit,
+) {
+    val bannerState by bannerStateFlow.collectAsStateWithLifecycle()
+    ActiveWorkoutMiniPill(
+        state = bannerState,
+        onOpenWorkout = onOpenWorkout,
+        onSkipRest = onSkipRest,
+    )
 }
 
 @Composable

@@ -1,6 +1,6 @@
 package com.myonic.app.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -8,13 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +31,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.myonic.app.core.format.Formatters
@@ -40,8 +43,8 @@ import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.domain.model.WeeklyVolumePoint
 import com.myonic.app.domain.model.WeightDataPoint
 import com.myonic.app.ui.theme.MyonicTheme
+import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 @Composable
 fun WeeklyVolumeBarChart(
@@ -62,13 +65,20 @@ fun WeeklyVolumeBarChart(
 
     val maxVol = max(1.0, points.maxOf { it.volumeKg })
     val peakIdx = points.indices.maxByOrNull { points[it].volumeKg } ?: -1
-    val progress by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 260f),
-        label = "volumeBarAnim",
-    )
+    val progress = remember(points) { Animatable(0f) }
+    LaunchedEffect(points) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 240f))
+    }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val summaryDesc = "График объёма по неделям, пик ${Formatters.volume(points[peakIdx].volumeKg)}"
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = summaryDesc },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         val activePoint = selectedIdx?.let { points.getOrNull(it) } ?: points.getOrNull(peakIdx)
         if (activePoint != null) {
             Row(
@@ -103,19 +113,24 @@ fun WeeklyVolumeBarChart(
                 },
         ) {
             val slot = size.width / points.size.coerceAtLeast(1)
-            val barWidth = (slot * 0.56f).coerceIn(8f, 44f)
-            val topPad = 12f
-            val bottomPad = 6f
-            val usableH = (size.height - topPad - bottomPad).coerceAtLeast(10f)
+            val minBar = 4.dp.toPx()
+            val maxBar = 28.dp.toPx()
+            val barWidth = (slot * 0.56f).coerceIn(minBar, maxBar)
+            val topPad = 6.dp.toPx()
+            val bottomPad = 3.dp.toPx()
+            val corner = 6.dp.toPx()
+            val emptyH = 4.dp.toPx()
+            val minFilledH = 6.dp.toPx()
+            val usableH = (size.height - topPad - bottomPad).coerceAtLeast(8.dp.toPx())
+            val pVal = progress.value
 
             points.forEachIndexed { idx, p ->
                 val x = idx * slot + (slot - barWidth) / 2f
-                val ratio = (p.volumeKg / maxVol).toFloat().coerceIn(0f, 1f) * progress
-                val h = if (p.volumeKg <= 0.0) 8f else max(12f, usableH * ratio)
+                val ratio = (p.volumeKg / maxVol).toFloat().coerceIn(0f, 1f) * pVal
+                val h = if (p.volumeKg <= 0.0) emptyH else max(minFilledH, usableH * ratio)
                 val color = when {
                     p.volumeKg <= 0.0 -> trackColor
-                    selectedIdx == idx -> accentColor
-                    idx == peakIdx -> accentColor
+                    selectedIdx == idx || idx == peakIdx -> accentColor
                     else -> primaryColor
                 }.copy(alpha = if (selectedIdx == null || selectedIdx == idx) 1f else 0.45f)
 
@@ -123,28 +138,12 @@ fun WeeklyVolumeBarChart(
                     color = color,
                     topLeft = Offset(x, size.height - bottomPad - h),
                     size = Size(barWidth, h),
-                    cornerRadius = CornerRadius(12f, 12f),
+                    cornerRadius = CornerRadius(corner, corner),
                 )
             }
         }
 
-        // X-axis decimated labels
-        val step = when {
-            points.size <= 6 -> 1
-            points.size <= 10 -> 2
-            else -> 3
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            points.forEachIndexed { idx, p ->
-                if (idx % step == 0 || idx == points.lastIndex) {
-                    Text(
-                        text = p.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selectedIdx == idx) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        WeekAxisLabels(points = points, selectedIdx = selectedIdx)
     }
 }
 
@@ -167,13 +166,20 @@ fun WeeklyFrequencyChart(
     }
 
     val yMax = max(4, points.maxOf { it.workoutsCount }).toFloat()
-    val progress by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 260f),
-        label = "freqBarAnim",
-    )
+    val progress = remember(points) { Animatable(0f) }
+    LaunchedEffect(points) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 240f))
+    }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "График частоты тренировок, в среднем ${Formatters.numberCompact(avgPerWeek)} в неделю"
+            },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -206,33 +212,74 @@ fun WeeklyFrequencyChart(
                 },
         ) {
             val slot = size.width / points.size.coerceAtLeast(1)
-            val barWidth = (slot * 0.56f).coerceIn(8f, 40f)
-            val topPad = 12f
-            val bottomPad = 6f
-            val usableH = (size.height - topPad - bottomPad).coerceAtLeast(10f)
+            val barWidth = (slot * 0.56f).coerceIn(4.dp.toPx(), 24.dp.toPx())
+            val topPad = 6.dp.toPx()
+            val bottomPad = 3.dp.toPx()
+            val corner = 5.dp.toPx()
+            val emptyH = 4.dp.toPx()
+            val minFilledH = 6.dp.toPx()
+            val usableH = (size.height - topPad - bottomPad).coerceAtLeast(8.dp.toPx())
+            val pVal = progress.value
 
             points.forEachIndexed { idx, p ->
                 val x = idx * slot + (slot - barWidth) / 2f
-                val ratio = (p.workoutsCount / yMax).coerceIn(0f, 1f) * progress
-                val h = if (p.workoutsCount == 0) 8f else max(12f, usableH * ratio)
+                val ratio = (p.workoutsCount / yMax).coerceIn(0f, 1f) * pVal
+                val h = if (p.workoutsCount == 0) emptyH else max(minFilledH, usableH * ratio)
                 drawRoundRect(
                     color = (if (p.workoutsCount == 0) trackColor else barColor)
                         .copy(alpha = if (selectedIdx == null || selectedIdx == idx) 1f else 0.45f),
                     topLeft = Offset(x, size.height - bottomPad - h),
                     size = Size(barWidth, h),
-                    cornerRadius = CornerRadius(10f, 10f),
+                    cornerRadius = CornerRadius(corner, corner),
                 )
             }
 
             if (avgPerWeek > 0.0) {
                 val avgY = size.height - bottomPad - (avgPerWeek.toFloat() / yMax).coerceIn(0f, 1f) * usableH
+                val dash = 6.dp.toPx()
+                val gap = 4.dp.toPx()
                 drawLine(
                     color = avgLineColor,
                     start = Offset(0f, avgY),
                     end = Offset(size.width, avgY),
-                    strokeWidth = 3f,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, gap)),
                 )
+            }
+        }
+
+        WeekAxisLabels(points = points, selectedIdx = selectedIdx)
+    }
+}
+
+@Composable
+private fun WeekAxisLabels(
+    points: List<WeeklyVolumePoint>,
+    selectedIdx: Int?,
+) {
+    val step = when {
+        points.size <= 6 -> 1
+        points.size <= 10 -> 2
+        else -> 3
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        points.forEachIndexed { idx, p ->
+            val showLabel = idx % step == 0 || idx == points.lastIndex || selectedIdx == idx
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (showLabel) {
+                    Text(
+                        text = p.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selectedIdx == idx) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
             }
         }
     }
@@ -248,7 +295,7 @@ fun WeightTrendChart(
     val lineColor = semantic.chartPrimary
     val dotFill = MaterialTheme.colorScheme.surfaceContainerLow
     val accentColor = semantic.chartAccent
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
     var selectedIdx by remember(points) { mutableStateOf<Int?>(null) }
 
     if (points.isEmpty()) {
@@ -262,7 +309,33 @@ fun WeightTrendChart(
     val lo = minVal - padRange
     val hi = maxVal + padRange
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val minDay = points.first().date.toEpochDay()
+    val maxDay = points.last().date.toEpochDay()
+    val daySpan = (maxDay - minDay).coerceAtLeast(1L)
+
+    fun xFraction(idx: Int): Float {
+        if (points.size == 1) return 0.5f
+        return if (maxDay > minDay) {
+            ((points[idx].date.toEpochDay() - minDay).toFloat() / daySpan.toFloat()).coerceIn(0f, 1f)
+        } else {
+            idx.toFloat() / points.lastIndex.toFloat()
+        }
+    }
+
+    val progress = remember(points) { Animatable(0f) }
+    LaunchedEffect(points) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, spring(dampingRatio = 0.88f, stiffness = 220f))
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "График веса тела от ${Formatters.weight(minVal)} до ${Formatters.weight(maxVal)}"
+            },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         val active = selectedIdx?.let { points.getOrNull(it) } ?: points.last()
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -291,28 +364,42 @@ fun WeightTrendChart(
                         if (points.size == 1) {
                             selectedIdx = 0
                         } else {
-                            val padX = 16f
+                            val padX = 10.dp.toPx()
                             val usableW = (size.width - padX * 2).coerceAtLeast(1f)
                             val frac = ((offset.x - padX) / usableW).coerceIn(0f, 1f)
-                            val idx = (frac * points.lastIndex).roundToInt().coerceIn(0, points.lastIndex)
-                            selectedIdx = if (selectedIdx == idx) null else idx
+                            val nearest = points.indices.minByOrNull { abs(xFraction(it) - frac) } ?: 0
+                            selectedIdx = if (selectedIdx == nearest) null else nearest
                         }
                     }
                 },
         ) {
-            val padX = 16f
-            val padY = 18f
+            val padX = 10.dp.toPx()
+            val padY = 12.dp.toPx()
+            val gridStroke = 1.dp.toPx()
+            val lineStroke = 2.5.dp.toPx()
+            val haloRadius = 8.dp.toPx()
+            val dotRadius = 3.5.dp.toPx()
+            val selectedDotRadius = 5.dp.toPx()
+            val innerDotRadius = 1.75.dp.toPx()
+            val selectedInnerRadius = 2.25.dp.toPx()
             val usableW = (size.width - padX * 2).coerceAtLeast(1f)
             val usableH = (size.height - padY * 2).coerceAtLeast(1f)
+            val pVal = progress.value
 
-            // Horizontal reference lines
-            drawLine(gridColor, Offset(padX, padY), Offset(size.width - padX, padY), strokeWidth = 1.5f)
-            drawLine(gridColor, Offset(padX, size.height - padY), Offset(size.width - padX, size.height - padY), strokeWidth = 1.5f)
+            drawLine(gridColor, Offset(padX, padY), Offset(size.width - padX, padY), strokeWidth = gridStroke)
+            drawLine(
+                gridColor,
+                Offset(padX, size.height - padY),
+                Offset(size.width - padX, size.height - padY),
+                strokeWidth = gridStroke,
+            )
 
             val coords = points.mapIndexed { idx, p ->
-                val x = if (points.size == 1) size.width / 2f else padX + usableW * idx.toFloat() / points.lastIndex.toFloat()
+                val x = if (points.size == 1) size.width / 2f else padX + usableW * xFraction(idx)
                 val yNorm = ((p.weightKg - lo) / (hi - lo)).toFloat().coerceIn(0f, 1f)
-                val y = size.height - padY - yNorm * usableH
+                val baseY = size.height - padY
+                val targetY = baseY - yNorm * usableH
+                val y = baseY - (baseY - targetY) * pVal
                 Offset(x, y)
             }
 
@@ -335,7 +422,7 @@ fun WeightTrendChart(
                 drawPath(
                     path = areaPath,
                     brush = Brush.verticalGradient(
-                        colors = listOf(accentColor.copy(alpha = 0.28f), accentColor.copy(alpha = 0.02f)),
+                        colors = listOf(accentColor.copy(alpha = 0.25f), accentColor.copy(alpha = 0.02f)),
                         startY = padY,
                         endY = size.height - padY,
                     ),
@@ -343,17 +430,25 @@ fun WeightTrendChart(
                 drawPath(
                     path = linePath,
                     color = lineColor,
-                    style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    style = Stroke(width = lineStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
 
             coords.forEachIndexed { idx, c ->
                 val isSelected = selectedIdx == idx || (selectedIdx == null && idx == coords.lastIndex)
                 if (isSelected) {
-                    drawCircle(color = accentColor.copy(alpha = 0.25f), radius = 16f, center = c)
+                    drawCircle(color = accentColor.copy(alpha = 0.25f), radius = haloRadius, center = c)
                 }
-                drawCircle(color = if (isSelected) accentColor else lineColor, radius = if (isSelected) 9f else 6f, center = c)
-                drawCircle(color = dotFill, radius = if (isSelected) 4f else 3f, center = c)
+                drawCircle(
+                    color = if (isSelected) accentColor else lineColor,
+                    radius = if (isSelected) selectedDotRadius else dotRadius,
+                    center = c,
+                )
+                drawCircle(
+                    color = dotFill,
+                    radius = if (isSelected) selectedInnerRadius else innerDotRadius,
+                    center = c,
+                )
             }
         }
 
@@ -388,7 +483,9 @@ fun SparklineChart(
     val span = (maxV - minV).takeIf { it > 0.001 } ?: 1.0
 
     Canvas(modifier = modifier.fillMaxWidth().height(height)) {
-        val pad = 6f
+        val pad = 4.dp.toPx()
+        val stroke = 2.dp.toPx()
+        val endRadius = 3.dp.toPx()
         val usableW = (size.width - pad * 2).coerceAtLeast(1f)
         val usableH = (size.height - pad * 2).coerceAtLeast(1f)
         val path = Path()
@@ -400,11 +497,11 @@ fun SparklineChart(
         drawPath(
             path = path,
             color = lineColor,
-            style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
         val lastX = pad + usableW
         val lastY = size.height - pad - ((values.last() - minV) / span).toFloat() * usableH
-        drawCircle(color = lineColor, radius = 6f, center = Offset(lastX, lastY))
+        drawCircle(color = lineColor, radius = endRadius, center = Offset(lastX, lastY))
     }
 }
 

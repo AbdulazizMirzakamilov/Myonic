@@ -264,7 +264,7 @@ class ScheduleRepository @Inject constructor(
                 )
             }
             sessionDao.repointScheduledWorkout(current.id, conflict.id)
-            scheduleDao.deleteById(current.id)
+            scheduleDao.updateStatus(current.id, ScheduledWorkoutStatus.CANCELLED.dbValue)
         } else {
             scheduleDao.update(
                 current.copy(

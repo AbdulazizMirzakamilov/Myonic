@@ -155,10 +155,29 @@ class MyonicDomainTests {
                 hasMeasurementToday = true,
             )
         )
-        // Missed skipped, today's upcoming rolled to tomorrow, weight rolled to tomorrow
+        // Missed skipped today, rolls to next scheduled day (tomorrow); upcoming rolls to tomorrow as well
+        assertEquals(3, plan.size)
+        assertTrue(plan.any { it.category == NotificationCategory.UPCOMING_WORKOUT && it.title == "Сегодня тренировка" && it.body == "День 2" })
+        assertTrue(plan.any { it.category == NotificationCategory.MISSED_WORKOUT && it.body.contains("День 2") })
+    }
+
+    @Test
+    fun notificationScheduler_scansAheadAcrossRestDays() {
+        val zone = ZoneId.of("UTC")
+        val now = ZonedDateTime.of(2026, 12, 25, 10, 0, 0, 0, zone) // Friday
+        val monday = now.toLocalDate().plusDays(3)
+        val plan = NotificationScheduler.buildPlan(
+            NotificationScheduleInput(
+                now = now,
+                enableUpcoming = true, upcomingMinutesOfDay = 9 * 60,
+                enableMissed = true, missedMinutesOfDay = 20 * 60,
+                enableWeight = false, weightMinutesOfDay = 8 * 60,
+                upcomingDaysPlanned = mapOf(monday to listOf("День 1 • Объём")),
+            )
+        )
         assertEquals(2, plan.size)
-        assertTrue(plan.any { it.category == NotificationCategory.UPCOMING_WORKOUT && it.title == "Завтра тренировка" })
-        assertTrue(plan.none { it.category == NotificationCategory.MISSED_WORKOUT })
+        assertTrue(plan.all { it.body.contains("День 1 • Объём") })
+        assertEquals(monday, java.time.Instant.ofEpochMilli(plan.first().triggerAtEpochMillis).atZone(zone).toLocalDate())
     }
 
     @Test

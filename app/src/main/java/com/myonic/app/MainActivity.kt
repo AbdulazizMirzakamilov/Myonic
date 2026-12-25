@@ -1,5 +1,6 @@
 package com.myonic.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +27,7 @@ import com.myonic.app.ui.screens.welcome.WelcomeScreen
 import com.myonic.app.ui.state.ActiveWorkoutController
 import com.myonic.app.ui.theme.MyonicTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -37,17 +39,19 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var activeWorkoutController: ActiveWorkoutController
     @Inject lateinit var notificationService: MyonicNotificationService
 
+    private val openSessionRequest = MutableStateFlow<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleLaunchIntent(intent)
 
         var settingsLoaded = false
         splashScreen.setKeepOnScreenCondition { !settingsLoaded }
 
         setContent {
             val settingsState by preferences.settings.collectAsStateWithLifecycle(initialValue = null)
-            val bannerState by activeWorkoutController.bannerState.collectAsStateWithLifecycle()
             val currentSettings = settingsState
             if (currentSettings != null) {
                 settingsLoaded = true
@@ -87,7 +91,9 @@ class MainActivity : ComponentActivity() {
                                 )
                             } else {
                                 MyonicAppShell(
-                                    bannerState = bannerState,
+                                    bannerStateFlow = activeWorkoutController.bannerState,
+                                    openSessionRequest = openSessionRequest,
+                                    onConsumeOpenSession = { openSessionRequest.value = null },
                                     onSkipRest = { activeWorkoutController.skipRestTimer() },
                                 )
                             }
@@ -95,6 +101,20 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    private fun handleLaunchIntent(intent: Intent?) {
+        val sessionId = intent?.getLongExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID, 0L) ?: 0L
+        if (sessionId > 0L) {
+            openSessionRequest.value = sessionId
+            intent?.removeExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID)
         }
     }
 

@@ -15,13 +15,16 @@ data class NotificationScheduleInput(
     val missedMinutesOfDay: Int,
     val enableWeight: Boolean,
     val weightMinutesOfDay: Int,
-    val todayPlannedNames: List<String>,
-    val tomorrowPlannedNames: List<String>,
-    val hasFinishedWorkoutToday: Boolean,
-    val hasMeasurementToday: Boolean,
+    val todayPlannedNames: List<String> = emptyList(),
+    val tomorrowPlannedNames: List<String> = emptyList(),
+    val upcomingDaysPlanned: Map<LocalDate, List<String>> = emptyMap(),
+    val hasFinishedWorkoutToday: Boolean = false,
+    val hasMeasurementToday: Boolean = false,
 )
 
 object NotificationScheduler {
+    const val LOOKAHEAD_DAYS = 14L
+
     fun buildPlan(input: NotificationScheduleInput): List<NotificationPlanItem> {
         val items = mutableListOf<NotificationPlanItem>()
         val zone: ZoneId = input.now.zone
@@ -35,37 +38,50 @@ object NotificationScheduler {
             return ZonedDateTime.of(date, time, zone).toInstant().toEpochMilli()
         }
 
-        if (input.enableUpcoming) {
-            val todayTrigger = at(today, input.upcomingMinutesOfDay)
-            if (input.todayPlannedNames.isNotEmpty() && !input.hasFinishedWorkoutToday && nowMillis < todayTrigger) {
-                items += NotificationPlanItem(
-                    category = NotificationCategory.UPCOMING_WORKOUT,
-                    title = "Сегодня тренировка",
-                    body = input.todayPlannedNames.joinToString(", "),
-                    triggerAtEpochMillis = todayTrigger,
-                )
-            } else if (input.tomorrowPlannedNames.isNotEmpty()) {
-                val tomorrowTrigger = at(tomorrow, input.upcomingMinutesOfDay)
-                if (tomorrowTrigger > nowMillis) {
-                    items += NotificationPlanItem(
-                        category = NotificationCategory.UPCOMING_WORKOUT,
-                        title = "Завтра тренировка",
-                        body = input.tomorrowPlannedNames.joinToString(", "),
-                        triggerAtEpochMillis = tomorrowTrigger,
-                    )
-                }
+        fun plannedNamesFor(date: LocalDate): List<String> {
+            if (input.upcomingDaysPlanned.isNotEmpty()) {
+                return input.upcomingDaysPlanned[date].orEmpty()
+            }
+            return when (date) {
+                today -> input.todayPlannedNames
+                tomorrow -> input.tomorrowPlannedNames
+                else -> emptyList()
             }
         }
 
-        if (input.enableMissed && input.todayPlannedNames.isNotEmpty() && !input.hasFinishedWorkoutToday) {
-            val missedTrigger = at(today, input.missedMinutesOfDay)
-            if (missedTrigger > nowMillis) {
+        if (input.enableUpcoming) {
+            for (offset in 0L..LOOKAHEAD_DAYS) {
+                val date = today.plusDays(offset)
+                val names = plannedNamesFor(date)
+                if (names.isEmpty()) continue
+                if (offset == 0L && input.hasFinishedWorkoutToday) continue
+                val trigger = at(date, input.upcomingMinutesOfDay)
+                if (trigger <= nowMillis) continue
+                items += NotificationPlanItem(
+                    category = NotificationCategory.UPCOMING_WORKOUT,
+                    title = "Сегодня тренировка",
+                    body = names.joinToString(", "),
+                    triggerAtEpochMillis = trigger,
+                )
+                break
+            }
+        }
+
+        if (input.enableMissed) {
+            for (offset in 0L..LOOKAHEAD_DAYS) {
+                val date = today.plusDays(offset)
+                val names = plannedNamesFor(date)
+                if (names.isEmpty()) continue
+                if (offset == 0L && input.hasFinishedWorkoutToday) continue
+                val trigger = at(date, input.missedMinutesOfDay)
+                if (trigger <= nowMillis) continue
                 items += NotificationPlanItem(
                     category = NotificationCategory.MISSED_WORKOUT,
                     title = "Тренировка ещё не записана",
-                    body = "По плану сегодня: ${input.todayPlannedNames.joinToString(", ")}",
-                    triggerAtEpochMillis = missedTrigger,
+                    body = "По плану сегодня: ${names.joinToString(", ")}",
+                    triggerAtEpochMillis = trigger,
                 )
+                break
             }
         }
 

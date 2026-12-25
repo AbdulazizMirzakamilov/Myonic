@@ -33,25 +33,46 @@ class BodyMeasurementRepository @Inject constructor(
         require(model.weightKg.isFinite() && model.weightKg in 20.0..350.0) {
             "Вес должен быть от 20 до 350 кг"
         }
+        model.bodyFatPercentage?.let {
+            require(it.isFinite() && it in 1.0..70.0) { "Процент жира должен быть от 1 до 70%" }
+        }
+        fun validateCm(value: Double?, label: String): Double? {
+            if (value == null) return null
+            require(value.isFinite() && value in 1.0..300.0) { "Некорректное значение поля «$label»" }
+            return value
+        }
+        val neck = validateCm(model.neckCm, "Шея")
+        val chest = validateCm(model.chestCm, "Грудь")
+        val waist = validateCm(model.waistCm, "Талия")
+        val hips = validateCm(model.hipsCm, "Бёдра")
+        val biceps = validateCm(model.bicepsCm, "Бицепс")
+        val thigh = validateCm(model.thighCm, "Бедро")
+        val calf = validateCm(model.calfCm, "Икры")
+
         val id = db.withTransaction {
+            val epochDay = model.date.toEpochDay()
+            val existingSameDay = if (model.id == 0L) measurementDao.getByDate(epochDay) else null
+            val targetId = if (model.id != 0L) model.id else existingSameDay?.id ?: 0L
             val entity = BodyMeasurementEntity(
-                id = model.id,
-                dateEpochDay = model.date.toEpochDay(),
+                id = targetId,
+                dateEpochDay = epochDay,
                 weightKg = model.weightKg,
-                bodyFatPercentage = model.bodyFatPercentage?.takeIf { it in 1.0..70.0 },
-                neckCm = model.neckCm?.takeIf { it > 0 },
-                chestCm = model.chestCm?.takeIf { it > 0 },
-                waistCm = model.waistCm?.takeIf { it > 0 },
-                hipsCm = model.hipsCm?.takeIf { it > 0 },
-                bicepsCm = model.bicepsCm?.takeIf { it > 0 },
-                thighCm = model.thighCm?.takeIf { it > 0 },
-                calfCm = model.calfCm?.takeIf { it > 0 },
+                bodyFatPercentage = model.bodyFatPercentage,
+                neckCm = neck,
+                chestCm = chest,
+                waistCm = waist,
+                hipsCm = hips,
+                bicepsCm = biceps,
+                thighCm = thigh,
+                calfCm = calf,
                 notes = model.notes.trim(),
-                createdAtMillis = if (model.createdAtEpochMillis > 0L) model.createdAtEpochMillis else System.currentTimeMillis(),
+                createdAtMillis = existingSameDay?.createdAtMillis
+                    ?: model.createdAtEpochMillis.takeIf { it > 0L }
+                    ?: System.currentTimeMillis(),
             )
-            if (model.id == 0L) measurementDao.insert(entity) else {
+            if (targetId == 0L) measurementDao.insert(entity) else {
                 measurementDao.update(entity)
-                model.id
+                targetId
             }
         }
         goalSync.syncAfterMeasurementMutation(revertAchievedIfUnmet = true)

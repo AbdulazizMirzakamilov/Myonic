@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.format.RussianPlural
 import com.myonic.app.core.haptics.HapticController
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.preferences.UserSettings
@@ -221,6 +222,7 @@ fun ActiveWorkoutScreen(
     var showPicker by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var removingExercise by remember { mutableStateOf<WorkoutExerciseDetail?>(null) }
     var pendingCyclePrompt by remember { mutableStateOf<Pair<Long, CycleAdvancePrompt>?>(null) }
 
     LaunchedEffect(Unit) {
@@ -369,7 +371,10 @@ fun ActiveWorkoutScreen(
                             onLogSet = { w, r, rpe -> viewModel.logSet(we, w, r, rpe) },
                             onDeleteSet = viewModel::deleteSet,
                             onOpenHistory = { onOpenExercise(we.exerciseId) },
-                            onRemoveExercise = { viewModel.removeExercise(we.id) },
+                            onRemoveExercise = {
+                                if (we.sets.isNotEmpty()) removingExercise = we
+                                else viewModel.removeExercise(we.id)
+                            },
                         )
                     }
                 }
@@ -429,6 +434,20 @@ fun ActiveWorkoutScreen(
             },
             dismissButton = { TextButton(onClick = { showFinishDialog = false }) { Text("Продолжить") } },
             shape = RoundedCornerShape(24.dp),
+        )
+    }
+
+    removingExercise?.let { target ->
+        ConfirmActionDialog(
+            title = "Убрать упражнение?",
+            message = "«${target.exerciseName}» и ${RussianPlural.sets(target.sets.size)} будут удалены из тренировки.",
+            confirmLabel = "Удалить",
+            isDestructive = true,
+            onConfirm = {
+                removingExercise = null
+                viewModel.removeExercise(target.id)
+            },
+            onDismiss = { removingExercise = null },
         )
     }
 
@@ -736,7 +755,11 @@ private fun ActiveExerciseCard(
                 }
                 Button(
                     onClick = {
-                        val w = Formatters.parseDecimal(weightText) ?: 0.0
+                        val trimmedW = weightText.trim()
+                        val w = if (trimmedW.isEmpty()) 0.0 else Formatters.parseDecimal(trimmedW)
+                        if (w == null || w < 0.0) {
+                            return@Button
+                        }
                         val r = repsText.toIntOrNull() ?: 0
                         onLogSet(w, r, selectedRpe)
                     },
