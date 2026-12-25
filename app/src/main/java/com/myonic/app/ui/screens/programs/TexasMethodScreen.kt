@@ -52,7 +52,6 @@ import com.myonic.app.domain.program.TexasMethodEngine
 import com.myonic.app.domain.program.TexasMethodOptions
 import com.myonic.app.domain.program.TexasWeekPlan
 import java.time.DayOfWeek
-import com.myonic.app.ui.components.LabeledStepSlider
 import com.myonic.app.ui.components.MyonicCard
 import com.myonic.app.ui.components.MyonicTopHeader
 import com.myonic.app.ui.components.SectionKicker
@@ -342,19 +341,14 @@ fun TexasMethodScreen(
             item {
                 SectionKicker("Предпросмотр цикла")
                 Spacer(Modifier.height(6.dp))
-                MyonicCard {
-                    LabeledStepSlider(
-                        label = "Неделя цикла",
-                        valueText = "Неделя $selectedWeek из ${options.totalWeeks}",
-                        value = selectedWeek.toFloat().coerceIn(1f, options.totalWeeks.toFloat()),
-                        valueRange = 1f..options.totalWeeks.toFloat().coerceAtLeast(2f),
-                        stepSize = 1f,
-                        minLabel = "Н1",
-                        maxLabel = "Н${options.totalWeeks}",
-                        onValueChange = { v ->
-                            viewModel.selectWeek(kotlin.math.round(v).toInt().coerceIn(1, options.totalWeeks))
-                        },
-                    )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items((1..options.totalWeeks).toList()) { w ->
+                        FilterChip(
+                            selected = selectedWeek == w,
+                            onClick = { viewModel.selectWeek(w) },
+                            label = { Text("Н$w") },
+                        )
+                    }
                 }
             }
 

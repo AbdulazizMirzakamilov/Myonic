@@ -35,7 +35,6 @@ data class UserSettings(
     val useAmoledDark: Boolean = false,
     val onboardingCompleted: Boolean = false,
     val showPrBadges: Boolean = true,
-    val hapticsEnabled: Boolean = true,
     val restTimerEnabled: Boolean = true,
     val defaultRestSeconds: Int = 120,
     val weightStepKg: Double = 2.5,
@@ -59,7 +58,6 @@ class AppPreferences @Inject constructor(
         val AMOLED_DARK = booleanPreferencesKey("use_amoled_dark")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val SHOW_PR_BADGES = booleanPreferencesKey("show_pr_badges")
-        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val REST_TIMER_ENABLED = booleanPreferencesKey("rest_timer_enabled")
         val DEFAULT_REST_SECONDS = intPreferencesKey("default_rest_seconds")
         val WEIGHT_STEP_KG = doublePreferencesKey("weight_step_kg")
@@ -86,7 +84,6 @@ class AppPreferences @Inject constructor(
             useAmoledDark = prefs[Keys.AMOLED_DARK] ?: false,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             showPrBadges = prefs[Keys.SHOW_PR_BADGES] ?: true,
-            hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             restTimerEnabled = prefs[Keys.REST_TIMER_ENABLED] ?: true,
             defaultRestSeconds = (prefs[Keys.DEFAULT_REST_SECONDS] ?: 120).coerceIn(30, 600),
             weightStepKg = (prefs[Keys.WEIGHT_STEP_KG] ?: 2.5).coerceIn(0.5, 10.0),
@@ -119,10 +116,6 @@ class AppPreferences @Inject constructor(
 
     suspend fun setShowPrBadges(enabled: Boolean) {
         context.myonicDataStore.edit { it[Keys.SHOW_PR_BADGES] = enabled }
-    }
-
-    suspend fun setHapticsEnabled(enabled: Boolean) {
-        context.myonicDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
     suspend fun setRestTimerEnabled(enabled: Boolean) {

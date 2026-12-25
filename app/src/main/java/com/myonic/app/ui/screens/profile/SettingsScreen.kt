@@ -7,7 +7,11 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,9 +55,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -75,6 +83,7 @@ import com.myonic.app.ui.components.LabeledStepSlider
 import com.myonic.app.ui.components.MyonicCard
 import com.myonic.app.ui.components.MyonicTopHeader
 import com.myonic.app.ui.components.SectionKicker
+import com.myonic.app.ui.components.StatusBadge
 import com.myonic.app.ui.state.ActiveWorkoutController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -125,7 +134,6 @@ class SettingsViewModel @Inject constructor(
     fun setDynamicColors(v: Boolean) { viewModelScope.launch { preferences.setDynamicColors(v) } }
     fun setAmoledDark(v: Boolean) { viewModelScope.launch { preferences.setAmoledDark(v) } }
     fun setShowPrBadges(v: Boolean) { viewModelScope.launch { preferences.setShowPrBadges(v) } }
-    fun setHaptics(v: Boolean) { viewModelScope.launch { preferences.setHapticsEnabled(v) } }
     fun setRestTimerEnabled(v: Boolean) {
         viewModelScope.launch {
             preferences.setRestTimerEnabled(v)
@@ -328,12 +336,6 @@ fun SettingsScreen(
                             checked = settings.showPrBadges,
                             onCheckedChange = viewModel::setShowPrBadges,
                         )
-                        SettingSwitchRow(
-                            title = "Тактильный отклик",
-                            subtitle = "Лёгкая вибрация при записи подходов и окончании отдыха",
-                            checked = settings.hapticsEnabled,
-                            onCheckedChange = viewModel::setHaptics,
-                        )
                         run {
                             var sliderWeightStep by remember(settings.weightStepKg) {
                                 mutableStateOf(settings.weightStepKg.toFloat().coerceIn(0.5f, 5.0f))
@@ -533,15 +535,137 @@ fun SettingsScreen(
                 }
             }
 
-            // 6. About
+            // 6. About (PixelPlayer-inspired card)
+            item { SectionKicker("О приложении") }
             item {
-                MyonicCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Myonic ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium)
+                val repoUrl = "https://github.com/AbdulazizMirzakamilov/Myonic"
+                val licenseUrl = "$repoUrl/blob/main/LICENSE"
+                val telegramAppUrl = "tg://resolve?domain=amirzakamilov"
+                val telegramWebUrl = "https://t.me/amirzakamilov"
+
+                fun openExternalLink(primaryUrl: String, fallbackUrl: String? = null) {
+                    val opened = runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(primaryUrl))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }.isSuccess
+                    if (!opened && fallbackUrl != null) {
+                        val fallbackOpened = runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }.isSuccess
+                        if (!fallbackOpened) {
+                            scope.launch { snackbarHostState.showSnackbar("Не удалось открыть ссылку") }
+                        }
+                    } else if (!opened) {
+                        scope.launch { snackbarHostState.showSnackbar("Не удалось открыть ссылку") }
+                    }
+                }
+
+                MyonicCard(contentPadding = PaddingValues(16.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(18.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher_background),
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher_foreground),
+                                contentDescription = "Myonic",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .scale(1.2f),
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "Myonic",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            StatusBadge(
+                                text = "v${BuildConfig.VERSION_NAME}",
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         Text(
-                            "Нативный дневник силовых тренировок на Kotlin, Jetpack Compose и Material 3. Работает 100% офлайн без интернета и серверов.",
+                            text = "Быстрый дневник силовых тренировок и прогрессии на Kotlin, Jetpack Compose и Material 3.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            StatusBadge(
+                                text = "100% офлайн",
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            StatusBadge(
+                                text = "GPL-3.0",
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            StatusBadge(
+                                text = "Android 12+",
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            AboutLinkRow(
+                                iconRes = R.drawable.ic_github,
+                                title = "GitHub",
+                                subtitle = "AbdulazizMirzakamilov/Myonic",
+                                onClick = { openExternalLink(repoUrl) },
+                            )
+                            AboutLinkRow(
+                                iconRes = R.drawable.ic_telegram,
+                                title = "Telegram",
+                                subtitle = "@amirzakamilov • связь и отзывы",
+                                onClick = { openExternalLink(telegramAppUrl, telegramWebUrl) },
+                            )
+                            AboutLinkRow(
+                                iconRes = R.drawable.ic_info,
+                                title = "Лицензия GNU GPL-3.0",
+                                subtitle = "Открытый исходный код",
+                                onClick = { openExternalLink(licenseUrl) },
+                            )
+                        }
+
+                        Text(
+                            text = "Без рекламы, подписок, аккаунтов и доступа в интернет.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -689,5 +813,59 @@ private fun ReminderRow(
             }
         }
         Switch(checked = checked, onCheckedChange = onToggle)
+    }
+}
+
+@Composable
+private fun AboutLinkRow(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_open_in_new),
+            contentDescription = "Открыть",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
