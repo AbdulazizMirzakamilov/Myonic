@@ -1,5 +1,6 @@
 package com.myonic.app.ui.screens.schedule
 
+import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -58,8 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +75,7 @@ import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.repository.ProgramRepository
@@ -363,7 +367,7 @@ fun ScheduleScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.padding(bottom = contentBottomPadding),
             ) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = "Начать тренировку")
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.wk_sched_start_workout))
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -382,7 +386,11 @@ fun ScheduleScreen(
             item {
                 MyonicTopHeader(
                     title = DateTimeUtils.formatMonthYear(headerMonthDate),
-                    subtitle = "Неделя $weekNumber • ${DateTimeUtils.formatFullDateWeekday(selectedDate)}",
+                    subtitle = stringResource(
+                        R.string.wk_sched_week_subtitle,
+                        weekNumber,
+                        DateTimeUtils.formatFullDateWeekday(selectedDate),
+                    ),
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = {
@@ -395,7 +403,7 @@ fun ScheduleScreen(
                                         weekPagerState.animateScrollToPage(weekPageFor(todayNow))
                                     }
                                 }
-                            }) { Text("Сегодня") }
+                            }) { Text(stringResource(R.string.wk_sched_today)) }
                             IconButton(onClick = {
                                 if (!isMonthView) {
                                     monthPagerState.requestScrollToPage(monthPageFor(YearMonth.from(selectedDate)))
@@ -408,7 +416,9 @@ fun ScheduleScreen(
                                     painter = painterResource(
                                         if (isMonthView) R.drawable.ic_expand_more else R.drawable.ic_calendar_today
                                     ),
-                                    contentDescription = if (isMonthView) "Показать неделю" else "Показать месяц",
+                                    contentDescription = stringResource(
+                                        if (isMonthView) R.string.wk_sched_show_week else R.string.wk_sched_show_month
+                                    ),
                                 )
                             }
                         }
@@ -432,7 +442,7 @@ fun ScheduleScreen(
                             },
                             modifier = Modifier.size(40.dp),
                         ) {
-                            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = "Назад")
+                            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.action_back))
                         }
                         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
                             DayOfWeek.entries.forEach { d ->
@@ -453,7 +463,7 @@ fun ScheduleScreen(
                             },
                             modifier = Modifier.size(40.dp),
                         ) {
-                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = "Вперёд")
+                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.wk_sched_next))
                         }
                     }
 
@@ -549,9 +559,9 @@ fun ScheduleScreen(
                 item {
                     EmptyStateCard(
                         iconRes = R.drawable.ic_dumbbell,
-                        title = "В этот день тренировок нет",
-                        subtitle = "Можно отдохнуть или начать свободную тренировку прямо сейчас",
-                        actionLabel = "Начать тренировку",
+                        title = stringResource(R.string.wk_sched_empty_title),
+                        subtitle = stringResource(R.string.wk_sched_empty_subtitle),
+                        actionLabel = stringResource(R.string.wk_sched_start_workout),
                         onAction = { showStartSheet = true },
                     )
                 }
@@ -591,7 +601,7 @@ fun ScheduleScreen(
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Начать тренировку", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.wk_sched_start_workout), style = MaterialTheme.typography.titleLarge)
                 Button(
                     onClick = {
                         showStartSheet = false
@@ -602,12 +612,12 @@ fun ScheduleScreen(
                 ) {
                     Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Свободная тренировка", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wk_sched_free_workout), fontWeight = FontWeight.SemiBold)
                 }
                 val workoutOptions = programs.flatMap { p -> p.workouts.map { p.program.name to it.workout } }
                 if (workoutOptions.isNotEmpty()) {
                     Text(
-                        "ИЗ ПРОГРАММ",
+                        stringResource(R.string.wk_sched_from_programs),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 6.dp),
@@ -655,9 +665,9 @@ fun ScheduleScreen(
                         viewModel.reschedule(swId, target)
                     }
                     reschedulingId = null
-                }) { Text("Перенести") }
+                }) { Text(stringResource(R.string.wk_sched_reschedule)) }
             },
-            dismissButton = { TextButton(onClick = { reschedulingId = null }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { reschedulingId = null }) { Text(stringResource(R.string.action_cancel)) } },
         ) {
             DatePicker(state = datePickerState)
         }
@@ -665,9 +675,9 @@ fun ScheduleScreen(
 
     cancellingId?.let { swId ->
         ConfirmActionDialog(
-            title = "Отменить тренировку?",
-            message = "Тренировка будет убрана из этого дня календаря. Программа не изменится.",
-            confirmLabel = "Отменить",
+            title = stringResource(R.string.wk_sched_cancel_title),
+            message = stringResource(R.string.wk_sched_cancel_msg),
+            confirmLabel = stringResource(R.string.wk_sched_cancel_confirm),
             isDestructive = true,
             onConfirm = { cancellingId = null; viewModel.cancelScheduled(swId) },
             onDismiss = { cancellingId = null },
@@ -757,11 +767,19 @@ private fun CalendarWorkoutCard(
     onReschedule: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val context = LocalContext.current
     val semantic = MyonicTheme.semantic
     val (badgeLabel, badgeBg, badgeFg) = when (item.status) {
-        CalendarWorkoutStatus.COMPLETED -> Triple("Выполнено", semantic.successContainer, semantic.success)
-        CalendarWorkoutStatus.PLANNED -> Triple("По плану", semantic.plannedContainer, semantic.planned)
-        CalendarWorkoutStatus.MISSED -> Triple("Пропущено", semantic.missedContainer, semantic.missed)
+        CalendarWorkoutStatus.COMPLETED -> Triple(stringResource(R.string.wk_status_completed), semantic.successContainer, semantic.success)
+        CalendarWorkoutStatus.PLANNED -> Triple(stringResource(R.string.wk_status_planned), semantic.plannedContainer, semantic.planned)
+        CalendarWorkoutStatus.MISSED -> Triple(stringResource(R.string.wk_status_missed), semantic.missedContainer, semantic.missed)
+    }
+    val displaySubtitle = remember(item.subtitle, context) {
+        if (item.subtitle.startsWith("Программа • ")) {
+            context.getString(R.string.wk_program_fallback) + item.subtitle.removePrefix("Программа")
+        } else {
+            item.subtitle
+        }
     }
 
     MyonicCard {
@@ -784,7 +802,7 @@ private fun CalendarWorkoutCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    item.subtitle,
+                    displaySubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -794,7 +812,7 @@ private fun CalendarWorkoutCard(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     item.previewLines.forEach { line ->
                         Text(
-                            text = "• $line",
+                            text = "• ${localizeSchedulePreviewLine(context, line)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -809,7 +827,7 @@ private fun CalendarWorkoutCard(
                     onClick = onOpenDetail,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Подробнее о тренировке") }
+                ) { Text(stringResource(R.string.wk_sched_view_details)) }
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -819,15 +837,15 @@ private fun CalendarWorkoutCard(
                         onClick = onStart,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f),
-                    ) { Text("Начать") }
+                    ) { Text(stringResource(R.string.action_start)) }
                     OutlinedButton(
                         onClick = onReschedule,
                         shape = RoundedCornerShape(14.dp),
-                    ) { Text("Перенести") }
+                    ) { Text(stringResource(R.string.wk_sched_reschedule)) }
                     IconButton(onClick = onCancel) {
                         Icon(
                             painterResource(R.drawable.ic_close),
-                            contentDescription = "Отменить",
+                            contentDescription = stringResource(R.string.wk_sched_cancel_btn),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -835,4 +853,28 @@ private fun CalendarWorkoutCard(
             }
         }
     }
+}
+
+private fun localizeSchedulePreviewLine(context: Context, line: String): String {
+    val bulletIdx = line.indexOf(" • ")
+    if (bulletIdx > 0) {
+        val head = line.substring(0, bulletIdx)
+        if (head == "Упражнение") {
+            return context.getString(R.string.wk_exercise_fallback) + line.substring(bulletIdx)
+        }
+        if (ExerciseLocalization.resIdOrNull(head) != null) {
+            return ExerciseLocalization.displayName(context, head) + line.substring(bulletIdx)
+        }
+    }
+    val parenIdx = line.indexOf(" (")
+    if (parenIdx > 0) {
+        val head = line.substring(0, parenIdx)
+        if (head == "Упражнение") {
+            return context.getString(R.string.wk_exercise_fallback) + line.substring(parenIdx)
+        }
+        if (ExerciseLocalization.resIdOrNull(head) != null) {
+            return ExerciseLocalization.displayName(context, head) + line.substring(parenIdx)
+        }
+    }
+    return line
 }

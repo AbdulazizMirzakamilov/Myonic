@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,6 +51,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.AppStrings
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.repository.BodyMeasurementRepository
 import com.myonic.app.data.repository.PersonalRecordRepository
@@ -56,6 +61,7 @@ import com.myonic.app.data.repository.ProfileRepository
 import com.myonic.app.data.repository.ProgramRepository
 import com.myonic.app.data.repository.WorkoutSessionRepository
 import com.myonic.app.domain.calculator.OneRepMaxCalculator
+import com.myonic.app.domain.calculator.OneRepMaxFormula
 import com.myonic.app.domain.model.BodyMeasurementModel
 import com.myonic.app.domain.model.UserProfileModel
 import com.myonic.app.ui.components.LabeledStepSlider
@@ -107,6 +113,7 @@ class ProfileViewModel @Inject constructor(
 class ProfileEditViewModel @Inject constructor(
     private val profileRepo: ProfileRepository,
     measurementRepo: BodyMeasurementRepository,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val profile: StateFlow<UserProfileModel> = profileRepo.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserProfileModel())
@@ -125,7 +132,7 @@ class ProfileEditViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { profileRepo.save(name, birthDate, heightCm, weightKg) }
                 .onSuccess { onDone() }
-                .onFailure { onError(it.message ?: "Ошибка сохранения") }
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_error_save)) }
         }
     }
 }
@@ -143,6 +150,7 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val latestWeight by viewModel.latestMeasurement.collectAsStateWithLifecycle()
     val workoutsCount by viewModel.workoutsCount.collectAsStateWithLifecycle()
@@ -150,12 +158,21 @@ fun ProfileScreen(
     val programsCount by viewModel.programsCount.collectAsStateWithLifecycle()
     val semantic = MyonicTheme.semantic
 
-    val meta = remember(profile, latestWeight) {
+    val cmUnit = stringResource(R.string.unit_cm)
+    val emptyMeta = stringResource(R.string.feat_profile_empty_meta)
+    val meta = remember(profile, latestWeight, context, cmUnit, emptyMeta) {
         buildList {
-            profile.age()?.let { add("$it лет") }
-            profile.heightCm?.let { add("${Formatters.numberCompact(it)} см") }
+            profile.age()?.let { age ->
+                val ageText = if (LocaleHelper.isRussian(LocaleHelper.currentLocale(context))) {
+                    RussianPlural.format(age, "год", "года", "лет")
+                } else {
+                    context.getString(R.string.feat_profile_age_en, age)
+                }
+                add(ageText)
+            }
+            profile.heightCm?.let { add("${Formatters.numberCompact(it)} $cmUnit") }
             latestWeight?.let { add(Formatters.weight(it.weightKg)) }
-        }.joinToString(" • ").ifEmpty { "Нажмите, чтобы заполнить профиль" }
+        }.joinToString(" • ").ifEmpty { emptyMeta }
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
@@ -171,7 +188,10 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                MyonicTopHeader(title = "Профиль", subtitle = "Атлет, инструменты и настройки")
+                MyonicTopHeader(
+                    title = stringResource(R.string.nav_profile),
+                    subtitle = stringResource(R.string.feat_profile_subtitle),
+                )
             }
 
             item {
@@ -196,7 +216,10 @@ fun ProfileScreen(
                             )
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(profile.displayName(), style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = profile.name.trim().ifEmpty { stringResource(R.string.feat_profile_default_name) },
+                                style = MaterialTheme.typography.titleLarge,
+                            )
                             Text(
                                 text = meta,
                                 style = MaterialTheme.typography.bodySmall,
@@ -204,7 +227,7 @@ fun ProfileScreen(
                             )
                         }
                         StatusBadge(
-                            text = "Изм.",
+                            text = stringResource(R.string.feat_action_edit_short),
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -214,18 +237,18 @@ fun ProfileScreen(
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Тренировки", workoutsCount.toString(), onClick = onOpenHistory, modifier = Modifier.weight(1f))
-                    StatTile("Рекорды", prCount.toString(), valueColor = semantic.prAccent, onClick = onOpenPersonalRecords, modifier = Modifier.weight(1f))
-                    StatTile("Программы", programsCount.toString(), onClick = onOpenPrograms, modifier = Modifier.weight(1f))
+                    StatTile(stringResource(R.string.feat_stat_workouts), workoutsCount.toString(), onClick = onOpenHistory, modifier = Modifier.weight(1f))
+                    StatTile(stringResource(R.string.feat_stat_records_short), prCount.toString(), valueColor = semantic.prAccent, onClick = onOpenPersonalRecords, modifier = Modifier.weight(1f))
+                    StatTile(stringResource(R.string.nav_programs), programsCount.toString(), onClick = onOpenPrograms, modifier = Modifier.weight(1f))
                 }
             }
 
-            item { SectionKicker("Инструменты") }
+            item { SectionKicker(stringResource(R.string.feat_profile_tools_kicker)) }
 
             item {
                 NavActionCard(
-                    title = "Калькулятор 1ПМ (жим лёжа)",
-                    subtitle = "7 формул и среднее значение без лишних таблиц",
+                    title = stringResource(R.string.feat_profile_1rm_title),
+                    subtitle = stringResource(R.string.feat_profile_1rm_subtitle),
                     iconRes = R.drawable.ic_calculate,
                     iconBg = semantic.plannedContainer,
                     iconTint = semantic.planned,
@@ -233,12 +256,12 @@ fun ProfileScreen(
                 )
             }
 
-            item { SectionKicker("Приложение") }
+            item { SectionKicker(stringResource(R.string.feat_profile_app_kicker)) }
 
             item {
                 NavActionCard(
-                    title = "Настройки",
-                    subtitle = "Темы Material You и AMOLED, таймер отдыха, уведомления, бэкапы",
+                    title = stringResource(R.string.feat_settings_title),
+                    subtitle = stringResource(R.string.feat_profile_settings_subtitle),
                     iconRes = R.drawable.ic_settings,
                     onClick = onOpenSettings,
                 )
@@ -293,14 +316,14 @@ fun ProfileEditScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { MyonicTopHeader(title = "Редактировать профиль", onBack = onBack) }
+            item { MyonicTopHeader(title = stringResource(R.string.feat_profile_edit_title), onBack = onBack) }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = name,
                             onValueChange = { if (it.length <= 100) name = it; error = null },
-                            label = { Text("Имя") },
+                            label = { Text(stringResource(R.string.feat_profile_name_label)) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -308,13 +331,13 @@ fun ProfileEditScreen(
                         OutlinedTextField(
                             value = heightText,
                             onValueChange = { heightText = it; error = null },
-                            label = { Text("Рост (см)") },
+                            label = { Text(stringResource(R.string.feat_profile_height_label)) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
-                            text = "Дата рождения",
+                            text = stringResource(R.string.feat_profile_dob_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -325,7 +348,7 @@ fun ProfileEditScreen(
                         ) {
                             Text(
                                 birthDate?.let { DateTimeUtils.formatFullDate(it) }
-                                    ?: "Указать дату рождения"
+                                    ?: stringResource(R.string.feat_profile_dob_placeholder)
                             )
                         }
                     }
@@ -339,14 +362,14 @@ fun ProfileEditScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Текущий вес", style = MaterialTheme.typography.titleSmall)
-                            TextButton(onClick = onOpenMeasurements) { Text("История замеров") }
+                            Text(stringResource(R.string.feat_profile_current_weight), style = MaterialTheme.typography.titleSmall)
+                            TextButton(onClick = onOpenMeasurements) { Text(stringResource(R.string.feat_meas_history_kicker)) }
                         }
                         OutlinedTextField(
                             value = weightText,
                             onValueChange = { weightText = it; error = null },
-                            label = { Text("Вес (кг)") },
-                            supportingText = { Text("При изменении сохранится замер на сегодня") },
+                            label = { Text(stringResource(R.string.feat_weight_kg_label)) },
+                            supportingText = { Text(stringResource(R.string.feat_profile_weight_hint)) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -375,7 +398,7 @@ fun ProfileEditScreen(
                     },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("Сохранить профиль", fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.feat_profile_save), fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -393,9 +416,9 @@ fun ProfileEditScreen(
                         birthDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     showDatePicker = false
-                }) { Text("Готово") }
+                }) { Text(stringResource(R.string.action_done)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.action_cancel)) } },
         ) { DatePicker(state = state) }
     }
 }
@@ -425,8 +448,8 @@ fun OneRepMaxScreen(
         ) {
             item {
                 MyonicTopHeader(
-                    title = "Калькулятор 1ПМ",
-                    subtitle = "Только для жима лёжа со штангой",
+                    title = stringResource(R.string.feat_1rm_title),
+                    subtitle = stringResource(R.string.feat_1rm_subtitle),
                     onBack = onBack,
                 )
             }
@@ -434,7 +457,7 @@ fun OneRepMaxScreen(
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         StepperField(
-                            label = "Вес в жиме лёжа (кг)",
+                            label = stringResource(R.string.feat_1rm_weight_label),
                             valueText = weightText,
                             onValueChange = { weightText = it },
                             onDecrement = {
@@ -447,8 +470,8 @@ fun OneRepMaxScreen(
                             },
                         )
                         LabeledStepSlider(
-                            label = "Количество повторений",
-                            valueText = "$reps повт.",
+                            label = stringResource(R.string.feat_1rm_reps_label),
+                            valueText = stringResource(R.string.feat_1rm_reps_value, reps),
                             value = reps.toFloat(),
                             valueRange = 1f..OneRepMaxCalculator.MAX_REPS.toFloat(),
                             stepSize = 1f,
@@ -457,7 +480,7 @@ fun OneRepMaxScreen(
                             onValueChange = { reps = kotlin.math.round(it).toInt().coerceIn(1, OneRepMaxCalculator.MAX_REPS) },
                         )
                         Text(
-                            text = "Формулы рассчитаны под жим лёжа и не применяются к приседу и становой тяге.",
+                            text = stringResource(R.string.feat_1rm_disclaimer),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -475,24 +498,24 @@ fun OneRepMaxScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = "СРЕДНЕЕ ПО ВСЕМ ФОРМУЛАМ",
+                                text = stringResource(R.string.feat_1rm_avg_header),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = "$roundedWholeKg кг",
+                                text = Formatters.weight(roundedWholeKg.toDouble()),
                                 style = MaterialTheme.typography.displaySmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = "Точное среднее: ${Formatters.weight(est.averageKg)}",
+                                text = stringResource(R.string.feat_1rm_exact_avg, Formatters.weight(est.averageKg)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                             )
                             if (est.isLowAccuracy) {
                                 Spacer(Modifier.height(4.dp))
                                 StatusBadge(
-                                    text = "Свыше 10 повторов точность ниже",
+                                    text = stringResource(R.string.feat_1rm_low_accuracy),
                                     containerColor = semantic.warningContainer,
                                     contentColor = semantic.warning,
                                     iconRes = R.drawable.ic_warning,
@@ -505,7 +528,7 @@ fun OneRepMaxScreen(
                 item {
                     MyonicCard {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Результат по каждой формуле", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.feat_1rm_per_formula), style = MaterialTheme.typography.titleMedium)
                             est.results.forEach { f ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -513,7 +536,7 @@ fun OneRepMaxScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = f.formula.label,
+                                        text = stringResource(oneRepMaxFormulaLabelRes(f.formula)),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -530,4 +553,14 @@ fun OneRepMaxScreen(
             }
         }
     }
+}
+
+private fun oneRepMaxFormulaLabelRes(formula: OneRepMaxFormula): Int = when (formula) {
+    OneRepMaxFormula.EPLEY -> R.string.feat_1rm_formula_epley
+    OneRepMaxFormula.BRZYCKI -> R.string.feat_1rm_formula_brzycki
+    OneRepMaxFormula.LANDER -> R.string.feat_1rm_formula_lander
+    OneRepMaxFormula.LOMBARDI -> R.string.feat_1rm_formula_lombardi
+    OneRepMaxFormula.MAYHEW -> R.string.feat_1rm_formula_mayhew
+    OneRepMaxFormula.OCONNER -> R.string.feat_1rm_formula_oconner
+    OneRepMaxFormula.WATHAN -> R.string.feat_1rm_formula_wathan
 }

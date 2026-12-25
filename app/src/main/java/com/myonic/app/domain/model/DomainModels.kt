@@ -1,6 +1,7 @@
 package com.myonic.app.domain.model
 
 import androidx.compose.runtime.Immutable
+import com.myonic.app.core.i18n.LocaleHelper
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.math.abs
@@ -273,10 +274,16 @@ data class GoalModel(
         get() = if (isTargetMet) 0.0 else abs(targetValue - currentValue)
 
     val unit: String
-        get() = when (type) {
-            GoalType.EXERCISE_WEIGHT, GoalType.BODY_WEIGHT -> "кг"
-            GoalType.WORKOUTS_FREQUENCY -> "тр."
-            GoalType.BODY_MEASUREMENT -> BodyPartMetric.fromKey(bodyPart)?.unit ?: "см"
+        get() {
+            val ru = LocaleHelper.isRussian()
+            return when (type) {
+                GoalType.EXERCISE_WEIGHT, GoalType.BODY_WEIGHT -> if (ru) "кг" else "kg"
+                GoalType.WORKOUTS_FREQUENCY -> if (ru) "тр." else "wkt"
+                GoalType.BODY_MEASUREMENT -> {
+                    val metric = BodyPartMetric.fromKey(bodyPart)
+                    if (metric == BodyPartMetric.BODY_FAT) "%" else if (ru) "см" else "cm"
+                }
+            }
         }
 }
 
@@ -300,7 +307,8 @@ data class UserProfileModel(
     }
 
     companion object {
-        const val DEFAULT_NAME = "Атлет Myonic"
+        val DEFAULT_NAME: String
+            get() = if (LocaleHelper.isRussian()) "Атлет Myonic" else "Myonic Athlete"
         const val MIN_HEIGHT_CM = 50.0
         const val MAX_HEIGHT_CM = 260.0
         const val MIN_WEIGHT_KG = 20.0

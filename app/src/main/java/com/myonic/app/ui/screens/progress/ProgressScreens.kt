@@ -36,8 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -49,6 +51,7 @@ import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.repository.BodyMeasurementRepository
 import com.myonic.app.data.repository.ExerciseRepository
@@ -58,9 +61,11 @@ import com.myonic.app.data.repository.WorkoutSessionRepository
 import com.myonic.app.domain.model.AnalyticsPeriod
 import com.myonic.app.domain.model.AnalyticsSummary
 import com.myonic.app.domain.model.BodyMeasurementModel
+import com.myonic.app.domain.model.BodyPartMetric
 import com.myonic.app.domain.model.ExerciseModel
 import com.myonic.app.domain.model.GoalModel
 import com.myonic.app.domain.model.GoalStatus
+import com.myonic.app.domain.model.GoalType
 import com.myonic.app.domain.model.PersonalRecordModel
 import com.myonic.app.domain.model.RecordType
 import com.myonic.app.domain.model.SessionListItem
@@ -204,28 +209,28 @@ fun ProgressDashboardScreen(
         ) {
             item {
                 MyonicTopHeader(
-                    title = "Прогресс",
-                    subtitle = "Статистика, форма и рекорды",
+                    title = stringResource(R.string.nav_progress),
+                    subtitle = stringResource(R.string.feat_progress_subtitle),
                 )
             }
 
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatTile(
-                        label = "Тренировки",
+                        label = stringResource(R.string.feat_stat_workouts),
                         value = workoutsCount.toString(),
                         onClick = onOpenHistory,
                         modifier = Modifier.weight(1f),
                     )
                     StatTile(
-                        label = "Рекорды PR",
+                        label = stringResource(R.string.feat_stat_prs),
                         value = prCount.toString(),
                         valueColor = semantic.prAccent,
                         onClick = onOpenPersonalRecords,
                         modifier = Modifier.weight(1f),
                     )
                     StatTile(
-                        label = "Активные цели",
+                        label = stringResource(R.string.feat_stat_active_goals),
                         value = activeGoals.size.toString(),
                         valueColor = MaterialTheme.colorScheme.primary,
                         onClick = onOpenGoals,
@@ -244,9 +249,10 @@ fun ProgressDashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Column {
-                                Text("Вес тела", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.goal_type_body_weight), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
-                                    text = trendStats?.let { Formatters.weight(it.currentWeight) } ?: "Нет замеров",
+                                    text = trendStats?.let { Formatters.weight(it.currentWeight) }
+                                        ?: stringResource(R.string.feat_progress_no_measurements),
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -268,7 +274,7 @@ fun ProgressDashboardScreen(
                                     onClick = onAddMeasurement,
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                ) { Text("Замер", style = MaterialTheme.typography.labelMedium) }
+                                ) { Text(stringResource(R.string.feat_progress_measure_btn), style = MaterialTheme.typography.labelMedium) }
                             }
                         }
                         if (trendPoints.size >= 2) {
@@ -290,12 +296,12 @@ fun ProgressDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Цели и нормативы", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.feat_progress_goals_title), style = MaterialTheme.typography.titleMedium)
                             FilledTonalButton(
                                 onClick = onAddGoal,
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            ) { Text("+ Цель", style = MaterialTheme.typography.labelMedium) }
+                            ) { Text(stringResource(R.string.feat_progress_add_goal_short), style = MaterialTheme.typography.labelMedium) }
                         }
                         if (topGoal != null) {
                             Text(topGoal.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -306,13 +312,13 @@ fun ProgressDashboardScreen(
                                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             )
                             Text(
-                                text = "${Formatters.numberCompact(topGoal.currentValue)} / ${Formatters.numberCompact(topGoal.targetValue)} ${topGoal.unit} (${topGoal.progressPercent}%)",
+                                text = "${Formatters.numberCompact(topGoal.currentValue)} / ${Formatters.numberCompact(topGoal.targetValue)} ${localizedGoalUnit(topGoal)} (${topGoal.progressPercent}%)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
                             Text(
-                                text = "Поставьте силовую цель или цель по весу — прогресс обновляется сам",
+                                text = stringResource(R.string.feat_progress_goals_empty_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -321,12 +327,12 @@ fun ProgressDashboardScreen(
                 }
             }
 
-            item { SectionKicker("Аналитика и журналы") }
+            item { SectionKicker(stringResource(R.string.feat_progress_analytics_kicker)) }
 
             item {
                 NavActionCard(
-                    title = "История тренировок",
-                    subtitle = "Хронологический список сессий с поиском и разбором план/факт",
+                    title = stringResource(R.string.feat_history_title),
+                    subtitle = stringResource(R.string.feat_history_card_subtitle),
                     iconRes = R.drawable.ic_history,
                     trailingText = workoutsCount.toString(),
                     onClick = onOpenHistory,
@@ -334,8 +340,8 @@ fun ProgressDashboardScreen(
             }
             item {
                 NavActionCard(
-                    title = "Графики и сводка",
-                    subtitle = "Тоннаж по неделям, частота тренировок и баланс групп мышц",
+                    title = stringResource(R.string.feat_charts_title),
+                    subtitle = stringResource(R.string.feat_charts_card_subtitle),
                     iconRes = R.drawable.ic_chart,
                     iconBg = semantic.plannedContainer,
                     iconTint = semantic.planned,
@@ -344,8 +350,8 @@ fun ProgressDashboardScreen(
             }
             item {
                 NavActionCard(
-                    title = "Зал славы (PR)",
-                    subtitle = "Личные рекорды по упражнениям и ручное добавление",
+                    title = stringResource(R.string.feat_prs_title),
+                    subtitle = stringResource(R.string.feat_prs_card_subtitle),
                     iconRes = R.drawable.ic_trophy,
                     iconBg = semantic.warningContainer,
                     iconTint = semantic.prAccent,
@@ -355,8 +361,8 @@ fun ProgressDashboardScreen(
             }
             item {
                 NavActionCard(
-                    title = "Замеры тела",
-                    subtitle = "Тренд веса, процент жира и все обхваты",
+                    title = stringResource(R.string.feat_measurements_title),
+                    subtitle = stringResource(R.string.feat_measurements_card_subtitle),
                     iconRes = R.drawable.ic_scale,
                     onClick = onOpenMeasurements,
                 )
@@ -389,14 +395,14 @@ fun HistoryScreen(
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
             MyonicTopHeader(
-                title = "История тренировок",
+                title = stringResource(R.string.feat_history_title),
                 subtitle = RussianPlural.workouts(filtered.size),
                 onBack = onBack,
             )
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Поиск по названию или заметке...") },
+                placeholder = { Text(stringResource(R.string.feat_history_search_hint)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -417,8 +423,8 @@ fun HistoryScreen(
                     item {
                         EmptyStateCard(
                             iconRes = R.drawable.ic_history,
-                            title = "История пока пуста",
-                            subtitle = "Завершённые тренировки появятся здесь",
+                            title = stringResource(R.string.feat_history_empty_title),
+                            subtitle = stringResource(R.string.feat_history_empty_subtitle),
                         )
                     }
                 } else {
@@ -492,7 +498,7 @@ fun AnalyticsChartsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                MyonicTopHeader(title = "Графики и сводка", onBack = onBack)
+                MyonicTopHeader(title = stringResource(R.string.feat_charts_title), onBack = onBack)
             }
             item {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -505,7 +511,7 @@ fun AnalyticsChartsScreen(
                             },
                             shape = SegmentedButtonDefaults.itemShape(idx, AnalyticsPeriod.entries.size),
                         ) {
-                            Text(p.label.replace(" дней", " д").replace("Всё время", "Всё"), maxLines = 1)
+                            Text(stringResource(p.shortLabelRes), maxLines = 1)
                         }
                     }
                 }
@@ -516,37 +522,41 @@ fun AnalyticsChartsScreen(
                 item {
                     EmptyStateCard(
                         iconRes = R.drawable.ic_chart,
-                        title = "За этот период тренировок нет",
-                        subtitle = "Завершите тренировку или выберите больший диапазон дат",
+                        title = stringResource(R.string.feat_charts_empty_title),
+                        subtitle = stringResource(R.string.feat_charts_empty_subtitle),
                     )
                 }
             } else {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Тоннаж", Formatters.volume(s.totalVolumeKg), Modifier.weight(1f))
-                            StatTile("Тренировки", s.totalWorkouts.toString(), Modifier.weight(1f))
+                            StatTile(stringResource(R.string.feat_charts_volume), Formatters.volume(s.totalVolumeKg), Modifier.weight(1f))
+                            StatTile(stringResource(R.string.feat_stat_workouts), s.totalWorkouts.toString(), Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Подходы / повт.", "${s.totalSets} / ${s.totalReps}", Modifier.weight(1f))
-                            StatTile("Ср. длит.", Formatters.durationHuman(s.avgDurationMinutes.toLong()), Modifier.weight(1f))
+                            StatTile(stringResource(R.string.feat_charts_sets_reps), "${s.totalSets} / ${s.totalReps}", Modifier.weight(1f))
+                            StatTile(stringResource(R.string.feat_charts_avg_dur), Formatters.durationHuman(s.avgDurationMinutes.toLong()), Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            StatTile("Частота", "${Formatters.numberCompact(s.workoutsPerWeek)}/нед", Modifier.weight(1f))
-                            StatTile("Рекорды PR", s.prCount.toString(), valueColor = semantic.prAccent, modifier = Modifier.weight(1f))
+                            StatTile(
+                                stringResource(R.string.feat_charts_freq),
+                                stringResource(R.string.feat_charts_per_week, Formatters.numberCompact(s.workoutsPerWeek)),
+                                Modifier.weight(1f),
+                            )
+                            StatTile(stringResource(R.string.feat_stat_prs), s.prCount.toString(), valueColor = semantic.prAccent, modifier = Modifier.weight(1f))
                         }
                     }
                 }
                 item {
                     MyonicCard {
-                        Text("Объём по неделям", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.feat_charts_weekly_volume), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
                         WeeklyVolumeBarChart(points = s.weeklyPoints)
                     }
                 }
                 item {
                     MyonicCard {
-                        Text("Частота тренировок", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.feat_charts_weekly_freq), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
                         WeeklyFrequencyChart(points = s.weeklyPoints, avgPerWeek = s.workoutsPerWeek)
                     }
@@ -554,15 +564,15 @@ fun AnalyticsChartsScreen(
                 item {
                     MyonicCard {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Структура нагрузки", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.feat_charts_load_structure), style = MaterialTheme.typography.titleMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusBadge(
-                                    text = "Базовые: ${s.compoundSets} подх.",
+                                    text = stringResource(R.string.feat_charts_compound_sets, s.compoundSets),
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.primary,
                                 )
                                 StatusBadge(
-                                    text = "Изоляция: ${s.isolationSets} подх.",
+                                    text = stringResource(R.string.feat_charts_isolation_sets, s.isolationSets),
                                     containerColor = semantic.plannedContainer,
                                     contentColor = semantic.planned,
                                 )
@@ -573,7 +583,7 @@ fun AnalyticsChartsScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
-                                        Text(m.muscleGroup.label, style = MaterialTheme.typography.bodySmall)
+                                        Text(stringResource(m.muscleGroup.labelRes), style = MaterialTheme.typography.bodySmall)
                                         Text(
                                             "${m.percentage}% • ${Formatters.volume(m.volumeKg)}",
                                             style = MaterialTheme.typography.labelSmall,
@@ -602,6 +612,7 @@ fun PersonalRecordsScreen(
     onOpenExercise: (Long) -> Unit,
     viewModel: PersonalRecordsViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val records by viewModel.records.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
     val grouped = remember(records) { records.groupBy { it.exerciseId } }
@@ -616,7 +627,7 @@ fun PersonalRecordsScreen(
                 onClick = { showExercisePicker = true },
                 shape = RoundedCornerShape(18.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = "Добавить рекорд")
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.feat_pr_add))
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -634,7 +645,7 @@ fun PersonalRecordsScreen(
         ) {
             item {
                 MyonicTopHeader(
-                    title = "Зал славы (PR)",
+                    title = stringResource(R.string.feat_prs_title),
                     subtitle = RussianPlural.records(records.size),
                     onBack = onBack,
                 )
@@ -644,9 +655,9 @@ fun PersonalRecordsScreen(
                 item {
                     EmptyStateCard(
                         iconRes = R.drawable.ic_trophy,
-                        title = "Рекордов пока нет",
-                        subtitle = "Они фиксируются автоматически во время тренировок или добавляются вручную",
-                        actionLabel = "Добавить рекорд",
+                        title = stringResource(R.string.feat_prs_empty_title),
+                        subtitle = stringResource(R.string.feat_prs_empty_subtitle),
+                        actionLabel = stringResource(R.string.feat_pr_add),
                         onAction = { showExercisePicker = true },
                     )
                 }
@@ -660,7 +671,7 @@ fun PersonalRecordsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = list.first().exerciseName,
+                                    text = ExerciseLocalization.displayName(context, list.first().exerciseName),
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -677,7 +688,7 @@ fun PersonalRecordsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     StatusBadge(
-                                        text = rec.type.shortLabel,
+                                        text = stringResource(rec.type.shortLabelRes),
                                         containerColor = semantic.warningContainer,
                                         contentColor = semantic.prAccent,
                                         iconRes = R.drawable.ic_trophy,
@@ -698,7 +709,7 @@ fun PersonalRecordsScreen(
                                     ) {
                                         Icon(
                                             painterResource(R.drawable.ic_delete),
-                                            contentDescription = "Удалить",
+                                            contentDescription = stringResource(R.string.action_delete),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -715,7 +726,7 @@ fun PersonalRecordsScreen(
     if (showExercisePicker) {
         ExercisePickerSheet(
             exercises = exercises,
-            title = "Выберите упражнение для PR",
+            title = stringResource(R.string.feat_pr_pick_exercise),
             onSelect = { ex ->
                 showExercisePicker = false
                 pickedExercise = ex
@@ -726,7 +737,7 @@ fun PersonalRecordsScreen(
 
     pickedExercise?.let { ex ->
         AddManualPrDialog(
-            exerciseName = ex.name,
+            exerciseName = ExerciseLocalization.displayName(context, ex.name),
             onSave = { w, r, type ->
                 viewModel.addManual(ex.id, w, r, type)
                 pickedExercise = null
@@ -734,4 +745,11 @@ fun PersonalRecordsScreen(
             onDismiss = { pickedExercise = null },
         )
     }
+}
+
+@Composable
+internal fun localizedGoalUnit(goal: GoalModel): String = when (goal.type) {
+    GoalType.EXERCISE_WEIGHT, GoalType.BODY_WEIGHT -> stringResource(R.string.unit_kg)
+    GoalType.WORKOUTS_FREQUENCY -> stringResource(R.string.feat_unit_workouts_short)
+    GoalType.BODY_MEASUREMENT -> stringResource(BodyPartMetric.fromKey(goal.bodyPart)?.unitRes ?: R.string.unit_cm)
 }

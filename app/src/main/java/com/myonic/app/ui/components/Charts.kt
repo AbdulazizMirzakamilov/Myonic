@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.domain.model.WeeklyVolumePoint
@@ -59,7 +61,7 @@ fun WeeklyVolumeBarChart(
     var selectedIdx by remember(points) { mutableStateOf<Int?>(null) }
 
     if (points.isEmpty()) {
-        ChartEmptyPlaceholder("Нет данных для графика объёма", height, modifier)
+        ChartEmptyPlaceholder(stringResource(R.string.wk_chart_volume_empty), height, modifier)
         return
     }
 
@@ -71,7 +73,7 @@ fun WeeklyVolumeBarChart(
         progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 240f))
     }
 
-    val summaryDesc = "График объёма по неделям, пик ${Formatters.volume(points[peakIdx].volumeKg)}"
+    val summaryDesc = stringResource(R.string.wk_chart_volume_desc, Formatters.volume(points[peakIdx].volumeKg))
 
     Column(
         modifier = modifier
@@ -87,7 +89,11 @@ fun WeeklyVolumeBarChart(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (selectedIdx != null) "Неделя ${activePoint.label}" else "Пик: ${activePoint.label}",
+                    text = if (selectedIdx != null) {
+                        stringResource(R.string.wk_chart_week_label, activePoint.label)
+                    } else {
+                        stringResource(R.string.wk_chart_peak_label, activePoint.label)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -161,7 +167,7 @@ fun WeeklyFrequencyChart(
     var selectedIdx by remember(points) { mutableStateOf<Int?>(null) }
 
     if (points.isEmpty()) {
-        ChartEmptyPlaceholder("Нет данных по частоте", height, modifier)
+        ChartEmptyPlaceholder(stringResource(R.string.wk_chart_freq_empty), height, modifier)
         return
     }
 
@@ -172,11 +178,13 @@ fun WeeklyFrequencyChart(
         progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 240f))
     }
 
+    val freqDesc = stringResource(R.string.wk_chart_freq_desc, Formatters.numberCompact(avgPerWeek))
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "График частоты тренировок, в среднем ${Formatters.numberCompact(avgPerWeek)} в неделю"
+                contentDescription = freqDesc
             },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -187,12 +195,16 @@ fun WeeklyFrequencyChart(
         ) {
             val active = selectedIdx?.let { points.getOrNull(it) }
             Text(
-                text = if (active != null) "Неделя ${active.label}: ${active.workoutsCount} тр." else "Среднее",
+                text = if (active != null) {
+                    stringResource(R.string.wk_chart_freq_week, active.label, active.workoutsCount)
+                } else {
+                    stringResource(R.string.wk_chart_freq_avg)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "${Formatters.numberCompact(avgPerWeek)} / нед",
+                text = stringResource(R.string.wk_chart_freq_per_week, Formatters.numberCompact(avgPerWeek)),
                 style = MaterialTheme.typography.titleSmall,
                 color = avgLineColor,
                 fontWeight = FontWeight.Bold,
@@ -299,7 +311,7 @@ fun WeightTrendChart(
     var selectedIdx by remember(points) { mutableStateOf<Int?>(null) }
 
     if (points.isEmpty()) {
-        ChartEmptyPlaceholder("Добавьте первый замер веса", height, modifier)
+        ChartEmptyPlaceholder(stringResource(R.string.wk_chart_weight_empty), height, modifier)
         return
     }
 
@@ -328,11 +340,17 @@ fun WeightTrendChart(
         progress.animateTo(1f, spring(dampingRatio = 0.88f, stiffness = 220f))
     }
 
+    val weightDesc = stringResource(
+        R.string.wk_chart_weight_desc,
+        Formatters.weight(minVal),
+        Formatters.weight(maxVal),
+    )
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .semantics {
-                contentDescription = "График веса тела от ${Formatters.weight(minVal)} до ${Formatters.weight(maxVal)}"
+                contentDescription = weightDesc
             },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -454,12 +472,12 @@ fun WeightTrendChart(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                text = "Мин: ${Formatters.weight(minVal)}",
+                text = stringResource(R.string.wk_chart_min, Formatters.weight(minVal)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Макс: ${Formatters.weight(maxVal)}",
+                text = stringResource(R.string.wk_chart_max, Formatters.weight(maxVal)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

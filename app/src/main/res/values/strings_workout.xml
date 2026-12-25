@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Active workout mini pill -->
+    <string name="wk_mini_rest">Rest %1$s</string>
+    <string name="wk_mini_rest_paused">Rest %1$s • paused</string>
+    <string name="wk_mini_in_progress">In progress • %1$s</string>
+    <string name="wk_mini_skip_rest">Skip rest</string>
+    <string name="wk_mini_open_workout">Open workout</string>
+
+    <!-- Charts -->
+    <string name="wk_chart_volume_empty">No volume data yet</string>
+    <string name="wk_chart_volume_desc">Weekly volume chart, peak %1$s</string>
+    <string name="wk_chart_week_label">Week %1$s</string>
+    <string name="wk_chart_peak_label">Peak: %1$s</string>
+    <string name="wk_chart_freq_empty">No frequency data yet</string>
+    <string name="wk_chart_freq_desc">Workout frequency chart, average %1$s per week</string>
+    <string name="wk_chart_freq_week">Week %1$s: %2$d</string>
+    <string name="wk_chart_freq_avg">Average</string>
+    <string name="wk_chart_freq_per_week">%1$s / wk</string>
+    <string name="wk_chart_weight_empty">Add your first weight entry</string>
+    <string name="wk_chart_weight_desc">Body weight chart from %1$s to %2$s</string>
+    <string name="wk_chart_min">Min: %1$s</string>
+    <string name="wk_chart_max">Max: %1$s</string>
+
+    <!-- Welcome -->
+    <string name="wk_welcome_err_name">Enter your name to get started</string>
+    <string name="wk_welcome_err_dob">Select your date of birth</string>
+    <string name="wk_welcome_title">Welcome to Myonic</string>
+    <string name="wk_welcome_subtitle">A local logbook for strength training and progression. All data stays strictly on your device.</string>
+    <string name="wk_welcome_name_label">WHAT SHOULD WE CALL YOU?</string>
+    <string name="wk_welcome_name_placeholder">e.g., Alex</string>
+    <string name="wk_welcome_dob_label">DATE OF BIRTH</string>
+    <string name="wk_welcome_dob_placeholder">Select date of birth</string>
+    <string name="wk_welcome_continue">Continue</string>
+    <string name="wk_welcome_footer">No accounts, no ads, no cloud — 100% offline</string>
+
+    <!-- Schedule -->
+    <string name="wk_sched_start_workout">Start workout</string>
+    <string name="wk_sched_week_subtitle">Week %1$d • %2$s</string>
+    <string name="wk_sched_today">Today</string>
+    <string name="wk_sched_show_week">Show week</string>
+    <string name="wk_sched_show_month">Show month</string>
+    <string name="wk_sched_next">Next</string>
+    <string name="wk_sched_empty_title">No workouts on this day</string>
+    <string name="wk_sched_empty_subtitle">Take a rest day or start a free workout right now</string>
+    <string name="wk_sched_free_workout">Free workout</string>
+    <string name="wk_sched_from_programs">FROM PROGRAMS</string>
+    <string name="wk_sched_reschedule">Reschedule</string>
+    <string name="wk_sched_cancel_title">Cancel workout?</string>
+    <string name="wk_sched_cancel_msg">This workout will be removed from this day on the calendar. Your program won\'t change.</string>
+    <string name="wk_sched_cancel_confirm">Cancel workout</string>
+    <string name="wk_sched_cancel_btn">Cancel</string>
+    <string name="wk_status_completed">Completed</string>
+    <string name="wk_status_planned">Planned</string>
+    <string name="wk_status_missed">Missed</string>
+    <string name="wk_sched_view_details">View workout details</string>
+    <string name="wk_exercise_fallback">Exercise</string>
+    <string name="wk_program_fallback">Program</string>
+
+    <!-- Active workout -->
+    <string name="wk_err_add_exercise">Failed to add exercise</string>
+    <string name="wk_err_check_weight_reps">Check weight and reps</string>
+    <string name="wk_err_finish_workout">Failed to finish workout</string>
+    <string name="wk_err_invalid_weight">Enter a valid weight</string>
+    <string name="wk_pr_snackbar">🏆 New PR! %1$s: %2$s × %3$d</string>
+    <string name="wk_default_title">Workout</string>
+    <string name="wk_empty_title">Add your first exercise</string>
+    <string name="wk_empty_subtitle">Tap “Exercise” to start logging sets</string>
+    <string name="wk_pick_exercise">Choose exercise</string>
+    <string name="wk_discard_footer">Discard and delete workout</string>
+    <string name="wk_finish_title">Finish workout?</string>
+    <string name="wk_finish_sets_count">Sets logged: %1$d</string>
+    <string name="wk_finish_comment_label">Comment (optional)</string>
+    <string name="wk_set_number">Set #%1$d</string>
+    <string name="wk_weight_kg_label">Weight (kg)</string>
+    <string name="wk_reps_label">Reps</string>
+    <string name="wk_rpe_label">RPE rating</string>
+    <string name="wk_no_rpe">No RPE</string>
+    <string name="wk_remove_ex_title">Remove exercise?</string>
+    <string name="wk_remove_ex_msg">“%1$s” and %2$s will be removed from this workout.</string>
+    <string name="wk_discard_title">Discard workout?</string>
+    <string name="wk_discard_msg">All logged sets and personal records from this session will be deleted.</string>
+    <string name="wk_cycle_title">Advance to week %1$d?</string>
+    <string name="wk_cycle_msg">You completed day 3 of week %1$d in “%2$s”. Recalculate weights for week %3$d of %4$d?</string>
+    <string name="wk_cycle_confirm">Week %1$d</string>
+    <string name="wk_rest">Rest</string>
+    <string name="wk_rest_minus_15">−15s</string>
+    <string name="wk_rest_plus_15">+15s</string>
+    <string name="wk_plan_prefix">Plan: %1$s</string>
+    <string name="wk_plan_rest">rest %1$s</string>
+    <string name="wk_previous_hint">Last time (%1$s): %2$s</string>
+    <string name="wk_history">History</string>
+    <string name="wk_remove">Remove</string>
+    <string name="wk_edit_set">Edit set</string>
+    <string name="wk_delete_set">Delete set</string>
+    <string name="wk_log_set">Log set</string>
+
+    <!-- Session detail -->
+    <string name="wk_summary_title">Workout summary</string>
+    <string name="wk_share_workout">Share workout</string>
+    <string name="wk_summary_plan_pct">%1$d%% on plan</string>
+    <string name="wk_stat_volume">Volume</string>
+    <string name="wk_stat_sets">Sets</string>
+    <string name="wk_summary_exercises">Exercise breakdown (%1$d)</string>
+    <string name="wk_summary_ex_plan">Sets: %1$d/%2$d • Reps: %3$d/%4$d</string>
+    <string name="wk_summary_ex_plan_weight">Sets: %1$d/%2$d • Reps: %3$d/%4$d • Plan %5$s</string>
+    <string name="wk_share_subtitle">Send a summary to friends on Telegram or any messenger</string>
+    <string name="wk_share_err_image">Failed to create image</string>
+    <string name="wk_share_png">Share card image (PNG)</string>
+    <string name="wk_share_err_menu">Failed to open share sheet</string>
+    <string name="wk_share_text">Text summary</string>
+
+    <!-- Plan-vs-fact status mapping -->
+    <string name="wk_pf_off_plan">Off plan</string>
+    <string name="wk_pf_not_done">Not completed</string>
+    <string name="wk_pf_skipped">Skipped</string>
+    <string name="wk_pf_almost">Almost on plan</string>
+    <string name="wk_pf_partial">Partial</string>
+    <string name="wk_pf_below">Below plan</string>
+    <string name="wk_pf_full">Plan fully completed</string>
+    <string name="wk_pf_great">Great completion</string>
+    <string name="wk_pf_partial_done">Partially completed</string>
+    <string name="wk_pf_well_below">Well below plan</string>
+</resources>

@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.entity.ExerciseEntity
 import com.myonic.app.data.local.entity.ProgramCycleEntity
@@ -80,6 +82,7 @@ data class SharedProgramExerciseDto(
 class ProgramShareManager @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val db: MyonicDatabase,
+    private val appStrings: AppStrings,
 ) {
     private val json = Json {
         prettyPrint = true
@@ -114,7 +117,7 @@ class ProgramShareManager @Inject constructor(
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        activityContext.startActivity(Intent.createChooser(send, "Поделиться программой"))
+        activityContext.startActivity(Intent.createChooser(send, appStrings.get(R.string.dom_prog_share_chooser)))
     }
 
     suspend fun importProgramFromUri(uri: Uri): Pair<Long, String> = withContext(Dispatchers.IO) {
@@ -127,21 +130,21 @@ class ProgramShareManager @Inject constructor(
                 val read = input.read(buf)
                 if (read <= 0) break
                 total += read
-                require(total <= maxBytes) { "Файл программы слишком большой" }
+                require(total <= maxBytes) { appStrings.get(R.string.dom_prog_share_err_too_large) }
                 out.write(buf, 0, read)
             }
             out.toString(Charsets.UTF_8.name())
-        } ?: error("Не удалось прочитать файл программы")
+        } ?: error(appStrings.get(R.string.dom_prog_share_err_read))
 
         val root = runCatching {
             json.decodeFromString(MyonicProgramShareRoot.serializer(), text)
         }.getOrElse {
-            throw IllegalArgumentException("Неверный формат файла программы Myonic")
+            throw IllegalArgumentException(appStrings.get(R.string.dom_prog_share_err_format))
         }
-        require(root.kind == "MyonicProgram") { "Этот файл не является экспортированной программой Myonic" }
-        require(root.schemaVersion == 1) { "Неподдерживаемая версия файла: ${root.schemaVersion}" }
+        require(root.kind == "MyonicProgram") { appStrings.get(R.string.dom_prog_share_err_not_program) }
+        require(root.schemaVersion == 1) { appStrings.get(R.string.dom_prog_share_err_version, root.schemaVersion) }
         val pDto = root.program
-        require(pDto.name.isNotBlank()) { "В файле программы отсутствует название" }
+        require(pDto.name.isNotBlank()) { appStrings.get(R.string.dom_prog_share_err_no_name) }
 
         db.withTransaction {
             val programDao = db.programDao()
@@ -173,7 +176,7 @@ class ProgramShareManager @Inject constructor(
                 val key = ex.exerciseName.normalizeKey()
                 allExercises[key]?.let { return it.id }
                 val newEx = ExerciseEntity(
-                    name = ex.exerciseName.trim().ifBlank { "Упражнение" },
+                    name = ex.exerciseName.trim().ifBlank { appStrings.get(R.string.dom_default_exercise) },
                     type = ex.exerciseType,
                     muscleGroup = ex.muscleGroup,
                     secondaryMuscleGroup = ex.secondaryMuscleGroup,
@@ -189,7 +192,7 @@ class ProgramShareManager @Inject constructor(
                 val newWorkoutId = programDao.insertWorkout(
                     ProgramWorkoutEntity(
                         programId = newProgramId,
-                        name = wDto.name.trim().ifBlank { "День ${wIdx + 1}" },
+                        name = wDto.name.trim().ifBlank { appStrings.get(R.string.dom_default_day, wIdx + 1) },
                         orderIndex = wIdx + 1,
                         defaultDayOfWeek = wDto.defaultDayOfWeek?.takeIf { it in 1..7 },
                     )
@@ -234,7 +237,7 @@ class ProgramShareManager @Inject constructor(
     private suspend fun buildShareRoot(programId: Long): MyonicProgramShareRoot = db.withTransaction {
         val programDao = db.programDao()
         val exerciseDao = db.exerciseDao()
-        val program = programDao.getProgramById(programId) ?: error("Программа не найдена")
+        val program = programDao.getProgramById(programId) ?: error(appStrings.get(R.string.dom_err_program_not_found))
         val exById = exerciseDao.getAll().associateBy { it.id }
         val workouts = programDao.getWorkoutsForProgram(programId).sortedBy { it.orderIndex }
         val cycle = programDao.getCycleForProgram(programId)
@@ -261,7 +264,7 @@ class ProgramShareManager @Inject constructor(
                         exercises = pExercises.map { pe ->
                             val ex = exById[pe.exerciseId]
                             SharedProgramExerciseDto(
-                                exerciseName = ex?.name ?: "Упражнение",
+                                exerciseName = ex?.name ?: appStrings.get(R.string.dom_default_exercise),
                                 exerciseType = ex?.type ?: 0,
                                 muscleGroup = ex?.muscleGroup ?: 0,
                                 secondaryMuscleGroup = ex?.secondaryMuscleGroup,

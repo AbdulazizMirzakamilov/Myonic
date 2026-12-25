@@ -1,6 +1,8 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.ExerciseDao
@@ -36,6 +38,7 @@ class ProgramRepository @Inject constructor(
     private val programDao: ProgramDao,
     private val exerciseDao: ExerciseDao,
     private val scheduleDao: ScheduleDao,
+    private val appStrings: AppStrings,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -88,12 +91,12 @@ class ProgramRepository @Inject constructor(
 
     suspend fun saveProgram(id: Long = 0L, name: String, description: String): Long = db.withTransaction {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "Название программы не может быть пустым" }
+        require(trimmed.isNotEmpty()) { appStrings.get(R.string.dom_prog_err_empty_name) }
         val normalized = trimmed.normalizeKey()
         val duplicate = programDao.getActivePrograms().firstOrNull {
             it.id != id && it.name.normalizeKey() == normalized
         }
-        require(duplicate == null) { "Программа «$trimmed» уже существует" }
+        require(duplicate == null) { appStrings.get(R.string.dom_prog_err_duplicate, trimmed) }
 
         if (id == 0L) {
             val hasPrimary = programDao.getPrimaryProgram() != null
@@ -107,7 +110,7 @@ class ProgramRepository @Inject constructor(
                 )
             )
         } else {
-            val existing = programDao.getProgramById(id) ?: error("Программа не найдена")
+            val existing = programDao.getProgramById(id) ?: error(appStrings.get(R.string.dom_err_program_not_found))
             programDao.updateProgram(existing.copy(name = trimmed, description = description.trim()))
             id
         }
@@ -129,14 +132,15 @@ class ProgramRepository @Inject constructor(
     }
 
     suspend fun duplicateProgram(programId: Long): Pair<Long, String> = db.withTransaction {
-        val source = programDao.getProgramById(programId) ?: error("Программа не найдена")
+        val source = programDao.getProgramById(programId) ?: error(appStrings.get(R.string.dom_err_program_not_found))
         val existingNames = programDao.getActivePrograms().map { it.name.normalizeKey() }.toSet()
-        val baseName = source.name.trim().replace(Regex("\\s+копия\\s+\\d+$", RegexOption.IGNORE_CASE), "")
+        val copySuffix = appStrings.get(R.string.dom_copy_suffix)
+        val baseName = source.name.trim().replace(Regex("\\s+(?:копия|copy)\\s+\\d+$", RegexOption.IGNORE_CASE), "")
         var copyIndex = 1
-        var copyName = "$baseName копия $copyIndex"
+        var copyName = "$baseName $copySuffix $copyIndex"
         while (copyName.normalizeKey() in existingNames) {
             copyIndex++
-            copyName = "$baseName копия $copyIndex"
+            copyName = "$baseName $copySuffix $copyIndex"
         }
 
         val newProgramId = programDao.insertProgram(
@@ -189,7 +193,7 @@ class ProgramRepository @Inject constructor(
         defaultDayOfWeek: DayOfWeek?,
     ): Long = db.withTransaction {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "Введите название дня тренировки" }
+        require(trimmed.isNotEmpty()) { appStrings.get(R.string.dom_prog_err_empty_day_name) }
         val dbDay = DateTimeUtils.dayOfWeekToDb(defaultDayOfWeek)
 
         if (workoutId == 0L) {
@@ -204,7 +208,7 @@ class ProgramRepository @Inject constructor(
                 )
             )
         } else {
-            val existing = programDao.getWorkoutById(workoutId) ?: error("Тренировка не найдена")
+            val existing = programDao.getWorkoutById(workoutId) ?: error(appStrings.get(R.string.dom_err_workout_not_found))
             val dayChanged = existing.defaultDayOfWeek != dbDay
             programDao.updateWorkout(existing.copy(name = trimmed, defaultDayOfWeek = dbDay))
             if (dayChanged) {
@@ -259,6 +263,7 @@ class ProgramRepository @Inject constructor(
         restSeconds: Int?,
         notes: String,
     ): Long {
+        appStrings.localizedContext()
         ProgramExerciseValidator.validate(sets, reps, repsMax, weight, rpe, rpeMax, restSeconds)
             ?.let { throw IllegalArgumentException(it) }
 
@@ -283,7 +288,7 @@ class ProgramRepository @Inject constructor(
                 )
             } else {
                 val existing = programDao.getProgramExerciseById(programExerciseId)
-                    ?: error("Упражнение в программе не найдено")
+                    ?: error(appStrings.get(R.string.dom_prog_err_ex_not_found))
                 programDao.updateProgramExercise(
                     existing.copy(
                         sets = sets,
@@ -332,22 +337,24 @@ class ProgramRepository @Inject constructor(
         options: TexasMethodOptions,
         weekIndex: Int = 1,
     ): Long {
+        appStrings.localizedContext()
         TexasMethodEngine.validate(options)?.let { throw IllegalArgumentException(it) }
         val clampedWeek = weekIndex.coerceIn(1, options.totalWeeks)
         val weekPlan = TexasMethodEngine.generateWeek(options, clampedWeek)
+        val cycleDesc = appStrings.get(R.string.dom_texas_cycle_desc, options.totalWeeks, clampedWeek, weekPlan.phase.label)
 
         return db.withTransaction {
             val programId = if (existingProgramId > 0L && programDao.getProgramById(existingProgramId) != null) {
                 val existing = programDao.getProgramById(existingProgramId)!!
                 programDao.updateProgram(
                     existing.copy(
-                        description = "Цикл ${options.totalWeeks} нед. • Неделя $clampedWeek (${weekPlan.phase.label})",
+                        description = cycleDesc,
                     )
                 )
                 existingProgramId
             } else {
                 val hasPrimary = programDao.getPrimaryProgram() != null
-                val baseName = "Техасский метод"
+                val baseName = appStrings.get(R.string.dom_texas_program_name)
                 val existingNames = programDao.getActivePrograms().map { it.name.normalizeKey() }.toSet()
                 val uniqueName = if (baseName.normalizeKey() !in existingNames) {
                     baseName
@@ -359,7 +366,7 @@ class ProgramRepository @Inject constructor(
                 programDao.insertProgram(
                     TrainingProgramEntity(
                         name = uniqueName,
-                        description = "Цикл ${options.totalWeeks} нед. • Неделя $clampedWeek (${weekPlan.phase.label})",
+                        description = cycleDesc,
                         isArchived = false,
                         isActive = !hasPrimary,
                         createdAtEpochDay = LocalDate.now().toEpochDay(),
@@ -455,7 +462,7 @@ class ProgramRepository @Inject constructor(
         val options = runCatching {
             json.decodeFromString(TexasMethodOptions.serializer(), cycle.configJson)
         }.getOrElse {
-            throw IllegalStateException("Не удалось прочитать настройки цикла программы")
+            throw IllegalStateException(appStrings.get(R.string.dom_prog_err_cycle_read))
         }
         saveTexasMethodProgram(programId, options, weekIndex.coerceIn(1, options.totalWeeks))
     }

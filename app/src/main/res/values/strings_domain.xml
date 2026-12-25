@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notifications -->
+    <string name="dom_notif_rest_finished_title">Rest finished</string>
+    <string name="dom_notif_rest_finished_body">Time for your next set!</string>
+
+    <!-- Workout share text & card -->
+    <string name="dom_share_text_volume">Volume: %1$s</string>
+    <string name="dom_share_text_sets">Sets: %1$d</string>
+    <string name="dom_share_text_plan_pct">(%1$d%% of plan)</string>
+    <string name="dom_share_text_records">Records: %1$d</string>
+    <string name="dom_share_text_footer">Logged in Myonic</string>
+    <string name="dom_share_chooser_text">Share workout</string>
+    <string name="dom_share_chooser_card">Share workout card</string>
+    <string name="dom_share_plan_pct">%1$d%% of plan</string>
+    <string name="dom_share_stat_volume">VOLUME</string>
+    <string name="dom_share_stat_sets">SETS</string>
+    <string name="dom_share_stat_pr">PR RECORDS</string>
+    <string name="dom_share_exercises_header">EXERCISES (%1$d)</string>
+    <string name="dom_share_more_exercises">+ %1$s more</string>
+    <string name="dom_share_footer">Myonic  •  Offline strength training log</string>
+
+    <!-- Defaults & naming -->
+    <string name="dom_default_exercise">Exercise</string>
+    <string name="dom_default_program">Program</string>
+    <string name="dom_default_day">Day %1$d</string>
+    <string name="dom_free_workout">Free workout</string>
+    <string name="dom_copy_suffix">copy</string>
+    <string name="dom_texas_program_name">Texas Method</string>
+    <string name="dom_texas_cycle_desc">%1$d-week cycle • Week %2$d (%3$s)</string>
+
+    <!-- Program share errors -->
+    <string name="dom_prog_share_chooser">Share program</string>
+    <string name="dom_prog_share_err_too_large">Program file is too large</string>
+    <string name="dom_prog_share_err_read">Could not read program file</string>
+    <string name="dom_prog_share_err_format">Invalid Myonic program file format</string>
+    <string name="dom_prog_share_err_not_program">This file is not an exported Myonic program</string>
+    <string name="dom_prog_share_err_version">Unsupported file version: %1$d</string>
+    <string name="dom_prog_share_err_no_name">Program name is missing from the file</string>
+
+    <!-- Backup errors -->
+    <string name="dom_backup_err_open_write">Could not open file for writing</string>
+    <string name="dom_backup_err_too_large">File is too large (32 MB limit)</string>
+    <string name="dom_backup_err_read">Could not read file</string>
+    <string name="dom_backup_err_missing_or_empty">Backup file not found or empty</string>
+    <string name="dom_backup_err_format">Invalid backup file format</string>
+    <string name="dom_backup_err_not_myonic">This file does not belong to Myonic</string>
+    <string name="dom_backup_err_version">Unsupported backup version: %1$d</string>
+    <string name="dom_backup_err_no_exercises">No exercises found in the backup</string>
+    <string name="dom_backup_err_sqlite_corrupt">SQLite snapshot file is corrupted or invalid</string>
+
+    <!-- Common repository errors -->
+    <string name="dom_err_program_not_found">Program not found</string>
+    <string name="dom_err_workout_not_found">Workout not found</string>
+    <string name="dom_err_exercise_not_found">Exercise not found</string>
+    <string name="dom_err_weight_negative">Weight cannot be negative</string>
+    <string name="dom_err_reps_positive">Reps must be greater than 0</string>
+    <string name="dom_err_rpe_range">RPE must be between 5.5 and 10 in 0.5 steps</string>
+
+    <!-- Program repository errors -->
+    <string name="dom_prog_err_empty_name">Program name cannot be empty</string>
+    <string name="dom_prog_err_duplicate">Program “%1$s” already exists</string>
+    <string name="dom_prog_err_empty_day_name">Enter a workout day name</string>
+    <string name="dom_prog_err_ex_not_found">Program exercise not found</string>
+    <string name="dom_prog_err_cycle_read">Could not read program cycle settings</string>
+
+    <!-- Measurement repository errors -->
+    <string name="dom_meas_err_weight_range">Weight must be between 20 and 350 kg</string>
+    <string name="dom_meas_err_bodyfat_range">Body fat percentage must be between 1 and 70%</string>
+    <string name="dom_meas_err_field_invalid">Invalid value for “%1$s”</string>
+
+    <!-- Personal record repository errors -->
+    <string name="dom_pr_err_weight_positive">Weight must be greater than 0</string>
+
+    <!-- Exercise repository errors -->
+    <string name="dom_ex_err_empty_name">Exercise name cannot be empty</string>
+    <string name="dom_ex_err_duplicate">Exercise “%1$s” already exists</string>
+
+    <!-- Profile repository errors -->
+    <string name="dom_profile_err_birthdate">Enter a valid birth date</string>
+    <string name="dom_profile_err_height">Height must be between 50 and 260 cm</string>
+
+    <!-- Goal repository errors -->
+    <string name="dom_goal_err_empty_title">Enter a goal title</string>
+    <string name="dom_goal_err_target_positive">Target value must be greater than 0</string>
+</resources>

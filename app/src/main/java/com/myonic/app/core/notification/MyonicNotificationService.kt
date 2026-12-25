@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.myonic.app.MainActivity
 import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.repository.BodyMeasurementRepository
 import com.myonic.app.data.repository.ScheduleRepository
@@ -32,6 +33,7 @@ class MyonicNotificationService @Inject constructor(
     private val scheduleRepo: ScheduleRepository,
     private val sessionRepo: WorkoutSessionRepository,
     private val measurementRepo: BodyMeasurementRepository,
+    private val appStrings: AppStrings,
 ) {
     private val syncMutex = Mutex()
 
@@ -54,6 +56,7 @@ class MyonicNotificationService @Inject constructor(
             }
         }
 
+        appStrings.localizedContext()
         val plan = NotificationScheduler.buildPlan(
             NotificationScheduleInput(
                 now = now,
@@ -92,8 +95,8 @@ class MyonicNotificationService @Inject constructor(
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val intent = Intent(context, NotificationAlarmReceiver::class.java).apply {
             putExtra(EXTRA_ID, NotificationCategory.REST_FINISHED.id)
-            putExtra(EXTRA_TITLE, "Отдых завершён")
-            putExtra(EXTRA_BODY, "Пора выполнять следующий подход!")
+            putExtra(EXTRA_TITLE, appStrings.get(R.string.dom_notif_rest_finished_title))
+            putExtra(EXTRA_BODY, appStrings.get(R.string.dom_notif_rest_finished_body))
             putExtra(EXTRA_CHANNEL, NotificationChannels.REST)
             putExtra(EXTRA_OPEN_SESSION_ID, sessionId)
         }
@@ -175,8 +178,8 @@ class MyonicNotificationService @Inject constructor(
     fun showRestFinishedNotification(sessionId: Long) {
         showImmediate(
             id = NotificationCategory.REST_FINISHED.id,
-            title = "Отдых завершён",
-            body = "Пора выполнять следующий подход!",
+            title = appStrings.get(R.string.dom_notif_rest_finished_title),
+            body = appStrings.get(R.string.dom_notif_rest_finished_body),
             channelId = NotificationChannels.REST,
             openSessionId = sessionId,
         )

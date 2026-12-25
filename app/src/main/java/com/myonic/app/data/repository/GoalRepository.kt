@@ -1,6 +1,8 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.BodyMeasurementDao
@@ -29,6 +31,7 @@ class GoalRepository @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val sessionDao: SessionDao,
     private val goalSync: GoalSyncCoordinator,
+    private val appStrings: AppStrings,
 ) {
     fun observeAll(): Flow<List<GoalModel>> =
         goalDao.observeAll().map { list -> list.map { it.toDomain() } }
@@ -60,8 +63,8 @@ class GoalRepository @Inject constructor(
     }
 
     suspend fun save(model: GoalModel): Long {
-        require(model.title.trim().isNotEmpty()) { "Введите название цели" }
-        require(model.targetValue.isFinite() && model.targetValue > 0.0) { "Целевое значение должно быть больше 0" }
+        require(model.title.trim().isNotEmpty()) { appStrings.get(R.string.dom_goal_err_empty_title) }
+        require(model.targetValue.isFinite() && model.targetValue > 0.0) { appStrings.get(R.string.dom_goal_err_target_positive) }
         val id = db.withTransaction {
             val exName = if (model.type == GoalType.EXERCISE_WEIGHT && model.exerciseId != null) {
                 exerciseDao.getById(model.exerciseId)?.name ?: model.exerciseName

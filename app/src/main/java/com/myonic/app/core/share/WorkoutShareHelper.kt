@@ -12,8 +12,11 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.FileProvider
+import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.ExerciseLocalization
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.domain.model.PlanFactReport
 import com.myonic.app.domain.model.WorkoutSessionFull
@@ -24,27 +27,67 @@ import java.io.FileOutputStream
 
 object WorkoutShareHelper {
 
-    fun buildTextSummary(session: WorkoutSessionFull, report: PlanFactReport): String = buildString {
+    fun buildTextSummary(session: WorkoutSessionFull, report: PlanFactReport): String =
+        buildTextSummaryInternal(null, session, report)
+
+    fun buildTextSummary(context: Context, session: WorkoutSessionFull, report: PlanFactReport): String =
+        buildTextSummaryInternal(LocaleHelper.localizedContext(context), session, report)
+
+    private fun buildTextSummaryInternal(
+        locCtx: Context?,
+        session: WorkoutSessionFull,
+        report: PlanFactReport,
+    ): String = buildString {
+        val locale = if (locCtx != null) LocaleHelper.currentLocale(locCtx) else LocaleHelper.currentLocale(null)
+        val ru = LocaleHelper.isRussian(locale)
         val finished = session.finishedAtEpochMillis ?: System.currentTimeMillis()
         val durationMin = ((finished - session.startedAtEpochMillis) / 60_000L).coerceAtLeast(0L)
-        val dateStr = DateTimeUtils.formatFullDateWeekday(DateTimeUtils.instantToLocalDate(session.startedAtEpochMillis))
+        val dateStr = DateTimeUtils.formatFullDateWeekday(
+            DateTimeUtils.instantToLocalDate(session.startedAtEpochMillis),
+            locale,
+        )
         val prCount = report.exercises.sumOf { ex -> ex.sets.count { it.isPr } }
+        val volumeStr = Formatters.volume(report.totalActualVolumeKg, locale)
 
         appendLine(session.title)
-        appendLine("$dateStr • ${Formatters.durationHuman(durationMin)}")
-        append("Тоннаж: ${Formatters.volume(report.totalActualVolumeKg)} • ")
-        append("Подходы: ${report.totalActualSets}")
-        if (report.hasPlan) append(" (${report.overallPercent}% по плану)")
-        if (prCount > 0) append(" • Рекорды: $prCount")
+        appendLine("$dateStr • ${Formatters.durationHuman(durationMin, locale)}")
+        append(
+            locCtx?.getString(R.string.dom_share_text_volume, volumeStr)
+                ?: if (ru) "Тоннаж: $volumeStr" else "Volume: $volumeStr"
+        )
+        append(" • ")
+        append(
+            locCtx?.getString(R.string.dom_share_text_sets, report.totalActualSets)
+                ?: if (ru) "Подходы: ${report.totalActualSets}" else "Sets: ${report.totalActualSets}"
+        )
+        if (report.hasPlan) {
+            append(" ")
+            append(
+                locCtx?.getString(R.string.dom_share_text_plan_pct, report.overallPercent)
+                    ?: if (ru) "(${report.overallPercent}% по плану)" else "(${report.overallPercent}% of plan)"
+            )
+        }
+        if (prCount > 0) {
+            append(" • ")
+            append(
+                locCtx?.getString(R.string.dom_share_text_records, prCount)
+                    ?: if (ru) "Рекорды: $prCount" else "Records: $prCount"
+            )
+        }
         appendLine()
 
         if (report.exercises.isNotEmpty()) {
             appendLine()
             report.exercises.forEach { ex ->
-                append("• ${ex.exerciseName}")
+                val displayName = if (locCtx != null) {
+                    ExerciseLocalization.displayName(locCtx, ex.exerciseName)
+                } else {
+                    ex.exerciseName
+                }
+                append("• $displayName")
                 if (ex.sets.isNotEmpty()) {
                     val setsStr = ex.sets.joinToString(", ") { s ->
-                        "${Formatters.numberCompact(s.weight)}×${s.reps}" + if (s.isPr) " PR" else ""
+                        "${Formatters.numberCompact(s.weight, locale)}×${s.reps}" + if (s.isPr) " PR" else ""
                     }
                     append(": $setsStr")
                 }
@@ -56,22 +99,28 @@ object WorkoutShareHelper {
             appendLine(session.comment.trim())
         }
         appendLine()
-        append("Записано в Myonic")
+        append(
+            locCtx?.getString(R.string.dom_share_text_footer)
+                ?: if (ru) "Записано в Myonic" else "Logged in Myonic"
+        )
     }
 
     fun shareText(context: Context, session: WorkoutSessionFull, report: PlanFactReport) {
-        val text = buildTextSummary(session, report)
+        val locCtx = LocaleHelper.localizedContext(context)
+        val text = buildTextSummary(locCtx, session, report)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, session.title)
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        context.startActivity(Intent.createChooser(intent, "Поделиться тренировкой"))
+        context.startActivity(Intent.createChooser(intent, locCtx.getString(R.string.dom_share_chooser_text)))
     }
 
     suspend fun shareImage(context: Context, session: WorkoutSessionFull, report: PlanFactReport) {
+        val locCtx = LocaleHelper.localizedContext(context)
+        val locale = LocaleHelper.currentLocale(locCtx)
         val pngFile = withContext(Dispatchers.Default) {
-            renderCardPng(context, session, report)
+            renderCardPng(locCtx, session, report)
         }
         val uri = FileProvider.getUriForFile(
             context,
@@ -81,10 +130,10 @@ object WorkoutShareHelper {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, "${session.title} • ${Formatters.volume(report.totalActualVolumeKg)}")
+            putExtra(Intent.EXTRA_TEXT, "${session.title} • ${Formatters.volume(report.totalActualVolumeKg, locale)}")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Отправить карточку тренировки"))
+        context.startActivity(Intent.createChooser(intent, locCtx.getString(R.string.dom_share_chooser_card)))
     }
 
     private fun renderCardPng(
@@ -135,9 +184,14 @@ object WorkoutShareHelper {
         }
         canvas.drawText("Myonic", logoRect.right + 24f, 128f, brandPaint)
 
+        val locCtx = LocaleHelper.localizedContext(context)
+        val locale = LocaleHelper.currentLocale(locCtx)
         val finished = session.finishedAtEpochMillis ?: System.currentTimeMillis()
         val durationMin = ((finished - session.startedAtEpochMillis) / 60_000L).coerceAtLeast(0L)
-        val dateStr = DateTimeUtils.formatFullDateWeekday(DateTimeUtils.instantToLocalDate(session.startedAtEpochMillis))
+        val dateStr = DateTimeUtils.formatFullDateWeekday(
+            DateTimeUtils.instantToLocalDate(session.startedAtEpochMillis),
+            locale,
+        )
         val prCount = report.exercises.sumOf { ex -> ex.sets.count { it.isPr } }
 
         // Title & meta
@@ -154,8 +208,8 @@ object WorkoutShareHelper {
             textSize = 32f
         }
         canvas.drawText(
-            "$dateStr  •  ${Formatters.durationHuman(durationMin)}" +
-                if (report.hasPlan) "  •  ${report.overallPercent}% по плану" else "",
+            "$dateStr  •  ${Formatters.durationHuman(durationMin, locale)}" +
+                if (report.hasPlan) "  •  ${locCtx.getString(R.string.dom_share_plan_pct, report.overallPercent)}" else "",
             pad,
             334f,
             subPaint,
@@ -167,9 +221,9 @@ object WorkoutShareHelper {
         val gap = 22f
         val tileW = (w - pad * 2 - gap * 2) / 3f
         val stats = listOf(
-            Triple("ТОННАЖ", Formatters.volume(report.totalActualVolumeKg), "#16C7C7"),
-            Triple("ПОДХОДЫ", if (report.hasPlan) "${report.totalActualSets}/${report.totalPlannedSets}" else "${report.totalActualSets}", "#FFFFFF"),
-            Triple("РЕКОРДЫ PR", "$prCount", if (prCount > 0) "#FFC24D" else "#FFFFFF"),
+            Triple(locCtx.getString(R.string.dom_share_stat_volume), Formatters.volume(report.totalActualVolumeKg, locale), "#16C7C7"),
+            Triple(locCtx.getString(R.string.dom_share_stat_sets), if (report.hasPlan) "${report.totalActualSets}/${report.totalPlannedSets}" else "${report.totalActualSets}", "#FFFFFF"),
+            Triple(locCtx.getString(R.string.dom_share_stat_pr), "$prCount", if (prCount > 0) "#FFC24D" else "#FFFFFF"),
         )
         val tileBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(38, 255, 255, 255) }
         val tileBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -199,7 +253,7 @@ object WorkoutShareHelper {
 
         // Exercises section
         val sectionTop = tileTop + tileH + 54f
-        canvas.drawText("УПРАЖНЕНИЯ (${report.exercises.size})", pad, sectionTop, kPaint)
+        canvas.drawText(locCtx.getString(R.string.dom_share_exercises_header, report.exercises.size), pad, sectionTop, kPaint)
 
         val rowBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(26, 255, 255, 255) }
         val exNamePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -226,25 +280,31 @@ object WorkoutShareHelper {
             val r = RectF(pad, y, w - pad, y + rowH)
             canvas.drawRoundRect(r, 24f, 24f, rowBg)
             val rightText = ex.sets.maxByOrNull { it.weight }?.let { best ->
-                "${Formatters.numberCompact(best.weight)}×${best.reps}" + if (ex.sets.any { it.isPr }) " ★" else ""
+                "${Formatters.numberCompact(best.weight, locale)}×${best.reps}" + if (ex.sets.any { it.isPr }) " ★" else ""
             } ?: "—"
             val rightW = exRightPaint.measureText(rightText) + 48f
+            val displayName = ExerciseLocalization.displayName(locCtx, ex.exerciseName)
             canvas.drawText(
-                ellipsize(ex.exerciseName, exNamePaint, (w - pad * 2) - rightW - 36f),
+                ellipsize(displayName, exNamePaint, (w - pad * 2) - rightW - 36f),
                 pad + 26f,
                 y + 42f,
                 exNamePaint,
             )
-            val setsCountText = RussianPlural.sets(ex.actualSets)
+            val setsCountText = RussianPlural.sets(ex.actualSets, locale)
             val exVol = ex.sets.sumOf { it.weight * it.reps }
-            val meta = if (exVol > 0) "$setsCountText  •  ${Formatters.volume(exVol)}" else setsCountText
+            val meta = if (exVol > 0) "$setsCountText  •  ${Formatters.volume(exVol, locale)}" else setsCountText
             canvas.drawText(meta, pad + 26f, y + 74f, exMetaPaint)
             canvas.drawText(rightText, w - pad - 26f, y + 56f, exRightPaint)
             y += rowH + rowGap
         }
         val hiddenCount = (report.exercises.size - maxRows).coerceAtLeast(0)
         if (hiddenCount > 0) {
-            canvas.drawText("+ ещё ${RussianPlural.exercises(hiddenCount)}", pad + 8f, y + 28f, subPaint)
+            canvas.drawText(
+                locCtx.getString(R.string.dom_share_more_exercises, RussianPlural.exercises(hiddenCount, locale)),
+                pad + 8f,
+                y + 28f,
+                subPaint,
+            )
         }
 
         // Footer
@@ -257,7 +317,7 @@ object WorkoutShareHelper {
             color = Color.parseColor("#8DB2B0")
             textSize = 26f
         }
-        canvas.drawText("Myonic  •  Офлайн-дневник силовых тренировок", pad, h - 56f, footerPaint)
+        canvas.drawText(locCtx.getString(R.string.dom_share_footer), pad, h - 56f, footerPaint)
 
         val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
         // Keep cache tidy by removing older workout share images

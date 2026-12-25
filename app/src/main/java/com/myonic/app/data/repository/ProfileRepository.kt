@@ -1,6 +1,8 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.ProfileDao
 import com.myonic.app.data.local.entity.UserProfileEntity
@@ -16,6 +18,7 @@ class ProfileRepository @Inject constructor(
     private val db: MyonicDatabase,
     private val profileDao: ProfileDao,
     private val measurementRepo: BodyMeasurementRepository,
+    private val appStrings: AppStrings,
 ) {
     fun observe(): Flow<UserProfileModel> =
         profileDao.observe().map { it?.toDomain() ?: UserProfileModel() }
@@ -31,12 +34,12 @@ class ProfileRepository @Inject constructor(
         val trimmed = name.trim().take(100)
         if (birthDate != null) {
             require(birthDate.year >= UserProfileModel.MIN_BIRTH_YEAR && !birthDate.isAfter(LocalDate.now())) {
-                "Укажите корректную дату рождения"
+                appStrings.get(R.string.dom_profile_err_birthdate)
             }
         }
         if (heightCm != null) {
             require(heightCm.isFinite() && heightCm in UserProfileModel.MIN_HEIGHT_CM..UserProfileModel.MAX_HEIGHT_CM) {
-                "Рост должен быть от 50 до 260 см"
+                appStrings.get(R.string.dom_profile_err_height)
             }
         }
         db.withTransaction {

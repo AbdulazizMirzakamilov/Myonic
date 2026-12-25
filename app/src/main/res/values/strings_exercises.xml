@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ex_bench_press">Bench Press</string>
+    <string name="ex_incline_bench_press">Incline Bench Press</string>
+    <string name="ex_dumbbell_bench_press">Dumbbell Bench Press</string>
+    <string name="ex_dips">Dips</string>
+    <string name="ex_dumbbell_fly">Dumbbell Fly</string>
+    <string name="ex_cable_crossover">Cable Crossover</string>
+    <string name="ex_deadlift">Deadlift</string>
+    <string name="ex_pullups">Pull-Ups</string>
+    <string name="ex_wide_grip_pullups">Wide-Grip Pull-Ups</string>
+    <string name="ex_barbell_row">Barbell Row</string>
+    <string name="ex_one_arm_dumbbell_row">One-Arm Dumbbell Row</string>
+    <string name="ex_lat_pulldown">Lat Pulldown</string>
+    <string name="ex_seated_cable_row">Seated Cable Row</string>
+    <string name="ex_overhead_press">Overhead Barbell Press</string>
+    <string name="ex_seated_dumbbell_press">Seated Dumbbell Press</string>
+    <string name="ex_lateral_raises">Lateral Raises</string>
+    <string name="ex_rear_delt_fly">Bent-Over Rear Delt Fly</string>
+    <string name="ex_barbell_curl">Barbell Curl</string>
+    <string name="ex_hammer_curl">Hammer Curl</string>
+    <string name="ex_triceps_pushdown">Cable Triceps Pushdown</string>
+    <string name="ex_skullcrushers">Skullcrushers</string>
+    <string name="ex_superset_arms">Superset: Biceps + Triceps</string>
+    <string name="ex_barbell_squat">Barbell Squat</string>
+    <string name="ex_front_squat">Front Squat</string>
+    <string name="ex_leg_press">Leg Press</string>
+    <string name="ex_dumbbell_lunges">Dumbbell Lunges</string>
+    <string name="ex_leg_extension">Leg Extension</string>
+    <string name="ex_romanian_deadlift">Romanian Deadlift</string>
+    <string name="ex_leg_curl">Lying Leg Curl</string>
+    <string name="ex_standing_calf_raise">Standing Calf Raise</string>
+    <string name="ex_power_clean">Power Clean</string>
+    <string name="ex_hyperextension">Back Extension</string>
+    <string name="ex_barbell_shrug">Barbell Shrug</string>
+    <string name="ex_plank">Plank</string>
+    <string name="ex_cable_crunch">Cable Crunch</string>
+    <string name="ex_hanging_leg_raise">Hanging Leg Raise</string>
+    <string name="ex_ab_wheel">Ab Wheel Rollout</string>
+</resources>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notifications -->
+    <string name="dom_notif_rest_finished_title">Отдых завершён</string>
+    <string name="dom_notif_rest_finished_body">Пора выполнять следующий подход!</string>
+
+    <!-- Workout share text & card -->
+    <string name="dom_share_text_volume">Тоннаж: %1$s</string>
+    <string name="dom_share_text_sets">Подходы: %1$d</string>
+    <string name="dom_share_text_plan_pct">(%1$d%% по плану)</string>
+    <string name="dom_share_text_records">Рекорды: %1$d</string>
+    <string name="dom_share_text_footer">Записано в Myonic</string>
+    <string name="dom_share_chooser_text">Поделиться тренировкой</string>
+    <string name="dom_share_chooser_card">Отправить карточку тренировки</string>
+    <string name="dom_share_plan_pct">%1$d%% по плану</string>
+    <string name="dom_share_stat_volume">ТОННАЖ</string>
+    <string name="dom_share_stat_sets">ПОДХОДЫ</string>
+    <string name="dom_share_stat_pr">РЕКОРДЫ PR</string>
+    <string name="dom_share_exercises_header">УПРАЖНЕНИЯ (%1$d)</string>
+    <string name="dom_share_more_exercises">+ ещё %1$s</string>
+    <string name="dom_share_footer">Myonic  •  Офлайн-дневник силовых тренировок</string>
+
+    <!-- Defaults & naming -->
+    <string name="dom_default_exercise">Упражнение</string>
+    <string name="dom_default_program">Программа</string>
+    <string name="dom_default_day">День %1$d</string>
+    <string name="dom_free_workout">Свободная тренировка</string>
+    <string name="dom_copy_suffix">копия</string>
+    <string name="dom_texas_program_name">Техасский метод</string>
+    <string name="dom_texas_cycle_desc">Цикл %1$d нед. • Неделя %2$d (%3$s)</string>
+
+    <!-- Program share errors -->
+    <string name="dom_prog_share_chooser">Поделиться программой</string>
+    <string name="dom_prog_share_err_too_large">Файл программы слишком большой</string>
+    <string name="dom_prog_share_err_read">Не удалось прочитать файл программы</string>
+    <string name="dom_prog_share_err_format">Неверный формат файла программы Myonic</string>
+    <string name="dom_prog_share_err_not_program">Этот файл не является экспортированной программой Myonic</string>
+    <string name="dom_prog_share_err_version">Неподдерживаемая версия файла: %1$d</string>
+    <string name="dom_prog_share_err_no_name">В файле программы отсутствует название</string>
+
+    <!-- Backup errors -->
+    <string name="dom_backup_err_open_write">Не удалось открыть файл для записи</string>
+    <string name="dom_backup_err_too_large">Файл слишком большой (лимит 32 МБ)</string>
+    <string name="dom_backup_err_read">Не удалось прочитать файл</string>
+    <string name="dom_backup_err_missing_or_empty">Файл бэкапа не найден или пуст</string>
+    <string name="dom_backup_err_format">Неверный формат файла резервной копии</string>
+    <string name="dom_backup_err_not_myonic">Этот файл не относится к Myonic</string>
+    <string name="dom_backup_err_version">Неподдерживаемая версия бэкапа: %1$d</string>
+    <string name="dom_backup_err_no_exercises">В резервной копии отсутствуют упражнения</string>
+    <string name="dom_backup_err_sqlite_corrupt">Файл снимка SQLite повреждён или неверен</string>
+
+    <!-- Common repository errors -->
+    <string name="dom_err_program_not_found">Программа не найдена</string>
+    <string name="dom_err_workout_not_found">Тренировка не найдена</string>
+    <string name="dom_err_exercise_not_found">Упражнение не найдено</string>
+    <string name="dom_err_weight_negative">Вес не может быть отрицательным</string>
+    <string name="dom_err_reps_positive">Повторы должны быть больше 0</string>
+    <string name="dom_err_rpe_range">RPE должно быть от 5,5 до 10 с шагом 0,5</string>
+
+    <!-- Program repository errors -->
+    <string name="dom_prog_err_empty_name">Название программы не может быть пустым</string>
+    <string name="dom_prog_err_duplicate">Программа «%1$s» уже существует</string>
+    <string name="dom_prog_err_empty_day_name">Введите название дня тренировки</string>
+    <string name="dom_prog_err_ex_not_found">Упражнение в программе не найдено</string>
+    <string name="dom_prog_err_cycle_read">Не удалось прочитать настройки цикла программы</string>
+
+    <!-- Measurement repository errors -->
+    <string name="dom_meas_err_weight_range">Вес должен быть от 20 до 350 кг</string>
+    <string name="dom_meas_err_bodyfat_range">Процент жира должен быть от 1 до 70%</string>
+    <string name="dom_meas_err_field_invalid">Некорректное значение поля «%1$s»</string>
+
+    <!-- Personal record repository errors -->
+    <string name="dom_pr_err_weight_positive">Вес должен быть больше 0</string>
+
+    <!-- Exercise repository errors -->
+    <string name="dom_ex_err_empty_name">Название упражнения не может быть пустым</string>
+    <string name="dom_ex_err_duplicate">Упражнение с названием «%1$s» уже существует</string>
+
+    <!-- Profile repository errors -->
+    <string name="dom_profile_err_birthdate">Укажите корректную дату рождения</string>
+    <string name="dom_profile_err_height">Рост должен быть от 50 до 260 см</string>
+
+    <!-- Goal repository errors -->
+    <string name="dom_goal_err_empty_title">Введите название цели</string>
+    <string name="dom_goal_err_target_positive">Целевое значение должно быть больше 0</string>
+</resources>

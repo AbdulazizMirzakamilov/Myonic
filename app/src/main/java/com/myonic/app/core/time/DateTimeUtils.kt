@@ -9,13 +9,37 @@ import java.util.Locale
 
 object DateTimeUtils {
     private val ruLocale = Locale.forLanguageTag("ru-RU")
+    private val enLocale = Locale.ENGLISH
 
-    val shortDayDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", ruLocale)
-    val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", ruLocale)
-    val fullDateWeekdayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", ruLocale)
-    val monthYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", ruLocale)
-    val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", ruLocale)
-    val dayMonthNumericFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM", ruLocale)
+    private fun effectiveLocale(locale: Locale = Locale.getDefault()): Locale =
+        if (locale.language.equals("ru", ignoreCase = true)) ruLocale else enLocale
+
+    private fun isRu(locale: Locale = Locale.getDefault()): Boolean =
+        locale.language.equals("ru", ignoreCase = true)
+
+    private val ruShortDayDate = DateTimeFormatter.ofPattern("d MMM", ruLocale)
+    private val enShortDayDate = DateTimeFormatter.ofPattern("MMM d", enLocale)
+    private val ruFullDate = DateTimeFormatter.ofPattern("d MMMM yyyy", ruLocale)
+    private val enFullDate = DateTimeFormatter.ofPattern("MMMM d, yyyy", enLocale)
+    private val ruFullDateWeekday = DateTimeFormatter.ofPattern("EEEE, d MMMM", ruLocale)
+    private val enFullDateWeekday = DateTimeFormatter.ofPattern("EEEE, MMM d", enLocale)
+    private val ruMonthYear = DateTimeFormatter.ofPattern("LLLL yyyy", ruLocale)
+    private val enMonthYear = DateTimeFormatter.ofPattern("LLLL yyyy", enLocale)
+
+    val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+    val dayMonthNumericFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM", Locale.US)
+
+    val shortDayDateFormatter: DateTimeFormatter
+        get() = if (isRu()) ruShortDayDate else enShortDayDate
+
+    val fullDateFormatter: DateTimeFormatter
+        get() = if (isRu()) ruFullDate else enFullDate
+
+    val fullDateWeekdayFormatter: DateTimeFormatter
+        get() = if (isRu()) ruFullDateWeekday else enFullDateWeekday
+
+    val monthYearFormatter: DateTimeFormatter
+        get() = if (isRu()) ruMonthYear else enMonthYear
 
     fun today(zoneId: ZoneId = ZoneId.systemDefault()): LocalDate = LocalDate.now(zoneId)
 
@@ -28,34 +52,66 @@ object DateTimeUtils {
     fun startOfDayEpochMillis(date: LocalDate, zoneId: ZoneId = ZoneId.systemDefault()): Long =
         date.atStartOfDay(zoneId).toInstant().toEpochMilli()
 
-    fun formatMonthYear(date: LocalDate): String =
-        date.format(monthYearFormatter).replaceFirstChar { it.titlecase(ruLocale) }
-
-    fun formatFullDateWeekday(date: LocalDate): String =
-        date.format(fullDateWeekdayFormatter).replaceFirstChar { it.titlecase(ruLocale) }
-
-    fun formatShortDate(date: LocalDate): String = date.format(shortDayDateFormatter)
-
-    fun formatFullDate(date: LocalDate): String = date.format(fullDateFormatter)
-
-    fun dayOfWeekShort(day: DayOfWeek): String = when (day) {
-        DayOfWeek.MONDAY -> "Пн"
-        DayOfWeek.TUESDAY -> "Вт"
-        DayOfWeek.WEDNESDAY -> "Ср"
-        DayOfWeek.THURSDAY -> "Чт"
-        DayOfWeek.FRIDAY -> "Пт"
-        DayOfWeek.SATURDAY -> "Сб"
-        DayOfWeek.SUNDAY -> "Вс"
+    fun formatMonthYear(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+        val loc = effectiveLocale(locale)
+        val fmt = if (isRu(loc)) ruMonthYear else enMonthYear
+        return date.format(fmt).replaceFirstChar { it.titlecase(loc) }
     }
 
-    fun dayOfWeekFull(day: DayOfWeek): String = when (day) {
-        DayOfWeek.MONDAY -> "Понедельник"
-        DayOfWeek.TUESDAY -> "Вторник"
-        DayOfWeek.WEDNESDAY -> "Среда"
-        DayOfWeek.THURSDAY -> "Четверг"
-        DayOfWeek.FRIDAY -> "Пятница"
-        DayOfWeek.SATURDAY -> "Суббота"
-        DayOfWeek.SUNDAY -> "Воскресенье"
+    fun formatFullDateWeekday(date: LocalDate, locale: Locale = Locale.getDefault()): String {
+        val loc = effectiveLocale(locale)
+        val fmt = if (isRu(loc)) ruFullDateWeekday else enFullDateWeekday
+        return date.format(fmt).replaceFirstChar { it.titlecase(loc) }
+    }
+
+    fun formatShortDate(date: LocalDate, locale: Locale = Locale.getDefault()): String =
+        date.format(if (isRu(locale)) ruShortDayDate else enShortDayDate)
+
+    fun formatFullDate(date: LocalDate, locale: Locale = Locale.getDefault()): String =
+        date.format(if (isRu(locale)) ruFullDate else enFullDate)
+
+    fun dayOfWeekShort(day: DayOfWeek, locale: Locale = Locale.getDefault()): String = if (isRu(locale)) {
+        when (day) {
+            DayOfWeek.MONDAY -> "Пн"
+            DayOfWeek.TUESDAY -> "Вт"
+            DayOfWeek.WEDNESDAY -> "Ср"
+            DayOfWeek.THURSDAY -> "Чт"
+            DayOfWeek.FRIDAY -> "Пт"
+            DayOfWeek.SATURDAY -> "Сб"
+            DayOfWeek.SUNDAY -> "Вс"
+        }
+    } else {
+        when (day) {
+            DayOfWeek.MONDAY -> "Mon"
+            DayOfWeek.TUESDAY -> "Tue"
+            DayOfWeek.WEDNESDAY -> "Wed"
+            DayOfWeek.THURSDAY -> "Thu"
+            DayOfWeek.FRIDAY -> "Fri"
+            DayOfWeek.SATURDAY -> "Sat"
+            DayOfWeek.SUNDAY -> "Sun"
+        }
+    }
+
+    fun dayOfWeekFull(day: DayOfWeek, locale: Locale = Locale.getDefault()): String = if (isRu(locale)) {
+        when (day) {
+            DayOfWeek.MONDAY -> "Понедельник"
+            DayOfWeek.TUESDAY -> "Вторник"
+            DayOfWeek.WEDNESDAY -> "Среда"
+            DayOfWeek.THURSDAY -> "Четверг"
+            DayOfWeek.FRIDAY -> "Пятница"
+            DayOfWeek.SATURDAY -> "Суббота"
+            DayOfWeek.SUNDAY -> "Воскресенье"
+        }
+    } else {
+        when (day) {
+            DayOfWeek.MONDAY -> "Monday"
+            DayOfWeek.TUESDAY -> "Tuesday"
+            DayOfWeek.WEDNESDAY -> "Wednesday"
+            DayOfWeek.THURSDAY -> "Thursday"
+            DayOfWeek.FRIDAY -> "Friday"
+            DayOfWeek.SATURDAY -> "Saturday"
+            DayOfWeek.SUNDAY -> "Sunday"
+        }
     }
 
     // Stored in DB as ISO DayOfWeek integer: 1 = Monday .. 7 = Sunday

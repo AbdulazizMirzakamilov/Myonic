@@ -1,6 +1,8 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.BodyMeasurementDao
 import com.myonic.app.data.local.entity.BodyMeasurementEntity
@@ -18,6 +20,7 @@ class BodyMeasurementRepository @Inject constructor(
     private val db: MyonicDatabase,
     private val measurementDao: BodyMeasurementDao,
     private val goalSync: GoalSyncCoordinator,
+    private val appStrings: AppStrings,
 ) {
     fun observeAll(): Flow<List<BodyMeasurementModel>> =
         measurementDao.observeAll().map { list -> list.map { it.toDomain() } }
@@ -31,23 +34,24 @@ class BodyMeasurementRepository @Inject constructor(
 
     suspend fun save(model: BodyMeasurementModel): Long {
         require(model.weightKg.isFinite() && model.weightKg in 20.0..350.0) {
-            "Вес должен быть от 20 до 350 кг"
+            appStrings.get(R.string.dom_meas_err_weight_range)
         }
         model.bodyFatPercentage?.let {
-            require(it.isFinite() && it in 1.0..70.0) { "Процент жира должен быть от 1 до 70%" }
+            require(it.isFinite() && it in 1.0..70.0) { appStrings.get(R.string.dom_meas_err_bodyfat_range) }
         }
-        fun validateCm(value: Double?, label: String): Double? {
+        fun validateCm(value: Double?, labelRes: Int): Double? {
             if (value == null) return null
-            require(value.isFinite() && value in 1.0..300.0) { "Некорректное значение поля «$label»" }
+            val label = appStrings.get(labelRes)
+            require(value.isFinite() && value in 1.0..300.0) { appStrings.get(R.string.dom_meas_err_field_invalid, label) }
             return value
         }
-        val neck = validateCm(model.neckCm, "Шея")
-        val chest = validateCm(model.chestCm, "Грудь")
-        val waist = validateCm(model.waistCm, "Талия")
-        val hips = validateCm(model.hipsCm, "Бёдра")
-        val biceps = validateCm(model.bicepsCm, "Бицепс")
-        val thigh = validateCm(model.thighCm, "Бедро")
-        val calf = validateCm(model.calfCm, "Икры")
+        val neck = validateCm(model.neckCm, R.string.body_part_neck)
+        val chest = validateCm(model.chestCm, R.string.body_part_chest)
+        val waist = validateCm(model.waistCm, R.string.body_part_waist)
+        val hips = validateCm(model.hipsCm, R.string.body_part_hips)
+        val biceps = validateCm(model.bicepsCm, R.string.body_part_biceps)
+        val thigh = validateCm(model.thighCm, R.string.body_part_thigh)
+        val calf = validateCm(model.calfCm, R.string.body_part_calf)
 
         val id = db.withTransaction {
             val epochDay = model.date.toEpochDay()
@@ -81,7 +85,7 @@ class BodyMeasurementRepository @Inject constructor(
 
     suspend fun recordWeightForToday(weightKg: Double) {
         require(weightKg.isFinite() && weightKg in 20.0..350.0) {
-            "Вес должен быть от 20 до 350 кг"
+            appStrings.get(R.string.dom_meas_err_weight_range)
         }
         val today = LocalDate.now()
         db.withTransaction {

@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -65,7 +66,7 @@ fun WelcomeScreen(
     var name by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf<LocalDate?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var errorRes by remember { mutableStateOf<Int?>(null) }
     var visible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { visible = true }
@@ -73,15 +74,15 @@ fun WelcomeScreen(
     fun submit() {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
-            error = "Введите имя, чтобы начать"
+            errorRes = R.string.wk_welcome_err_name
             return
         }
         val dob = birthDate
         if (dob == null) {
-            error = "Укажите дату рождения"
+            errorRes = R.string.wk_welcome_err_dob
             return
         }
-        error = null
+        errorRes = null
         onSubmitProfile(trimmed.take(100), dob)
     }
 
@@ -114,7 +115,7 @@ fun WelcomeScreen(
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = "Myonic",
+                        contentDescription = stringResource(R.string.app_name),
                         modifier = Modifier.size(72.dp),
                     )
                 }
@@ -124,13 +125,13 @@ fun WelcomeScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = "Добро пожаловать в Myonic",
+                        text = stringResource(R.string.wk_welcome_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Локальный дневник силовых тренировок и прогрессии. Все данные хранятся только на вашем устройстве.",
+                        text = stringResource(R.string.wk_welcome_subtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -150,7 +151,7 @@ fun WelcomeScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "КАК К ВАМ ОБРАЩАТЬСЯ?",
+                            text = stringResource(R.string.wk_welcome_name_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -159,10 +160,10 @@ fun WelcomeScreen(
                             onValueChange = {
                                 if (it.length <= 100) {
                                     name = it
-                                    if (error != null) error = null
+                                    if (errorRes != null) errorRes = null
                                 }
                             },
-                            placeholder = { Text("Например, Азамат") },
+                            placeholder = { Text(stringResource(R.string.wk_welcome_name_placeholder)) },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
                             keyboardOptions = KeyboardOptions(
@@ -174,13 +175,13 @@ fun WelcomeScreen(
                         )
 
                         Text(
-                            text = "ДАТА РОЖДЕНИЯ",
+                            text = stringResource(R.string.wk_welcome_dob_label),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                         OutlinedButton(
-                            onClick = { showDatePicker = true; error = null },
+                            onClick = { showDatePicker = true; errorRes = null },
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -188,15 +189,15 @@ fun WelcomeScreen(
                         ) {
                             Text(
                                 text = birthDate?.let { DateTimeUtils.formatFullDate(it) }
-                                    ?: "Выбрать дату рождения",
+                                    ?: stringResource(R.string.wk_welcome_dob_placeholder),
                                 color = if (birthDate != null) MaterialTheme.colorScheme.onSurface
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
 
-                        error?.let { msg ->
+                        errorRes?.let { msgRes ->
                             Text(
-                                text = msg,
+                                text = stringResource(msgRes),
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                             )
@@ -215,7 +216,7 @@ fun WelcomeScreen(
                             ),
                         ) {
                             Text(
-                                text = "Продолжить",
+                                text = stringResource(R.string.wk_welcome_continue),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -224,7 +225,7 @@ fun WelcomeScreen(
                 }
 
                 Text(
-                    text = "Без аккаунтов, рекламы и облаков — 100% офлайн",
+                    text = stringResource(R.string.wk_welcome_footer),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                 )
@@ -245,13 +246,13 @@ fun WelcomeScreen(
                         val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
                         if (!picked.isAfter(LocalDate.now()) && picked.year >= 1900) {
                             birthDate = picked
-                            error = null
+                            errorRes = null
                         }
                     }
                     showDatePicker = false
-                }) { Text("Готово") }
+                }) { Text(stringResource(R.string.action_done)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.action_cancel)) } },
         ) { DatePicker(state = state) }
     }
 }

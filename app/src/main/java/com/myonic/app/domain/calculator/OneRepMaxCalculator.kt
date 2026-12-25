@@ -1,17 +1,24 @@
 package com.myonic.app.domain.calculator
 
+import com.myonic.app.core.i18n.LocaleHelper
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.round
 
-enum class OneRepMaxFormula(val label: String) {
-    EPLEY("Эпли"),
-    BRZYCKI("Бжицки"),
-    LANDER("Ландер"),
-    LOMBARDI("Ломбарди"),
-    MAYHEW("Мэйхью"),
-    OCONNER("О’Коннер"),
-    WATHAN("Ватан"),
+enum class OneRepMaxFormula(
+    private val labelRu: String,
+    private val labelEn: String,
+) {
+    EPLEY("Эпли", "Epley"),
+    BRZYCKI("Бжицки", "Brzycki"),
+    LANDER("Ландер", "Lander"),
+    LOMBARDI("Ломбарди", "Lombardi"),
+    MAYHEW("Мэйхью", "Mayhew"),
+    OCONNER("О’Коннер", "O’Conner"),
+    WATHAN("Ватан", "Wathan");
+
+    val label: String
+        get() = if (LocaleHelper.isRussian()) labelRu else labelEn
 }
 
 data class FormulaResult(

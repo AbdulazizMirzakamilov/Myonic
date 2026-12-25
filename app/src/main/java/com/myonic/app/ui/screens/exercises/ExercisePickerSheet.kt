@@ -28,10 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.myonic.app.R
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.domain.model.ExerciseModel
 import com.myonic.app.domain.model.MuscleGroup
 import com.myonic.app.ui.components.StatusBadge
@@ -40,19 +43,23 @@ import com.myonic.app.ui.components.StatusBadge
 @Composable
 fun ExercisePickerSheet(
     exercises: List<ExerciseModel>,
-    title: String = "Выбор упражнения",
+    title: String = stringResource(R.string.feat_picker_title),
     onSelect: (ExerciseModel) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     var selectedMuscle by remember { mutableStateOf<MuscleGroup?>(null) }
 
-    val filtered = remember(exercises, query, selectedMuscle) {
+    val filtered = remember(exercises, query, selectedMuscle, context) {
         val q = query.trim().lowercase().replace('ё', 'е')
         exercises.filter { ex ->
+            val localized = ExerciseLocalization.displayName(context, ex.name)
             val matchesMuscle = selectedMuscle == null || ex.muscleGroup == selectedMuscle
-            val matchesQuery = q.isEmpty() || ex.name.lowercase().replace('ё', 'е').contains(q)
+            val matchesQuery = q.isEmpty() ||
+                localized.lowercase().replace('ё', 'е').contains(q) ||
+                ex.name.lowercase().replace('ё', 'е').contains(q)
             matchesMuscle && matchesQuery
         }
     }
@@ -77,7 +84,7 @@ fun ExercisePickerSheet(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Поиск упражнения...") },
+                placeholder = { Text(stringResource(R.string.feat_picker_search_hint)) },
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_search),
@@ -98,14 +105,14 @@ fun ExercisePickerSheet(
                     FilterChip(
                         selected = selectedMuscle == null,
                         onClick = { selectedMuscle = null },
-                        label = { Text("Все") },
+                        label = { Text(stringResource(R.string.feat_filter_all)) },
                     )
                 }
                 items(MuscleGroup.selectable) { group ->
                     FilterChip(
                         selected = selectedMuscle == group,
                         onClick = { selectedMuscle = if (selectedMuscle == group) null else group },
-                        label = { Text(group.label) },
+                        label = { Text(stringResource(group.labelRes)) },
                     )
                 }
             }
@@ -116,7 +123,7 @@ fun ExercisePickerSheet(
                 if (filtered.isEmpty()) {
                     item {
                         Text(
-                            text = "Ничего не найдено",
+                            text = stringResource(R.string.feat_search_empty_title),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(20.dp),
@@ -135,21 +142,21 @@ fun ExercisePickerSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = ex.name,
+                                    text = ExerciseLocalization.displayName(context, ex.name),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = ex.type.label,
+                                    text = stringResource(ex.type.labelRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (ex.muscleGroup != MuscleGroup.NONE) {
                                 StatusBadge(
-                                    text = ex.muscleGroup.label,
+                                    text = stringResource(ex.muscleGroup.labelRes),
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.primary,
                                 )

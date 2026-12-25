@@ -2,6 +2,7 @@ package com.myonic.app.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,13 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,15 +37,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,7 +75,7 @@ fun MyonicTopHeader(
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = "Назад",
+                    contentDescription = stringResource(R.string.action_back),
                     tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
@@ -102,6 +107,9 @@ fun MyonicTopHeader(
     }
 }
 
+private val MyonicCardShape = RoundedCornerShape(22.dp)
+private val StepperControlShape = RoundedCornerShape(14.dp)
+
 @Composable
 fun MyonicCard(
     modifier: Modifier = Modifier,
@@ -110,12 +118,11 @@ fun MyonicCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(22.dp)
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clip(shape).clickable(onClick = onClick) else Modifier),
-        shape = shape,
+            .then(if (onClick != null) Modifier.clip(MyonicCardShape).clickable(onClick = onClick) else Modifier),
+        shape = MyonicCardShape,
         color = containerColor,
         tonalElevation = 0.dp,
     ) {
@@ -371,6 +378,10 @@ fun StepperField(
     onInputFocused: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
+    var isFocused by remember { mutableStateOf(false) }
+    val borderColor = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val borderWidth = if (isFocused) 2.dp else 1.dp
+
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = label,
@@ -387,7 +398,7 @@ fun StepperField(
                     onDecrement()
                 },
                 modifier = Modifier.size(buttonSize),
-                shape = RoundedCornerShape(14.dp),
+                shape = StepperControlShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -395,30 +406,53 @@ fun StepperField(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_remove),
-                    contentDescription = "Уменьшить $label",
+                    contentDescription = stringResource(R.string.action_decrease, label),
                     modifier = Modifier.size(20.dp),
                 )
             }
-            OutlinedTextField(
+            BasicTextField(
                 value = valueText,
                 onValueChange = onValueChange,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.titleMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                suffix = suffix?.let { s -> { Text(s, style = MaterialTheme.typography.bodySmall) } },
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .then(
-                        if (onInputFocused != null) {
-                            Modifier.onFocusEvent { if (it.isFocused) onInputFocused() }
-                        } else {
-                            Modifier
+                    .onFocusChanged { state ->
+                        isFocused = state.isFocused
+                        if (state.isFocused) onInputFocused?.invoke()
+                    },
+                decorationBox = { innerTextField ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = buttonSize.coerceAtLeast(48.dp))
+                            .border(width = borderWidth, color = borderColor, shape = StepperControlShape)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier.weight(1f, fill = false),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            innerTextField()
                         }
-                    ),
+                        if (suffix != null) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = suffix,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
             )
             FilledTonalIconButton(
                 onClick = {
@@ -426,7 +460,7 @@ fun StepperField(
                     onIncrement()
                 },
                 modifier = Modifier.size(buttonSize),
-                shape = RoundedCornerShape(14.dp),
+                shape = StepperControlShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -434,7 +468,7 @@ fun StepperField(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
-                    contentDescription = "Увеличить $label",
+                    contentDescription = stringResource(R.string.action_increase, label),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -473,7 +507,7 @@ fun ConfirmActionDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Отмена")
+                Text(stringResource(R.string.action_cancel))
             }
         },
         shape = RoundedCornerShape(24.dp),
@@ -490,10 +524,10 @@ fun ActiveWorkoutConflictDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Уже идёт тренировка") },
+        title = { Text(stringResource(R.string.conflict_title)) },
         text = {
             Text(
-                "Сейчас не завершена тренировка «$activeTitle». Что сделать перед запуском новой?",
+                stringResource(R.string.conflict_message, activeTitle),
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
@@ -506,18 +540,18 @@ fun ActiveWorkoutConflictDialog(
                     onClick = onResumeActive,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                ) { Text("Продолжить текущую") }
+                ) { Text(stringResource(R.string.conflict_resume)) }
                 Button(
                     onClick = onFinishAndStartNew,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(),
-                ) { Text("Завершить и начать новую") }
+                ) { Text(stringResource(R.string.conflict_finish_and_start)) }
                 TextButton(
                     onClick = onDiscardAndStartNew,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("Отменить текущую и начать новую") }
+                ) { Text(stringResource(R.string.conflict_discard_and_start)) }
             }
         },
         dismissButton = null,

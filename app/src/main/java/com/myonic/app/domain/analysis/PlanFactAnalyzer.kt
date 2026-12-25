@@ -1,6 +1,7 @@
 package com.myonic.app.domain.analysis
 
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.domain.model.ComplianceTone
 import com.myonic.app.domain.model.PlanFactExerciseReport
 import com.myonic.app.domain.model.PlanFactReport
@@ -10,6 +11,7 @@ import kotlin.math.roundToInt
 
 object PlanFactAnalyzer {
     fun analyze(session: WorkoutSessionFull): PlanFactReport {
+        val ru = LocaleHelper.isRussian()
         var totalPlannedSets = 0
         var totalActualSets = 0
         var totalPlannedReps = 0
@@ -48,7 +50,11 @@ object PlanFactAnalyzer {
                     plannedWeight = ex.plannedWeight,
                     actualAvgWeight = actualAvgWeight,
                     compliancePercent = if (actualSets > 0) 100 else 0,
-                    statusText = if (actualSets > 0) "Вне плана" else "Не выполнено",
+                    statusText = if (actualSets > 0) {
+                        if (ru) "Вне плана" else "Unplanned"
+                    } else {
+                        if (ru) "Не выполнено" else "Not done"
+                    },
                     tone = ComplianceTone.FREE,
                     sets = ex.sets,
                 )
@@ -77,11 +83,11 @@ object PlanFactAnalyzer {
                 else -> ComplianceTone.LOW
             }
             val statusText = when {
-                ex.isSkipped -> "Пропущено"
-                pct >= 100 -> "Выполнено"
-                pct >= 80 -> "Почти по плану"
-                pct >= 50 -> "Частично"
-                else -> "Ниже плана"
+                ex.isSkipped -> if (ru) "Пропущено" else "Skipped"
+                pct >= 100 -> if (ru) "Выполнено" else "Completed"
+                pct >= 80 -> if (ru) "Почти по плану" else "Almost on plan"
+                pct >= 50 -> if (ru) "Частично" else "Partial"
+                else -> if (ru) "Ниже плана" else "Below plan"
             }
 
             PlanFactExerciseReport(
@@ -120,14 +126,14 @@ object PlanFactAnalyzer {
             }
         }
         val overallStatus = if (!hasSessionPlan) {
-            "Свободная тренировка"
+            if (ru) "Свободная тренировка" else "Free workout"
         } else {
             when (overallTone) {
-                ComplianceTone.EXCELLENT -> "План выполнен полностью"
-                ComplianceTone.GOOD -> "Отличное выполнение"
-                ComplianceTone.PARTIAL -> "Выполнено частично"
-                ComplianceTone.LOW -> "Существенно ниже плана"
-                ComplianceTone.FREE -> "Свободная тренировка"
+                ComplianceTone.EXCELLENT -> if (ru) "План выполнен полностью" else "Plan completed"
+                ComplianceTone.GOOD -> if (ru) "Отличное выполнение" else "Great execution"
+                ComplianceTone.PARTIAL -> if (ru) "Выполнено частично" else "Partially completed"
+                ComplianceTone.LOW -> if (ru) "Существенно ниже плана" else "Well below plan"
+                ComplianceTone.FREE -> if (ru) "Свободная тренировка" else "Free workout"
             }
         }
 
@@ -155,24 +161,27 @@ object PlanFactAnalyzer {
         rpeMax: Double?,
         restSeconds: Int?,
     ): String {
+        val locale = LocaleHelper.currentLocale(null)
+        val ru = LocaleHelper.isRussian(locale)
         val parts = mutableListOf<String>()
         if (sets != null && reps != null) {
             val repsPart = if (repsMax != null && repsMax > reps) "$reps–$repsMax" else "$reps"
             parts += "$sets×$repsPart"
         }
         if (weight != null && weight > 0) {
-            parts += Formatters.weight(weight)
+            parts += Formatters.weight(weight, locale)
         }
         if (rpe != null) {
             val rpePart = if (rpeMax != null && rpeMax > rpe) {
-                "RPE ${Formatters.rpe(rpe)}–${Formatters.rpe(rpeMax)}"
+                "RPE ${Formatters.rpe(rpe, locale)}–${Formatters.rpe(rpeMax, locale)}"
             } else {
-                "RPE ${Formatters.rpe(rpe)}"
+                "RPE ${Formatters.rpe(rpe, locale)}"
             }
             parts += rpePart
         }
         if (restSeconds != null && restSeconds > 0) {
-            parts += "отдых ${Formatters.restSeconds(restSeconds)}"
+            val restLabel = if (ru) "отдых" else "rest"
+            parts += "$restLabel ${Formatters.restSeconds(restSeconds, locale)}"
         }
         return parts.joinToString(" • ")
     }

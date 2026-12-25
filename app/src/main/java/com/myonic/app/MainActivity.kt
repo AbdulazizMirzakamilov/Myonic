@@ -1,7 +1,12 @@
 package com.myonic.app
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
+import com.myonic.app.core.i18n.AppLanguage
+import com.myonic.app.core.i18n.LocaleHelper
+import com.myonic.app.core.notification.NotificationChannels
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,9 +17,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -40,6 +54,16 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var notificationService: MyonicNotificationService
 
     private val openSessionRequest = MutableStateFlow<Long?>(null)
+    private val configVersion = mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        configVersion.intValue += 1
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -58,44 +82,64 @@ class MainActivity : ComponentActivity() {
             }
             val effective = currentSettings ?: UserSettings()
             val scope = rememberCoroutineScope()
+            val cfgVersion by configVersion
+            val initialLang = remember { LocaleHelper.readSavedLanguage(this@MainActivity) }
+            val activeLang = currentSettings?.appLanguage ?: initialLang
+            val localizedContext = remember(activeLang, cfgVersion) {
+                LocaleHelper.wrapActivityContext(this@MainActivity, activeLang)
+            }
+            var lastSyncedLang by remember { mutableStateOf<AppLanguage?>(null) }
+            LaunchedEffect(activeLang) {
+                if (lastSyncedLang != null && lastSyncedLang != activeLang) {
+                    NotificationChannels.ensureAll(localizedContext)
+                    runCatching { notificationService.syncScheduledReminders() }
+                }
+                lastSyncedLang = activeLang
+            }
 
-            MyonicTheme(
-                themeMode = effective.themeMode,
-                useDynamicColors = effective.useDynamicColors,
-                useAmoledDark = effective.useAmoledDark,
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedContext.resources.configuration,
+                LocalResources provides localizedContext.resources,
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
+                MyonicTheme(
+                    themeMode = effective.themeMode,
+                    useDynamicColors = effective.useDynamicColors,
+                    useAmoledDark = effective.useAmoledDark,
                 ) {
-                    if (currentSettings != null) {
-                        AnimatedContent(
-                            targetState = currentSettings.onboardingCompleted,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "rootOnboardingSwitch",
-                        ) { completed ->
-                            if (!completed) {
-                                WelcomeScreen(
-                                    onSubmitProfile = { athleteName, birthDate ->
-                                        scope.launch {
-                                            runCatching {
-                                                profileRepository.save(
-                                                    name = athleteName,
-                                                    birthDate = birthDate,
-                                                    heightCm = null,
-                                                )
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        if (currentSettings != null) {
+                            AnimatedContent(
+                                targetState = currentSettings.onboardingCompleted,
+                                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                label = "rootOnboardingSwitch",
+                            ) { completed ->
+                                if (!completed) {
+                                    WelcomeScreen(
+                                        onSubmitProfile = { athleteName, birthDate ->
+                                            scope.launch {
+                                                runCatching {
+                                                    profileRepository.save(
+                                                        name = athleteName,
+                                                        birthDate = birthDate,
+                                                        heightCm = null,
+                                                    )
+                                                }
+                                                preferences.setOnboardingCompleted(true)
                                             }
-                                            preferences.setOnboardingCompleted(true)
-                                        }
-                                    },
-                                )
-                            } else {
-                                MyonicAppShell(
-                                    bannerStateFlow = activeWorkoutController.bannerState,
-                                    openSessionRequest = openSessionRequest,
-                                    onConsumeOpenSession = { openSessionRequest.value = null },
-                                    onSkipRest = { activeWorkoutController.skipRestTimer() },
-                                )
+                                        },
+                                    )
+                                } else {
+                                    MyonicAppShell(
+                                        bannerStateFlow = activeWorkoutController.bannerState,
+                                        openSessionRequest = openSessionRequest,
+                                        onConsumeOpenSession = { openSessionRequest.value = null },
+                                        onSkipRest = { activeWorkoutController.skipRestTimer() },
+                                    )
+                                }
                             }
                         }
                     }

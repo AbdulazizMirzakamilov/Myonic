@@ -105,12 +105,13 @@ fun MyonicAppShell(
         }
     }
 
-    // Pre-warm remaining root tabs after first paint so even the very first tap is instant
+    // Gently pre-warm remaining root tabs after first paint so switching feels instant without spiking startup frames
     LaunchedEffect(Unit) {
-        delay(350L)
+        delay(500L)
         BottomTab.entries.forEach { tab ->
             if (tab !in visitedTabs) {
                 visitedTabs = visitedTabs + tab
+                delay(180L)
                 withFrameNanos { }
             }
         }

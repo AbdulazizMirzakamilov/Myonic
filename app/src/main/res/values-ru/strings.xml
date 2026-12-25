@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Myonic</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_schedule">Расписание</string>
+    <string name="nav_progress">Прогресс</string>
+    <string name="nav_programs">Программы</string>
+    <string name="nav_profile">Профиль</string>
+
+    <!-- Common actions -->
+    <string name="action_back">Назад</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_done">Готово</string>
+    <string name="action_edit">Изменить</string>
+    <string name="action_add">Добавить</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_copy">Копировать</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_decrease">Уменьшить %1$s</string>
+    <string name="action_increase">Увеличить %1$s</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="action_ok">ОК</string>
+    <string name="action_hide">Скрыть</string>
+    <string name="action_configure">Настроить</string>
+    <string name="action_search">Поиск</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_reset">Сбросить</string>
+    <string name="action_none">Нет</string>
+    <string name="action_default">По умолч.</string>
+    <string name="action_skip">Пропустить</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_resume">Продолжить</string>
+    <string name="action_collapse">Свернуть</string>
+    <string name="action_finish">Завершить</string>
+    <string name="action_start">Начать</string>
+
+    <!-- Units -->
+    <string name="unit_kg">кг</string>
+    <string name="unit_t">т</string>
+    <string name="unit_cm">см</string>
+    <string name="unit_pct">%</string>
+    <string name="unit_min">мин</string>
+    <string name="unit_h">ч</string>
+    <string name="unit_s">с</string>
+
+    <!-- Language & Theme -->
+    <string name="lang_system">Система</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_en">English</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <!-- Notification channels -->
+    <string name="notif_channel_workouts">Тренировки</string>
+    <string name="notif_channel_workouts_desc">Напоминания о запланированных тренировках</string>
+    <string name="notif_channel_missed">Пропущенные тренировки</string>
+    <string name="notif_channel_missed_desc">Напоминания, если тренировка сегодня ещё не выполнена</string>
+    <string name="notif_channel_measurements">Замеры и вес</string>
+    <string name="notif_channel_measurements_desc">Ежедневное напоминание о взвешивании</string>
+    <string name="notif_channel_rest">Таймер отдыха</string>
+    <string name="notif_channel_rest_desc">Оповещение о завершении отдыха между подходами</string>
+    <string name="notif_channel_general">Общие уведомления</string>
+    <string name="notif_channel_general_desc">Системные и тестовые уведомления Myonic</string>
+
+    <!-- Notification categories -->
+    <string name="notif_cat_upcoming">Предстоящая тренировка</string>
+    <string name="notif_cat_missed">Пропущенная тренировка</string>
+    <string name="notif_cat_weight">Взвешивание</string>
+    <string name="notif_cat_rest">Таймер отдыха</string>
+    <string name="notif_cat_general">Тестовое уведомление</string>
+
+    <!-- Active workout conflict dialog -->
+    <string name="conflict_title">Уже идёт тренировка</string>
+    <string name="conflict_message">Сейчас не завершена тренировка «%1$s». Что сделать перед запуском новой?</string>
+    <string name="conflict_resume">Продолжить текущую</string>
+    <string name="conflict_finish_and_start">Завершить и начать новую</string>
+    <string name="conflict_discard_and_start">Отменить текущую и начать новую</string>
+
+    <!-- Enums: ExerciseType -->
+    <string name="ex_type_compound">Базовое</string>
+    <string name="ex_type_isolation">Изолирующее</string>
+
+    <!-- Enums: MuscleGroup -->
+    <string name="muscle_none">Другое</string>
+    <string name="muscle_chest">Грудь</string>
+    <string name="muscle_back">Спина</string>
+    <string name="muscle_shoulders">Плечи</string>
+    <string name="muscle_biceps">Бицепс</string>
+    <string name="muscle_triceps">Трицепс</string>
+    <string name="muscle_forearms">Предплечья</string>
+    <string name="muscle_quadriceps">Квадрицепс</string>
+    <string name="muscle_hamstrings">Бицепс бедра</string>
+    <string name="muscle_glutes">Ягодицы</string>
+    <string name="muscle_calves">Икры</string>
+    <string name="muscle_abs">Пресс</string>
+
+    <!-- Enums: RecordType -->
+    <string name="record_1rm">Расчётный 1ПМ</string>
+    <string name="record_1rm_short">1ПМ</string>
+    <string name="record_5rm">5ПМ</string>
+    <string name="record_5rm_short">5ПМ</string>
+    <string name="record_max_weight">Макс. вес</string>
+    <string name="record_max_weight_short">Вес</string>
+
+    <!-- Enums: GoalType -->
+    <string name="goal_type_exercise_weight">Вес в упражнении</string>
+    <string name="goal_type_body_weight">Вес тела</string>
+    <string name="goal_type_body_measurement">Замер тела</string>
+    <string name="goal_type_workouts_frequency">Тренировок в месяц</string>
+
+    <!-- Enums: GoalStatus -->
+    <string name="goal_status_active">Активная</string>
+    <string name="goal_status_achieved">Достигнута</string>
+    <string name="goal_status_archived">В архиве</string>
+
+    <!-- Enums: BodyPartMetric -->
+    <string name="body_part_biceps">Бицепс</string>
+    <string name="body_part_chest">Грудь</string>
+    <string name="body_part_waist">Талия</string>
+    <string name="body_part_hips">Бёдра</string>
+    <string name="body_part_thigh">Бедро</string>
+    <string name="body_part_neck">Шея</string>
+    <string name="body_part_calf">Икры</string>
+    <string name="body_part_body_fat">Процент жира</string>
+
+    <!-- Enums: AnalyticsPeriod -->
+    <string name="period_30_days">30 дней</string>
+    <string name="period_90_days">90 дней</string>
+    <string name="period_180_days">180 дней</string>
+    <string name="period_all_time">Всё время</string>
+    <string name="period_30_short">30 д</string>
+    <string name="period_90_short">90 д</string>
+    <string name="period_180_short">180 д</string>
+    <string name="period_all_short">Всё</string>
+    <string name="period_1m">1 мес</string>
+    <string name="period_3m">3 мес</string>
+    <string name="period_6m">6 мес</string>
+
+    <!-- Days of week -->
+    <string name="dow_mon_short">Пн</string>
+    <string name="dow_tue_short">Вт</string>
+    <string name="dow_wed_short">Ср</string>
+    <string name="dow_thu_short">Чт</string>
+    <string name="dow_fri_short">Пт</string>
+    <string name="dow_sat_short">Сб</string>
+    <string name="dow_sun_short">Вс</string>
+    <string name="dow_mon">Понедельник</string>
+    <string name="dow_tue">Вторник</string>
+    <string name="dow_wed">Среда</string>
+    <string name="dow_thu">Четверг</string>
+    <string name="dow_fri">Пятница</string>
+    <string name="dow_sat">Суббота</string>
+    <string name="dow_sun">Воскресенье</string>
+</resources>

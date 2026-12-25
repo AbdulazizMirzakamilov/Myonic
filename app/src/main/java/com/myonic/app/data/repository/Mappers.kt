@@ -1,5 +1,6 @@
 package com.myonic.app.data.repository
 
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.local.entity.BodyMeasurementEntity
 import com.myonic.app.data.local.entity.ExerciseEntity
@@ -63,7 +64,7 @@ fun ProgramExerciseEntity.toDomain(exercise: ExerciseEntity?) = ProgramExerciseM
     id = id,
     programWorkoutId = programWorkoutId,
     exerciseId = exerciseId,
-    exerciseName = exercise?.name ?: "Упражнение",
+    exerciseName = exercise?.name ?: if (LocaleHelper.isRussian()) "Упражнение" else "Exercise",
     muscleGroup = exercise?.muscleGroup?.let { MuscleGroup.fromDb(it) } ?: MuscleGroup.NONE,
     order = orderIndex,
     sets = sets,
@@ -110,7 +111,7 @@ fun SetEntryEntity.toDomain(isPr: Boolean = false) = SetEntryModel(
 fun PersonalRecordEntity.toDomain(exercise: ExerciseEntity?) = PersonalRecordModel(
     id = id,
     exerciseId = exerciseId,
-    exerciseName = exercise?.name ?: "Упражнение",
+    exerciseName = exercise?.name ?: if (LocaleHelper.isRussian()) "Упражнение" else "Exercise",
     muscleGroup = exercise?.muscleGroup?.let { MuscleGroup.fromDb(it) } ?: MuscleGroup.NONE,
     type = RecordType.fromDb(type),
     weight = weight,

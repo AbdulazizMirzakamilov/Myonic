@@ -1,5 +1,6 @@
 package com.myonic.app.domain.notification
 
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.domain.model.NotificationCategory
 import com.myonic.app.domain.model.NotificationPlanItem
 import java.time.LocalDate
@@ -26,6 +27,7 @@ object NotificationScheduler {
     const val LOOKAHEAD_DAYS = 14L
 
     fun buildPlan(input: NotificationScheduleInput): List<NotificationPlanItem> {
+        val ru = LocaleHelper.isRussian()
         val items = mutableListOf<NotificationPlanItem>()
         val zone: ZoneId = input.now.zone
         val today: LocalDate = input.now.toLocalDate()
@@ -59,7 +61,7 @@ object NotificationScheduler {
                 if (trigger <= nowMillis) continue
                 items += NotificationPlanItem(
                     category = NotificationCategory.UPCOMING_WORKOUT,
-                    title = "Сегодня тренировка",
+                    title = if (ru) "Сегодня тренировка" else "Workout today",
                     body = names.joinToString(", "),
                     triggerAtEpochMillis = trigger,
                 )
@@ -77,8 +79,12 @@ object NotificationScheduler {
                 if (trigger <= nowMillis) continue
                 items += NotificationPlanItem(
                     category = NotificationCategory.MISSED_WORKOUT,
-                    title = "Тренировка ещё не записана",
-                    body = "По плану сегодня: ${names.joinToString(", ")}",
+                    title = if (ru) "Тренировка ещё не записана" else "Workout not logged yet",
+                    body = if (ru) {
+                        "По плану сегодня: ${names.joinToString(", ")}"
+                    } else {
+                        "Planned today: ${names.joinToString(", ")}"
+                    },
                     triggerAtEpochMillis = trigger,
                 )
                 break
@@ -86,12 +92,18 @@ object NotificationScheduler {
         }
 
         if (input.enableWeight) {
+            val weightTitle = if (ru) "Время взвеситься" else "Time to weigh in"
+            val weightBody = if (ru) {
+                "Запишите утренний вес, чтобы следить за динамикой"
+            } else {
+                "Log your morning weight to track progress"
+            }
             val todayWeight = at(today, input.weightMinutesOfDay)
             if (!input.hasMeasurementToday && todayWeight > nowMillis) {
                 items += NotificationPlanItem(
                     category = NotificationCategory.WEIGHT_REMINDER,
-                    title = "Время взвеситься",
-                    body = "Запишите утренний вес, чтобы следить за динамикой",
+                    title = weightTitle,
+                    body = weightBody,
                     triggerAtEpochMillis = todayWeight,
                 )
             } else {
@@ -99,8 +111,8 @@ object NotificationScheduler {
                 if (tomorrowWeight > nowMillis) {
                     items += NotificationPlanItem(
                         category = NotificationCategory.WEIGHT_REMINDER,
-                        title = "Время взвеситься",
-                        body = "Запишите утренний вес, чтобы следить за динамикой",
+                        title = weightTitle,
+                        body = weightBody,
                         triggerAtEpochMillis = tomorrowWeight,
                     )
                 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,10 +118,17 @@ fun ActiveWorkoutMiniPill(
                             )
                             Text(
                                 text = if (restActive) {
-                                    "Отдых ${Formatters.durationElapsed(active.restRemainingSeconds.toLong())}" +
-                                        if (active.isRestPaused) " • пауза" else ""
+                                    val elapsed = Formatters.durationElapsed(active.restRemainingSeconds.toLong())
+                                    if (active.isRestPaused) {
+                                        stringResource(R.string.wk_mini_rest_paused, elapsed)
+                                    } else {
+                                        stringResource(R.string.wk_mini_rest, elapsed)
+                                    }
                                 } else {
-                                    "Идёт тренировка • ${Formatters.durationElapsed(active.elapsedSeconds)}"
+                                    stringResource(
+                                        R.string.wk_mini_in_progress,
+                                        Formatters.durationElapsed(active.elapsedSeconds),
+                                    )
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
@@ -140,7 +148,7 @@ fun ActiveWorkoutMiniPill(
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_skip_next),
-                                    contentDescription = "Пропустить отдых",
+                                    contentDescription = stringResource(R.string.wk_mini_skip_rest),
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -157,7 +165,7 @@ fun ActiveWorkoutMiniPill(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_chevron_right),
-                                contentDescription = "Открыть тренировку",
+                                contentDescription = stringResource(R.string.wk_mini_open_workout),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )

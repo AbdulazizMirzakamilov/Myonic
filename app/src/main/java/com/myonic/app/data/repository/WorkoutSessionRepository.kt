@@ -1,7 +1,9 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.ExerciseDao
@@ -25,8 +27,10 @@ import com.myonic.app.domain.model.WeeklyVolumePoint
 import com.myonic.app.domain.model.WorkoutExerciseDetail
 import com.myonic.app.domain.model.WorkoutSessionFull
 import com.myonic.app.domain.program.ProgramExerciseValidator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -67,6 +71,7 @@ class WorkoutSessionRepository @Inject constructor(
     private val recordRepo: PersonalRecordRepository,
     private val programRepo: ProgramRepository,
     private val goalSync: GoalSyncCoordinator,
+    private val appStrings: AppStrings,
 ) {
     fun observeActiveSessionSummary(): Flow<WorkoutSessionEntity?> = sessionDao.observeActiveSession()
 
@@ -94,52 +99,64 @@ class WorkoutSessionRepository @Inject constructor(
             }
         }
 
-    fun observeSessionFull(sessionId: Long): Flow<WorkoutSessionFull?> = combine(
-        sessionDao.observeSessionById(sessionId),
-        sessionDao.observeExercisesForSession(sessionId),
-        sessionDao.observeSetsForSession(sessionId),
-        recordDao.observeAll(),
-    ) { session, weList, sets, records ->
-        if (session == null) return@combine null
-        val exById = exerciseDao.getAll().associateBy { it.id }
-        val prSetIds = records.mapNotNull { it.setEntryId }.toSet()
-        val setsByWe = sets.groupBy { it.workoutExerciseId }
+    fun observeSessionFull(sessionId: Long): Flow<WorkoutSessionFull?> {
+        val hintCache = HashMap<Long, PreviousSetHint?>()
+        var cachedExercises: Map<Long, com.myonic.app.data.local.entity.ExerciseEntity> = emptyMap()
+        return combine(
+            sessionDao.observeSessionById(sessionId),
+            sessionDao.observeExercisesForSession(sessionId),
+            sessionDao.observeSetsForSession(sessionId),
+            recordDao.observeAll(),
+        ) { session, weList, sets, records ->
+            if (session == null) return@combine null
+            val needsExRefresh = cachedExercises.isEmpty() || weList.any { it.exerciseId !in cachedExercises }
+            if (needsExRefresh) {
+                cachedExercises = exerciseDao.getAll().associateBy { it.id }
+            }
+            val exById = cachedExercises
+            val prSetIds = records.mapNotNull { it.setEntryId }.toSet()
+            val setsByWe = sets.groupBy { it.workoutExerciseId }
 
-        val exercises = weList.sortedBy { it.orderIndex }.map { we ->
-            val ex = exById[we.exerciseId]
-            val prevHint = buildPreviousHint(we.exerciseId, session.id)
-            WorkoutExerciseDetail(
-                id = we.id,
-                sessionId = we.workoutSessionId,
-                exerciseId = we.exerciseId,
-                exerciseName = ex?.name ?: "Упражнение",
-                muscleGroup = ex?.muscleGroup?.let { MuscleGroup.fromDb(it) } ?: MuscleGroup.NONE,
-                order = we.orderIndex,
-                plannedSets = we.plannedSets,
-                plannedReps = we.plannedReps,
-                plannedRepsMax = we.plannedRepsMax,
-                plannedWeight = we.plannedWeight,
-                plannedRpe = we.plannedRpe,
-                plannedRpeMaxDouble = we.plannedRpeMax,
-                plannedRestSeconds = we.plannedRestSeconds,
-                isSkipped = we.isSkipped,
-                notes = we.notes,
-                sets = setsByWe[we.id].orEmpty().sortedBy { it.setNumber }.map { s ->
-                    s.toDomain(isPr = s.id in prSetIds)
-                },
-                previousHint = prevHint,
+            val exercises = weList.sortedBy { it.orderIndex }.map { we ->
+                val ex = exById[we.exerciseId]
+                val prevHint = if (hintCache.containsKey(we.exerciseId)) {
+                    hintCache[we.exerciseId]
+                } else {
+                    buildPreviousHint(we.exerciseId, session.id).also { hintCache[we.exerciseId] = it }
+                }
+                WorkoutExerciseDetail(
+                    id = we.id,
+                    sessionId = we.workoutSessionId,
+                    exerciseId = we.exerciseId,
+                    exerciseName = ex?.name ?: appStrings.get(R.string.dom_default_exercise),
+                    muscleGroup = ex?.muscleGroup?.let { MuscleGroup.fromDb(it) } ?: MuscleGroup.NONE,
+                    order = we.orderIndex,
+                    plannedSets = we.plannedSets,
+                    plannedReps = we.plannedReps,
+                    plannedRepsMax = we.plannedRepsMax,
+                    plannedWeight = we.plannedWeight,
+                    plannedRpe = we.plannedRpe,
+                    plannedRpeMaxDouble = we.plannedRpeMax,
+                    plannedRestSeconds = we.plannedRestSeconds,
+                    isSkipped = we.isSkipped,
+                    notes = we.notes,
+                    sets = setsByWe[we.id].orEmpty().sortedBy { it.setNumber }.map { s ->
+                        s.toDomain(isPr = s.id in prSetIds)
+                    },
+                    previousHint = prevHint,
+                )
+            }
+
+            WorkoutSessionFull(
+                id = session.id,
+                scheduledWorkoutId = session.scheduledWorkoutId,
+                title = session.title,
+                startedAtEpochMillis = session.startedAtMillis,
+                finishedAtEpochMillis = session.finishedAtMillis,
+                comment = session.comment,
+                exercises = exercises,
             )
-        }
-
-        WorkoutSessionFull(
-            id = session.id,
-            scheduledWorkoutId = session.scheduledWorkoutId,
-            title = session.title,
-            startedAtEpochMillis = session.startedAtMillis,
-            finishedAtEpochMillis = session.finishedAtMillis,
-            comment = session.comment,
-            exercises = exercises,
-        )
+        }.flowOn(Dispatchers.IO)
     }
 
     private suspend fun buildPreviousHint(exerciseId: Long, excludeSessionId: Long): PreviousSetHint? {
@@ -148,10 +165,11 @@ class WorkoutSessionRepository @Inject constructor(
         val latestWeId = prevSets.first().workoutExerciseId
         val group = prevSets.filter { it.workoutExerciseId == latestWeId }.sortedBy { it.setNumber }
         if (group.isEmpty()) return null
+        val locale = appStrings.locale()
         val date = DateTimeUtils.instantToLocalDate(group.first().completedAtMillis)
-        val summary = group.joinToString(", ") { "${Formatters.numberCompact(it.weight)}×${it.reps}" }
+        val summary = group.joinToString(", ") { "${Formatters.numberCompact(it.weight, locale)}×${it.reps}" }
         return PreviousSetHint(
-            dateLabel = DateTimeUtils.formatShortDate(date),
+            dateLabel = DateTimeUtils.formatShortDate(date, locale),
             setsSummary = summary,
             lastWeight = group.last().weight,
             lastReps = group.last().reps,
@@ -160,13 +178,13 @@ class WorkoutSessionRepository @Inject constructor(
 
     suspend fun getActiveSession(): WorkoutSessionEntity? = sessionDao.getActiveSessions().firstOrNull()
 
-    suspend fun startEmptySession(title: String = "Свободная тренировка"): Long = db.withTransaction {
+    suspend fun startEmptySession(title: String = ""): Long = db.withTransaction {
         // Ensure at most one active session — caller checks conflict dialog before calling if desired.
         val now = System.currentTimeMillis()
         sessionDao.insertSession(
             WorkoutSessionEntity(
                 scheduledWorkoutId = null,
-                title = title.trim().ifEmpty { "Свободная тренировка" },
+                title = title.trim().ifEmpty { appStrings.get(R.string.dom_free_workout) },
                 startedAtMillis = now,
                 finishedAtMillis = null,
             )
@@ -177,7 +195,7 @@ class WorkoutSessionRepository @Inject constructor(
         programWorkoutId: Long,
         scheduledWorkoutId: Long? = null,
     ): Long = db.withTransaction {
-        val pw = programDao.getWorkoutById(programWorkoutId) ?: error("Тренировка не найдена")
+        val pw = programDao.getWorkoutById(programWorkoutId) ?: error(appStrings.get(R.string.dom_err_workout_not_found))
         val resolvedScheduledId = scheduledWorkoutId
             ?: scheduleDao.getByWorkoutAndDate(programWorkoutId, LocalDate.now().toEpochDay())
                 ?.takeIf { it.status == ScheduledWorkoutStatus.PLANNED.dbValue }
@@ -259,12 +277,12 @@ class WorkoutSessionRepository @Inject constructor(
         rpe: Double?,
         comment: String = "",
     ): AddSetResult {
-        require(weightKg.isFinite() && weightKg >= 0.0) { "Вес не может быть отрицательным" }
-        require(reps > 0) { "Повторы должны быть больше 0" }
-        require(ProgramExerciseValidator.isValidRpe(rpe)) { "RPE должно быть от 5,5 до 10 с шагом 0,5" }
+        require(weightKg.isFinite() && weightKg >= 0.0) { appStrings.get(R.string.dom_err_weight_negative) }
+        require(reps > 0) { appStrings.get(R.string.dom_err_reps_positive) }
+        require(ProgramExerciseValidator.isValidRpe(rpe)) { appStrings.get(R.string.dom_err_rpe_range) }
 
         val (setId, exerciseId, restSuggested, completedAt) = db.withTransaction {
-            val we = sessionDao.getWorkoutExerciseById(workoutExerciseId) ?: error("Упражнение не найдено")
+            val we = sessionDao.getWorkoutExerciseById(workoutExerciseId) ?: error(appStrings.get(R.string.dom_err_exercise_not_found))
             val existing = sessionDao.getSetsForWorkoutExercise(workoutExerciseId)
             val nextNumber = (existing.maxOfOrNull { it.setNumber } ?: 0) + 1
             val now = System.currentTimeMillis()
@@ -299,9 +317,9 @@ class WorkoutSessionRepository @Inject constructor(
         rpe: Double?,
         comment: String? = null,
     ) {
-        require(weightKg.isFinite() && weightKg >= 0.0) { "Вес не может быть отрицательным" }
-        require(reps > 0) { "Повторы должны быть больше 0" }
-        require(ProgramExerciseValidator.isValidRpe(rpe)) { "RPE должно быть от 5,5 до 10 с шагом 0,5" }
+        require(weightKg.isFinite() && weightKg >= 0.0) { appStrings.get(R.string.dom_err_weight_negative) }
+        require(reps > 0) { appStrings.get(R.string.dom_err_reps_positive) }
+        require(ProgramExerciseValidator.isValidRpe(rpe)) { appStrings.get(R.string.dom_err_rpe_range) }
 
         val affected = db.withTransaction {
             val existing = sessionDao.getSetById(setId) ?: return@withTransaction null
@@ -359,7 +377,7 @@ class WorkoutSessionRepository @Inject constructor(
 
     suspend fun finishSession(sessionId: Long, comment: String? = null): FinishSessionResult {
         val (affectedExercises, cyclePrompt) = db.withTransaction {
-            val session = sessionDao.getSessionById(sessionId) ?: error("Тренировка не найдена")
+            val session = sessionDao.getSessionById(sessionId) ?: error(appStrings.get(R.string.dom_err_workout_not_found))
             val now = System.currentTimeMillis()
             sessionDao.updateSession(
                 session.copy(

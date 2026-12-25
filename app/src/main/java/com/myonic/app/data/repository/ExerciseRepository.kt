@@ -1,6 +1,8 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.ExerciseDao
 import com.myonic.app.data.local.entity.ExerciseEntity
@@ -18,6 +20,7 @@ enum class ExerciseRemovalResult { DELETED, ARCHIVED }
 class ExerciseRepository @Inject constructor(
     private val db: MyonicDatabase,
     private val exerciseDao: ExerciseDao,
+    private val appStrings: AppStrings,
 ) {
     fun observeActive(): Flow<List<ExerciseModel>> =
         exerciseDao.observeActive().map { list ->
@@ -44,12 +47,12 @@ class ExerciseRepository @Inject constructor(
         notes: String,
     ): Long = db.withTransaction {
         val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "Название упражнения не может быть пустым" }
+        require(trimmed.isNotEmpty()) { appStrings.get(R.string.dom_ex_err_empty_name) }
         val normalized = trimmed.normalizeKey()
         val duplicate = exerciseDao.getAllActive().firstOrNull {
             it.id != id && it.name.normalizeKey() == normalized
         }
-        require(duplicate == null) { "Упражнение с названием «$trimmed» уже существует" }
+        require(duplicate == null) { appStrings.get(R.string.dom_ex_err_duplicate, trimmed) }
 
         val secondary = secondaryMuscleGroup?.takeIf { it != MuscleGroup.NONE && it != muscleGroup }?.dbValue
 
@@ -67,7 +70,7 @@ class ExerciseRepository @Inject constructor(
                 )
             )
         } else {
-            val existing = exerciseDao.getById(id) ?: error("Упражнение не найдено")
+            val existing = exerciseDao.getById(id) ?: error(appStrings.get(R.string.dom_err_exercise_not_found))
             exerciseDao.update(
                 existing.copy(
                     name = trimmed,

@@ -1,6 +1,8 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.ExerciseDao
 import com.myonic.app.data.local.dao.PersonalRecordDao
@@ -20,6 +22,7 @@ class PersonalRecordRepository @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val sessionDao: SessionDao,
     private val goalSync: GoalSyncCoordinator,
+    private val appStrings: AppStrings,
 ) {
     fun observeAllWithExercises(): Flow<List<PersonalRecordModel>> =
         combine(recordDao.observeAll(), exerciseDao.observeActive()) { records, exercises ->
@@ -87,10 +90,10 @@ class PersonalRecordRepository @Inject constructor(
         reps: Int,
         type: RecordType = RecordType.MAX_WEIGHT,
     ): Long {
-        require(weightKg.isFinite() && weightKg > 0.0) { "Вес должен быть больше 0" }
-        require(reps > 0) { "Повторы должны быть больше 0" }
+        require(weightKg.isFinite() && weightKg > 0.0) { appStrings.get(R.string.dom_pr_err_weight_positive) }
+        require(reps > 0) { appStrings.get(R.string.dom_err_reps_positive) }
         val id = db.withTransaction {
-            require(exerciseDao.getById(exerciseId) != null) { "Упражнение не найдено" }
+            require(exerciseDao.getById(exerciseId) != null) { appStrings.get(R.string.dom_err_exercise_not_found) }
             recordDao.insert(
                 PersonalRecordEntity(
                     exerciseId = exerciseId,

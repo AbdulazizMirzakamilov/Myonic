@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ex_bench_press">Жим лёжа</string>
+    <string name="ex_incline_bench_press">Жим лёжа на наклонной скамье</string>
+    <string name="ex_dumbbell_bench_press">Жим гантелей лёжа</string>
+    <string name="ex_dips">Отжимания на брусьях</string>
+    <string name="ex_dumbbell_fly">Разведение гантелей лёжа</string>
+    <string name="ex_cable_crossover">Сведение рук в кроссовере</string>
+    <string name="ex_deadlift">Становая тяга</string>
+    <string name="ex_pullups">Подтягивания</string>
+    <string name="ex_wide_grip_pullups">Подтягивания широким хватом</string>
+    <string name="ex_barbell_row">Тяга штанги в наклоне</string>
+    <string name="ex_one_arm_dumbbell_row">Тяга гантели одной рукой</string>
+    <string name="ex_lat_pulldown">Тяга верхнего блока</string>
+    <string name="ex_seated_cable_row">Тяга нижнего блока</string>
+    <string name="ex_overhead_press">Жим штанги стоя</string>
+    <string name="ex_seated_dumbbell_press">Жим гантелей сидя</string>
+    <string name="ex_lateral_raises">Махи гантелей в стороны</string>
+    <string name="ex_rear_delt_fly">Разведение гантелей в наклоне</string>
+    <string name="ex_barbell_curl">Подъём штанги на бицепс</string>
+    <string name="ex_hammer_curl">Молотковые сгибания</string>
+    <string name="ex_triceps_pushdown">Разгибание рук на блоке</string>
+    <string name="ex_skullcrushers">Французский жим</string>
+    <string name="ex_superset_arms">Суперсет: бицепс + трицепс</string>
+    <string name="ex_barbell_squat">Приседания со штангой</string>
+    <string name="ex_front_squat">Фронтальные приседания</string>
+    <string name="ex_leg_press">Жим ногами</string>
+    <string name="ex_dumbbell_lunges">Выпады с гантелями</string>
+    <string name="ex_leg_extension">Разгибание ног в тренажёре</string>
+    <string name="ex_romanian_deadlift">Румынская тяга</string>
+    <string name="ex_leg_curl">Сгибание ног лёжа</string>
+    <string name="ex_standing_calf_raise">Подъём на носки стоя</string>
+    <string name="ex_power_clean">Силовое взятие на грудь</string>
+    <string name="ex_hyperextension">Гиперэкстензия</string>
+    <string name="ex_barbell_shrug">Шраги со штангой</string>
+    <string name="ex_plank">Планка</string>
+    <string name="ex_cable_crunch">Скручивания на блоке</string>
+    <string name="ex_hanging_leg_raise">Подъём ног в висе</string>
+    <string name="ex_ab_wheel">Колесо для пресса</string>
+</resources>

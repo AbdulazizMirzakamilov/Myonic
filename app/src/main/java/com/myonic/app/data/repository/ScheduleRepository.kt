@@ -1,8 +1,10 @@
 package com.myonic.app.data.repository
 
 import androidx.room.withTransaction
+import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.dao.ExerciseDao
@@ -33,6 +35,7 @@ class ScheduleRepository @Inject constructor(
     private val scheduleDao: ScheduleDao,
     private val sessionDao: SessionDao,
     private val exerciseDao: ExerciseDao,
+    private val appStrings: AppStrings,
 ) {
     private suspend fun activeProgramsForSchedule() =
         programDao.getActivePrograms().let { active ->
@@ -161,6 +164,7 @@ class ScheduleRepository @Inject constructor(
         val completedSessions = sessionDao.getCompletedInRange(startMillis, endMillis)
         val completedScheduledIds = completedSessions.mapNotNull { it.scheduledWorkoutId }.toSet()
 
+        val locale = appStrings.locale()
         val items = mutableListOf<CalendarWorkoutItem>()
 
         // Completed sessions
@@ -174,16 +178,17 @@ class ScheduleRepository @Inject constructor(
             val durationMin = ((finishedAt - session.startedAtMillis) / 60_000L).coerceAtLeast(0L)
             val totalVolume = sets.sumOf { it.weight * it.reps }
             val preview = weList.take(4).map { we ->
-                val name = exById[we.exerciseId]?.name ?: "Упражнение"
+                val name = exById[we.exerciseId]?.let { appStrings.exerciseName(it.name) }
+                    ?: appStrings.get(R.string.dom_default_exercise)
                 val count = setsByWe[we.id].orEmpty().size
-                "$name • ${RussianPlural.sets(count)}"
+                "$name • ${RussianPlural.sets(count, locale)}"
             }
             items += CalendarWorkoutItem(
                 key = "session_${session.id}",
                 date = date,
                 status = CalendarWorkoutStatus.COMPLETED,
                 title = session.title,
-                subtitle = "${DateTimeUtils.instantToTimeText(session.startedAtMillis, zone)} • ${Formatters.durationHuman(durationMin)}",
+                subtitle = "${DateTimeUtils.instantToTimeText(session.startedAtMillis, zone)} • ${Formatters.durationHuman(durationMin, locale)}",
                 sessionId = session.id,
                 scheduledWorkoutId = session.scheduledWorkoutId,
                 startedAtEpochMillis = session.startedAtMillis,
@@ -213,8 +218,9 @@ class ScheduleRepository @Inject constructor(
             val peList = allPeByWorkout[pw.id].orEmpty().sortedBy { it.orderIndex }
             val status = if (date.isBefore(today)) CalendarWorkoutStatus.MISSED else CalendarWorkoutStatus.PLANNED
             val preview = peList.take(4).map { pe ->
-                val name = exById[pe.exerciseId]?.name ?: "Упражнение"
-                val weightText = pe.weight?.takeIf { it > 0 }?.let { " • ${Formatters.weight(it)}" }.orEmpty()
+                val name = exById[pe.exerciseId]?.let { appStrings.exerciseName(it.name) }
+                    ?: appStrings.get(R.string.dom_default_exercise)
+                val weightText = pe.weight?.takeIf { it > 0 }?.let { " • ${Formatters.weight(it, locale)}" }.orEmpty()
                 "$name (${pe.sets}×${pe.reps}$weightText)"
             }
             items += CalendarWorkoutItem(
@@ -223,9 +229,9 @@ class ScheduleRepository @Inject constructor(
                 status = status,
                 title = pw.name,
                 subtitle = buildString {
-                    append(program?.name ?: "Программа")
+                    append(program?.name ?: appStrings.get(R.string.dom_default_program))
                     append(" • ")
-                    append(RussianPlural.exercises(peList.size))
+                    append(RussianPlural.exercises(peList.size, locale))
                 },
                 scheduledWorkoutId = sw.id,
                 programWorkoutId = pw.id,

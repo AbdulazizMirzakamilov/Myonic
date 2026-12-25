@@ -43,7 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,8 @@ import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.AppStrings
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.repository.ExerciseRemovalResult
 import com.myonic.app.data.repository.ExerciseRepository
@@ -102,6 +106,7 @@ class ExerciseDetailViewModel @Inject constructor(
     private val exerciseRepo: ExerciseRepository,
     private val recordRepo: PersonalRecordRepository,
     private val sessionRepo: WorkoutSessionRepository,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val exerciseId: Long = savedStateHandle.get<Long>("exerciseId") ?: 0L
 
@@ -127,7 +132,7 @@ class ExerciseDetailViewModel @Inject constructor(
     fun addManualRecord(weight: Double, reps: Int, type: RecordType, onError: (String) -> Unit) {
         viewModelScope.launch {
             runCatching { recordRepo.addManualRecord(exerciseId, weight, reps, type) }
-                .onFailure { onError(it.message ?: "Ошибка сохранения рекорда") }
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_ex_pr_save_error)) }
         }
     }
 
@@ -140,6 +145,7 @@ class ExerciseDetailViewModel @Inject constructor(
 class ExerciseEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val exerciseRepo: ExerciseRepository,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val exerciseId: Long = savedStateHandle.get<Long>("exerciseId") ?: 0L
 
@@ -166,7 +172,7 @@ class ExerciseEditViewModel @Inject constructor(
             runCatching {
                 exerciseRepo.save(exerciseId, name, description, type, muscleGroup, secondary, notes)
             }.onSuccess(onSaved)
-                .onFailure { onError(it.message ?: "Не удалось сохранить") }
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_error_save)) }
         }
     }
 
@@ -188,17 +194,21 @@ fun ExercisesScreen(
     onCreateExercise: () -> Unit,
     viewModel: ExercisesViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val all by viewModel.exercises.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     var typeFilter by remember { mutableStateOf<ExerciseType?>(null) }
     var muscleFilter by remember { mutableStateOf<MuscleGroup?>(null) }
 
-    val filtered = remember(all, query, typeFilter, muscleFilter) {
+    val filtered = remember(all, query, typeFilter, muscleFilter, context) {
         val q = query.trim().lowercase().replace('ё', 'е')
         all.filter { ex ->
+            val localized = ExerciseLocalization.displayName(context, ex.name)
             (typeFilter == null || ex.type == typeFilter) &&
                 (muscleFilter == null || ex.muscleGroup == muscleFilter) &&
-                (q.isEmpty() || ex.name.lowercase().replace('ё', 'е').contains(q))
+                (q.isEmpty() ||
+                    localized.lowercase().replace('ё', 'е').contains(q) ||
+                    ex.name.lowercase().replace('ё', 'е').contains(q))
         }
     }
 
@@ -208,7 +218,7 @@ fun ExercisesScreen(
                 onClick = onCreateExercise,
                 shape = RoundedCornerShape(18.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = "Добавить упражнение")
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.feat_exercises_add))
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -219,7 +229,7 @@ fun ExercisesScreen(
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
             MyonicTopHeader(
-                title = "База упражнений",
+                title = stringResource(R.string.feat_exercises_title),
                 subtitle = RussianPlural.exercises(filtered.size),
                 onBack = onBack,
             )
@@ -227,12 +237,12 @@ fun ExercisesScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Поиск по названию...") },
+                placeholder = { Text(stringResource(R.string.feat_exercises_search_hint)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
                         IconButton(onClick = { query = "" }) {
-                            Icon(painterResource(R.drawable.ic_close), contentDescription = "Очистить")
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_clear))
                         }
                     }
                 } else null,
@@ -245,19 +255,23 @@ fun ExercisesScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            val typeOptions = listOf(null to "Все", ExerciseType.COMPOUND to "Базовые", ExerciseType.ISOLATION to "Изоляция")
+            val typeOptions = listOf(
+                null to R.string.feat_filter_all,
+                ExerciseType.COMPOUND to R.string.feat_ex_type_compound_plural,
+                ExerciseType.ISOLATION to R.string.feat_ex_type_isolation_short,
+            )
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
-                typeOptions.forEachIndexed { idx, (typeVal, label) ->
+                typeOptions.forEachIndexed { idx, (typeVal, labelRes) ->
                     SegmentedButton(
                         selected = typeFilter == typeVal,
                         onClick = { typeFilter = typeVal },
                         shape = SegmentedButtonDefaults.itemShape(index = idx, count = typeOptions.size),
                     ) {
-                        Text(label, maxLines = 1)
+                        Text(stringResource(labelRes), maxLines = 1)
                     }
                 }
             }
@@ -272,14 +286,14 @@ fun ExercisesScreen(
                     FilterChip(
                         selected = muscleFilter == null,
                         onClick = { muscleFilter = null },
-                        label = { Text("Все мышцы") },
+                        label = { Text(stringResource(R.string.feat_exercises_all_muscles)) },
                     )
                 }
                 items(MuscleGroup.selectable) { g ->
                     FilterChip(
                         selected = muscleFilter == g,
                         onClick = { muscleFilter = if (muscleFilter == g) null else g },
-                        label = { Text(g.label) },
+                        label = { Text(stringResource(g.labelRes)) },
                     )
                 }
             }
@@ -297,9 +311,9 @@ fun ExercisesScreen(
                     item {
                         EmptyStateCard(
                             iconRes = R.drawable.ic_search,
-                            title = "Ничего не найдено",
-                            subtitle = "Попробуйте изменить фильтры или создайте своё упражнение",
-                            actionLabel = "Создать упражнение",
+                            title = stringResource(R.string.feat_search_empty_title),
+                            subtitle = stringResource(R.string.feat_exercises_empty_subtitle),
+                            actionLabel = stringResource(R.string.feat_exercises_create),
                             onAction = onCreateExercise,
                         )
                     }
@@ -319,25 +333,25 @@ fun ExercisesScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Text(
-                                        text = ex.name,
+                                        text = ExerciseLocalization.displayName(context, ex.name),
                                         style = MaterialTheme.typography.titleMedium,
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (ex.muscleGroup != MuscleGroup.NONE) {
                                             StatusBadge(
-                                                text = ex.muscleGroup.label,
+                                                text = stringResource(ex.muscleGroup.labelRes),
                                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                                 contentColor = MaterialTheme.colorScheme.primary,
                                             )
                                         }
                                         StatusBadge(
-                                            text = ex.type.label,
+                                            text = stringResource(ex.type.labelRes),
                                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         if (ex.isCustom) {
                                             StatusBadge(
-                                                text = "Своё",
+                                                text = stringResource(R.string.feat_exercises_custom_badge),
                                                 containerColor = MyonicTheme.semantic.plannedContainer,
                                                 contentColor = MyonicTheme.semantic.planned,
                                             )
@@ -365,6 +379,7 @@ fun ExerciseDetailScreen(
     onOpenSession: (Long) -> Unit,
     viewModel: ExerciseDetailViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val ex by viewModel.exercise.collectAsStateWithLifecycle()
     val records by viewModel.records.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -408,13 +423,21 @@ fun ExerciseDetailScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
+                val displayName = ex?.let { ExerciseLocalization.displayName(context, it.name) }
+                    ?: stringResource(R.string.feat_exercise_fallback)
+                val subtitle = ex?.let {
+                    listOfNotNull(
+                        it.muscleGroup.takeIf { m -> m != MuscleGroup.NONE }?.let { m -> stringResource(m.labelRes) },
+                        stringResource(it.type.labelRes),
+                    ).joinToString(" • ")
+                }
                 MyonicTopHeader(
-                    title = ex?.name ?: "Упражнение",
-                    subtitle = ex?.let { listOfNotNull(it.muscleGroup.takeIf { m -> m != MuscleGroup.NONE }?.label, it.type.label).joinToString(" • ") },
+                    title = displayName,
+                    subtitle = subtitle,
                     onBack = onBack,
                     trailing = {
                         IconButton(onClick = { onEdit(viewModel.exerciseId) }) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = "Изменить")
+                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.action_edit))
                         }
                     },
                 )
@@ -426,7 +449,7 @@ fun ExerciseDetailScreen(
                         MyonicCard(verticalArrangementSafe = true) {
                             model.secondaryMuscleGroup?.let { sec ->
                                 Text(
-                                    text = "Вторичные мышцы: ${sec.label}",
+                                    text = stringResource(R.string.feat_ex_secondary_muscles, stringResource(sec.labelRes)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -437,7 +460,7 @@ fun ExerciseDetailScreen(
                             if (model.notes.isNotBlank()) {
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "Заметки: ${model.notes}",
+                                    text = stringResource(R.string.feat_notes_colon, model.notes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -453,20 +476,20 @@ fun ExerciseDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     StatTile(
-                        label = "Макс. вес",
+                        label = stringResource(R.string.record_max_weight),
                         value = bestWeight?.let { Formatters.weight(it) } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
                     if (showBench1Rm) {
                         StatTile(
-                            label = "Расч. 1ПМ",
+                            label = stringResource(R.string.feat_ex_est_1rm_short),
                             value = best1Rm?.let { Formatters.weight(it) } ?: "—",
                             valueColor = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
                         StatTile(
-                            label = "Тренировки",
+                            label = stringResource(R.string.feat_stat_workouts),
                             value = history.size.toString(),
                             modifier = Modifier.weight(1f),
                         )
@@ -477,7 +500,7 @@ fun ExerciseDetailScreen(
             if (trendValues.size >= 2) {
                 item {
                     MyonicCard {
-                        Text("Динамика рабочего веса", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.feat_ex_weight_trend), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(8.dp))
                         SparklineChart(values = trendValues, height = 72.dp)
                     }
@@ -486,10 +509,10 @@ fun ExerciseDetailScreen(
 
             item {
                 SectionKicker(
-                    text = "Личные рекорды (${records.size})",
+                    text = stringResource(R.string.feat_ex_prs_count, records.size),
                     trailing = {
                         TextButton(onClick = { showAddPrDialog = true }) {
-                            Text("Добавить")
+                            Text(stringResource(R.string.action_add))
                         }
                     },
                 )
@@ -499,7 +522,7 @@ fun ExerciseDetailScreen(
                 item {
                     MyonicCard {
                         Text(
-                            text = "Рекорды появятся автоматически при записи подходов",
+                            text = stringResource(R.string.feat_ex_prs_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -514,7 +537,7 @@ fun ExerciseDetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             StatusBadge(
-                                text = rec.type.shortLabel,
+                                text = stringResource(rec.type.shortLabelRes),
                                 containerColor = MyonicTheme.semantic.warningContainer,
                                 contentColor = MyonicTheme.semantic.prAccent,
                                 iconRes = R.drawable.ic_trophy,
@@ -533,7 +556,7 @@ fun ExerciseDetailScreen(
                             IconButton(onClick = { viewModel.deleteRecord(rec.id) }) {
                                 Icon(
                                     painterResource(R.drawable.ic_delete),
-                                    contentDescription = "Удалить рекорд",
+                                    contentDescription = stringResource(R.string.feat_pr_delete_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -544,14 +567,14 @@ fun ExerciseDetailScreen(
             }
 
             item {
-                SectionKicker("История выполнения (${history.size})")
+                SectionKicker(stringResource(R.string.feat_ex_history_count, history.size))
             }
 
             if (history.isEmpty()) {
                 item {
                     MyonicCard {
                         Text(
-                            text = "Пока нет завершённых тренировок с этим упражнением",
+                            text = stringResource(R.string.feat_ex_history_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -597,7 +620,8 @@ fun ExerciseDetailScreen(
 
     if (showAddPrDialog) {
         AddManualPrDialog(
-            exerciseName = ex?.name ?: "Упражнение",
+            exerciseName = ex?.let { ExerciseLocalization.displayName(context, it.name) }
+                ?: stringResource(R.string.feat_exercise_fallback),
             onSave = { w, r, type ->
                 viewModel.addManualRecord(w, r, type) {}
                 showAddPrDialog = false
@@ -626,15 +650,16 @@ fun AddManualPrDialog(
     var weightText by remember { mutableStateOf("80") }
     var repsText by remember { mutableStateOf("1") }
     var error by remember { mutableStateOf<String?>(null) }
+    val invalidPrMsg = stringResource(R.string.feat_pr_invalid)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Новый рекорд") },
+        title = { Text(stringResource(R.string.feat_pr_new_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(exerciseName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 StepperField(
-                    label = "Вес (кг)",
+                    label = stringResource(R.string.feat_weight_kg_label),
                     valueText = weightText,
                     onValueChange = { weightText = it },
                     onDecrement = {
@@ -647,7 +672,7 @@ fun AddManualPrDialog(
                     },
                 )
                 StepperField(
-                    label = "Повторы",
+                    label = stringResource(R.string.feat_reps_label),
                     valueText = repsText,
                     onValueChange = { repsText = it.filter(Char::isDigit) },
                     onDecrement = {
@@ -671,15 +696,15 @@ fun AddManualPrDialog(
                     val w = Formatters.parseDecimal(weightText)
                     val r = repsText.toIntOrNull()
                     if (w == null || w <= 0.0 || r == null || r <= 0) {
-                        error = "Укажите корректные вес и повторы"
+                        error = invalidPrMsg
                         return@Button
                     }
                     onSave(w, r, if (r == 1) RecordType.MAX_WEIGHT else RecordType.MAX_WEIGHT)
                 },
                 shape = RoundedCornerShape(12.dp),
-            ) { Text("Сохранить") }
+            ) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
         shape = RoundedCornerShape(24.dp),
     )
 }
@@ -728,7 +753,7 @@ fun ExerciseEditScreen(
         ) {
             item {
                 MyonicTopHeader(
-                    title = if (isEdit) "Редактировать упражнение" else "Новое упражнение",
+                    title = stringResource(if (isEdit) R.string.feat_ex_edit_title else R.string.feat_ex_new_title),
                     onBack = onBack,
                 )
             }
@@ -738,31 +763,31 @@ fun ExerciseEditScreen(
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it; error = null },
-                            label = { Text("Название") },
+                            label = { Text(stringResource(R.string.feat_field_name)) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
 
-                        Text("Тип", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.feat_ex_field_type), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             ExerciseType.entries.forEachIndexed { idx, t ->
                                 SegmentedButton(
                                     selected = type == t,
                                     onClick = { type = t },
                                     shape = SegmentedButtonDefaults.itemShape(idx, ExerciseType.entries.size),
-                                ) { Text(t.label) }
+                                ) { Text(stringResource(t.labelRes)) }
                             }
                         }
 
                         MuscleDropdownField(
-                            label = "Основная группа мышц",
+                            label = stringResource(R.string.feat_ex_primary_muscle),
                             selected = muscle,
                             allowNone = false,
                             onSelect = { it?.let { m -> muscle = m } },
                         )
                         MuscleDropdownField(
-                            label = "Вторичная группа (опционально)",
+                            label = stringResource(R.string.feat_ex_secondary_muscle),
                             selected = secondary,
                             allowNone = true,
                             onSelect = { secondary = it },
@@ -771,7 +796,7 @@ fun ExerciseEditScreen(
                         OutlinedTextField(
                             value = description,
                             onValueChange = { description = it },
-                            label = { Text("Описание / техника") },
+                            label = { Text(stringResource(R.string.feat_ex_desc_label)) },
                             minLines = 2,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -779,7 +804,7 @@ fun ExerciseEditScreen(
                         OutlinedTextField(
                             value = notes,
                             onValueChange = { notes = it },
-                            label = { Text("Личные заметки") },
+                            label = { Text(stringResource(R.string.feat_ex_notes_label)) },
                             minLines = 2,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -807,7 +832,7 @@ fun ExerciseEditScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    Text(if (isEdit) "Сохранить изменения" else "Создать упражнение", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(if (isEdit) R.string.feat_save_changes else R.string.feat_exercises_create), fontWeight = FontWeight.SemiBold)
                 }
             }
             if (isEdit) {
@@ -820,7 +845,7 @@ fun ExerciseEditScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) { Text("Удалить упражнение") }
+                    ) { Text(stringResource(R.string.feat_ex_delete)) }
                 }
             }
         }
@@ -828,9 +853,9 @@ fun ExerciseEditScreen(
 
     if (showDelete) {
         ConfirmActionDialog(
-            title = "Удалить упражнение?",
-            message = "Если упражнение использовалось в истории или программах, оно будет скрыто в архив.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.feat_ex_delete_title),
+            message = stringResource(R.string.feat_ex_delete_msg),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = {
                 showDelete = false
@@ -850,9 +875,10 @@ private fun MuscleDropdownField(
     onSelect: (MuscleGroup?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val notSelected = stringResource(R.string.feat_not_selected)
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            value = selected?.label ?: "Не выбрано",
+            value = selected?.let { stringResource(it.labelRes) } ?: notSelected,
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
@@ -865,13 +891,13 @@ private fun MuscleDropdownField(
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (allowNone) {
                 DropdownMenuItem(
-                    text = { Text("Не выбрано") },
+                    text = { Text(notSelected) },
                     onClick = { onSelect(null); expanded = false },
                 )
             }
             MuscleGroup.selectable.forEach { g ->
                 DropdownMenuItem(
-                    text = { Text(g.label) },
+                    text = { Text(stringResource(g.labelRes)) },
                     onClick = { onSelect(g); expanded = false },
                 )
             }

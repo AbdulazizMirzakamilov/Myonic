@@ -1,6 +1,7 @@
 package com.myonic.app.ui.navigation
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -46,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -58,31 +60,31 @@ import kotlin.math.roundToInt
 
 enum class BottomTab(
     val route: MyonicRoute,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     @param:DrawableRes val iconRes: Int,
     @param:DrawableRes val activeIconRes: Int,
 ) {
     SCHEDULE(
         route = MyonicRoute.Schedule,
-        label = "Расписание",
+        labelRes = R.string.nav_schedule,
         iconRes = R.drawable.ic_nav_calendar,
         activeIconRes = R.drawable.ic_nav_calendar_filled,
     ),
     PROGRESS(
         route = MyonicRoute.Progress,
-        label = "Прогресс",
+        labelRes = R.string.nav_progress,
         iconRes = R.drawable.ic_nav_progress,
         activeIconRes = R.drawable.ic_nav_progress,
     ),
     PROGRAMS(
         route = MyonicRoute.Programs,
-        label = "Программы",
+        labelRes = R.string.nav_programs,
         iconRes = R.drawable.ic_dumbbell,
         activeIconRes = R.drawable.ic_dumbbell,
     ),
     PROFILE(
         route = MyonicRoute.Profile,
-        label = "Профиль",
+        labelRes = R.string.nav_profile,
         iconRes = R.drawable.ic_nav_profile_outlined,
         activeIconRes = R.drawable.ic_nav_profile,
     ),
@@ -224,6 +226,7 @@ fun FloatingBottomDock(
             ) {
                 tabs.forEach { tab ->
                     val selected = tab == visualTab
+                    val tabLabel = stringResource(tab.labelRes)
                     val tint by animateColorAsState(
                         targetValue = if (selected) {
                             MaterialTheme.colorScheme.primary
@@ -255,13 +258,13 @@ fun FloatingBottomDock(
                     ) {
                         Icon(
                             painter = painterResource(if (selected) tab.activeIconRes else tab.iconRes),
-                            contentDescription = tab.label,
+                            contentDescription = tabLabel,
                             tint = tint,
                             modifier = Modifier.size(22.dp),
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            text = tab.label,
+                            text = tabLabel,
                             color = tint,
                             fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,

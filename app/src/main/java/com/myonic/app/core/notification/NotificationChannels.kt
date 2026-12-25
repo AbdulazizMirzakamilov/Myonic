@@ -3,6 +3,8 @@ package com.myonic.app.core.notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import com.myonic.app.R
+import com.myonic.app.core.i18n.LocaleHelper
 
 object NotificationChannels {
     const val WORKOUTS = "channel_workouts"
@@ -13,32 +15,33 @@ object NotificationChannels {
 
     fun ensureAll(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val ctx = LocaleHelper.localizedContext(context)
         val channels = listOf(
             NotificationChannel(
                 WORKOUTS,
-                "Тренировки",
+                ctx.getString(R.string.notif_channel_workouts),
                 NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "Напоминания о запланированных тренировках" },
+            ).apply { description = ctx.getString(R.string.notif_channel_workouts_desc) },
             NotificationChannel(
                 MISSED,
-                "Пропущенные тренировки",
+                ctx.getString(R.string.notif_channel_missed),
                 NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "Напоминания, если тренировка сегодня ещё не выполнена" },
+            ).apply { description = ctx.getString(R.string.notif_channel_missed_desc) },
             NotificationChannel(
                 MEASUREMENTS,
-                "Замеры и вес",
+                ctx.getString(R.string.notif_channel_measurements),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "Ежедневное напоминание о взвешивании" },
+            ).apply { description = ctx.getString(R.string.notif_channel_measurements_desc) },
             NotificationChannel(
                 REST,
-                "Таймер отдыха",
+                ctx.getString(R.string.notif_channel_rest),
                 NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "Оповещение о завершении отдыха между подходами" },
+            ).apply { description = ctx.getString(R.string.notif_channel_rest_desc) },
             NotificationChannel(
                 GENERAL,
-                "Общие уведомления",
+                ctx.getString(R.string.notif_channel_general),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "Системные уведомления Myonic" },
+            ).apply { description = ctx.getString(R.string.notif_channel_general_desc) },
         )
         manager.createNotificationChannels(channels)
     }

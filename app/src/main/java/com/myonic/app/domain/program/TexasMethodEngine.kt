@@ -1,23 +1,73 @@
 package com.myonic.app.domain.program
 
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.domain.calculator.OneRepMaxCalculator
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import kotlin.math.max
 
-enum class TexasCyclePhase(val label: String, val description: String) {
-    ADAPTATION("Адаптация", "Вход в цикл: плавный набор объёма и техники"),
-    BASELINE_5PM("Выход на 5ПМ", "Контрольная неделя: рабочий подход равен исходному 5ПМ"),
-    PR_BREAKTHROUGH("Прорыв PR", "Каждую неделю +2,5 кг к новому рекорду на 5 повторов"),
-    PEAKING_1("Пикирование I", "Переход на тройки для реализации силы"),
-    PEAKING_2("Пикирование II", "Двойки и синглы, снижение объёма подсобки"),
-    PEAKING_3("Пикирование III", "Тестирование разового максимума (1ПМ)"),
+enum class TexasCyclePhase(
+    private val labelRu: String,
+    private val descriptionRu: String,
+    private val labelEn: String,
+    private val descriptionEn: String,
+) {
+    ADAPTATION(
+        "Адаптация",
+        "Вход в цикл: плавный набор объёма и техники",
+        "Adaptation",
+        "Cycle entry: gradual volume buildup and technique focus",
+    ),
+    BASELINE_5PM(
+        "Выход на 5ПМ",
+        "Контрольная неделя: рабочий подход равен исходному 5ПМ",
+        "Baseline 5RM",
+        "Checkpoint week: top set matches your starting 5RM",
+    ),
+    PR_BREAKTHROUGH(
+        "Прорыв PR",
+        "Каждую неделю +2,5 кг к новому рекорду на 5 повторов",
+        "PR Breakthrough",
+        "Add 2.5 kg each week toward a new 5-rep PR",
+    ),
+    PEAKING_1(
+        "Пикирование I",
+        "Переход на тройки для реализации силы",
+        "Peaking I",
+        "Shift to triples to realize built strength",
+    ),
+    PEAKING_2(
+        "Пикирование II",
+        "Двойки и синглы, снижение объёма подсобки",
+        "Peaking II",
+        "Doubles and singles with reduced accessory volume",
+    ),
+    PEAKING_3(
+        "Пикирование III",
+        "Тестирование разового максимума (1ПМ)",
+        "Peaking III",
+        "One-rep max (1RM) testing week",
+    );
+
+    val label: String
+        get() = if (LocaleHelper.isRussian()) labelRu else labelEn
+
+    val description: String
+        get() = if (LocaleHelper.isRussian()) descriptionRu else descriptionEn
 }
 
-enum class TexasDayType(val order: Int, val title: String, val defaultDayOfWeek: DayOfWeek) {
-    VOLUME(1, "День 1 • Объём", DayOfWeek.MONDAY),
-    RECOVERY(2, "День 2 • Восстановление", DayOfWeek.WEDNESDAY),
-    INTENSITY(3, "День 3 • Интенсивность", DayOfWeek.FRIDAY),
+enum class TexasDayType(
+    val order: Int,
+    private val titleRu: String,
+    private val titleEn: String,
+    val defaultDayOfWeek: DayOfWeek,
+) {
+    VOLUME(1, "День 1 • Объём", "Day 1 • Volume", DayOfWeek.MONDAY),
+    RECOVERY(2, "День 2 • Восстановление", "Day 2 • Recovery", DayOfWeek.WEDNESDAY),
+    INTENSITY(3, "День 3 • Интенсивность", "Day 3 • Intensity", DayOfWeek.FRIDAY);
+
+    val title: String
+        get() = if (LocaleHelper.isRussian()) titleRu else titleEn
 }
 
 @Serializable
@@ -115,7 +165,7 @@ object TexasMethodEngine {
         "Скручивания на фитболе",
     )
 
-    val plateauRules = listOf(
+    private val plateauRulesRu = listOf(
         "День интенсивности (застой в 1×5)" to
             "1×5 → 2×3 (+2,5 кг/нед) → 3×2 → 5×1 → сброс на 10–15 кг и возврат к 1×5. " +
             "Правило 6 повторений: сделал 4 → добей 2 (переход на 3×2); сделал 3 → добей 3 (переход на 2×3).",
@@ -126,25 +176,41 @@ object TexasMethodEngine {
             "Работа до отказа запрещена. Интенсивность строго ≤ RPE 9.0 (минимум 1 чистый повтор в запасе).",
     )
 
+    private val plateauRulesEn = listOf(
+        "Intensity day (plateau on 1×5)" to
+            "1×5 → 2×3 (+2.5 kg/week) → 3×2 → 5×1 → drop 10–15 kg and return to 1×5. " +
+            "Rule of 6 reps: hit 4 → finish 2 more (move to 3×2); hit 3 → finish 3 more (move to 2×3).",
+        "Volume day (plateau on 5×5)" to
+            "Switch to 8×3 with weekly progression. After 3–5 weeks, return to 5×5 " +
+            "at your last successful 5×5 weight (not your 8×3 PRs!).",
+        "Day 3 safety" to
+            "Training to failure is prohibited. Keep intensity strictly ≤ RPE 9.0 (at least 1 clean rep in reserve).",
+    )
+
+    val plateauRules: List<Pair<String, String>>
+        get() = if (LocaleHelper.isRussian()) plateauRulesRu else plateauRulesEn
+
     fun roundWeight(weightKg: Double, stepKg: Double = STEP_KG): Double {
         if (!weightKg.isFinite() || weightKg <= 0.0) return stepKg
         return max(stepKg, OneRepMaxCalculator.roundToPlateStep(weightKg, stepKg))
     }
 
     fun validate(options: TexasMethodOptions): String? {
-        fun check(value: Double, name: String): String? =
+        val ru = LocaleHelper.isRussian()
+        fun check(value: Double, nameRu: String, nameEn: String): String? =
             if (!value.isFinite() || value !in MIN_5PM..MAX_5PM) {
-                "$name: укажите значение от 20 до 500 кг"
+                if (ru) "$nameRu: укажите значение от 20 до 500 кг"
+                else "$nameEn: enter a value from 20 to 500 kg"
             } else {
                 null
             }
 
-        check(options.squat5Pm, "Присед 5ПМ")?.let { return it }
-        check(options.bench5Pm, "Жим лёжа 5ПМ")?.let { return it }
-        check(options.deadlift5Pm, "Становая тяга 5ПМ")?.let { return it }
-        options.peakSquat5PmOverride?.let { check(it, "Пик присед 5ПМ")?.let { e -> return e } }
-        options.peakBench5PmOverride?.let { check(it, "Пик жим 5ПМ")?.let { e -> return e } }
-        options.peakDeadlift5PmOverride?.let { check(it, "Пик становая 5ПМ")?.let { e -> return e } }
+        check(options.squat5Pm, "Присед 5ПМ", "Squat 5RM")?.let { return it }
+        check(options.bench5Pm, "Жим лёжа 5ПМ", "Bench press 5RM")?.let { return it }
+        check(options.deadlift5Pm, "Становая тяга 5ПМ", "Deadlift 5RM")?.let { return it }
+        options.peakSquat5PmOverride?.let { check(it, "Пик присед 5ПМ", "Peak squat 5RM")?.let { e -> return e } }
+        options.peakBench5PmOverride?.let { check(it, "Пик жим 5ПМ", "Peak bench 5RM")?.let { e -> return e } }
+        options.peakDeadlift5PmOverride?.let { check(it, "Пик становая 5ПМ", "Peak deadlift 5RM")?.let { e -> return e } }
         return null
     }
 
@@ -356,11 +422,18 @@ object TexasMethodEngine {
                 ),
                 TexasDayPlan(
                     TexasDayType.INTENSITY,
-                    listOf(
-                        TexasExercisePlan("Приседания со штангой", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (1–3 попытки на максимум)"),
-                        TexasExercisePlan("Жим лёжа", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (1–3 попытки на максимум)"),
-                        TexasExercisePlan("Становая тяга", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = "Тест 1ПМ (1–3 попытки на максимум)"),
-                    ),
+                    run {
+                        val testNote = if (LocaleHelper.isRussian()) {
+                            "Тест 1ПМ (1–3 попытки на максимум)"
+                        } else {
+                            "1RM test (1–3 max attempts)"
+                        }
+                        listOf(
+                            TexasExercisePlan("Приседания со штангой", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = testNote),
+                            TexasExercisePlan("Жим лёжа", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = testNote),
+                            TexasExercisePlan("Становая тяга", 3, 1, weightKg = null, rpe = 10.0, restSeconds = 360, notes = testNote),
+                        )
+                    },
                 ),
             ),
         )

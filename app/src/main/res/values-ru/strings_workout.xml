@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Active workout mini pill -->
+    <string name="wk_mini_rest">Отдых %1$s</string>
+    <string name="wk_mini_rest_paused">Отдых %1$s • пауза</string>
+    <string name="wk_mini_in_progress">Идёт тренировка • %1$s</string>
+    <string name="wk_mini_skip_rest">Пропустить отдых</string>
+    <string name="wk_mini_open_workout">Открыть тренировку</string>
+
+    <!-- Charts -->
+    <string name="wk_chart_volume_empty">Нет данных для графика объёма</string>
+    <string name="wk_chart_volume_desc">График объёма по неделям, пик %1$s</string>
+    <string name="wk_chart_week_label">Неделя %1$s</string>
+    <string name="wk_chart_peak_label">Пик: %1$s</string>
+    <string name="wk_chart_freq_empty">Нет данных по частоте</string>
+    <string name="wk_chart_freq_desc">График частоты тренировок, в среднем %1$s в неделю</string>
+    <string name="wk_chart_freq_week">Неделя %1$s: %2$d тр.</string>
+    <string name="wk_chart_freq_avg">Среднее</string>
+    <string name="wk_chart_freq_per_week">%1$s / нед</string>
+    <string name="wk_chart_weight_empty">Добавьте первый замер веса</string>
+    <string name="wk_chart_weight_desc">График веса тела от %1$s до %2$s</string>
+    <string name="wk_chart_min">Мин: %1$s</string>
+    <string name="wk_chart_max">Макс: %1$s</string>
+
+    <!-- Welcome -->
+    <string name="wk_welcome_err_name">Введите имя, чтобы начать</string>
+    <string name="wk_welcome_err_dob">Укажите дату рождения</string>
+    <string name="wk_welcome_title">Добро пожаловать в Myonic</string>
+    <string name="wk_welcome_subtitle">Локальный дневник силовых тренировок и прогрессии. Все данные хранятся только на вашем устройстве.</string>
+    <string name="wk_welcome_name_label">КАК К ВАМ ОБРАЩАТЬСЯ?</string>
+    <string name="wk_welcome_name_placeholder">Например, Азамат</string>
+    <string name="wk_welcome_dob_label">ДАТА РОЖДЕНИЯ</string>
+    <string name="wk_welcome_dob_placeholder">Выбрать дату рождения</string>
+    <string name="wk_welcome_continue">Продолжить</string>
+    <string name="wk_welcome_footer">Без аккаунтов, рекламы и облаков — 100% офлайн</string>
+
+    <!-- Schedule -->
+    <string name="wk_sched_start_workout">Начать тренировку</string>
+    <string name="wk_sched_week_subtitle">Неделя %1$d • %2$s</string>
+    <string name="wk_sched_today">Сегодня</string>
+    <string name="wk_sched_show_week">Показать неделю</string>
+    <string name="wk_sched_show_month">Показать месяц</string>
+    <string name="wk_sched_next">Вперёд</string>
+    <string name="wk_sched_empty_title">В этот день тренировок нет</string>
+    <string name="wk_sched_empty_subtitle">Можно отдохнуть или начать свободную тренировку прямо сейчас</string>
+    <string name="wk_sched_free_workout">Свободная тренировка</string>
+    <string name="wk_sched_from_programs">ИЗ ПРОГРАММ</string>
+    <string name="wk_sched_reschedule">Перенести</string>
+    <string name="wk_sched_cancel_title">Отменить тренировку?</string>
+    <string name="wk_sched_cancel_msg">Тренировка будет убрана из этого дня календаря. Программа не изменится.</string>
+    <string name="wk_sched_cancel_confirm">Отменить</string>
+    <string name="wk_sched_cancel_btn">Отменить</string>
+    <string name="wk_status_completed">Выполнено</string>
+    <string name="wk_status_planned">По плану</string>
+    <string name="wk_status_missed">Пропущено</string>
+    <string name="wk_sched_view_details">Подробнее о тренировке</string>
+    <string name="wk_exercise_fallback">Упражнение</string>
+    <string name="wk_program_fallback">Программа</string>
+
+    <!-- Active workout -->
+    <string name="wk_err_add_exercise">Ошибка добавления</string>
+    <string name="wk_err_check_weight_reps">Проверьте вес и повторы</string>
+    <string name="wk_err_finish_workout">Ошибка завершения</string>
+    <string name="wk_err_invalid_weight">Укажите корректный вес</string>
+    <string name="wk_pr_snackbar">🏆 Новый рекорд! %1$s: %2$s × %3$d</string>
+    <string name="wk_default_title">Тренировка</string>
+    <string name="wk_empty_title">Добавьте первое упражнение</string>
+    <string name="wk_empty_subtitle">Нажмите «Упражнение», чтобы начать записывать подходы</string>
+    <string name="wk_pick_exercise">Выбрать упражнение</string>
+    <string name="wk_discard_footer">Отменить и удалить тренировку</string>
+    <string name="wk_finish_title">Завершить тренировку?</string>
+    <string name="wk_finish_sets_count">Записано подходов: %1$d</string>
+    <string name="wk_finish_comment_label">Комментарий (опционально)</string>
+    <string name="wk_set_number">Подход #%1$d</string>
+    <string name="wk_weight_kg_label">Вес (кг)</string>
+    <string name="wk_reps_label">Повторы</string>
+    <string name="wk_rpe_label">Оценка RPE</string>
+    <string name="wk_no_rpe">Без RPE</string>
+    <string name="wk_remove_ex_title">Убрать упражнение?</string>
+    <string name="wk_remove_ex_msg">«%1$s» и %2$s будут удалены из тренировки.</string>
+    <string name="wk_discard_title">Отменить тренировку?</string>
+    <string name="wk_discard_msg">Все записанные подходы и полученные в этой сессии рекорды будут удалены.</string>
+    <string name="wk_cycle_title">Перейти на неделю %1$d?</string>
+    <string name="wk_cycle_msg">Вы завершили 3-й день недели %1$d программы «%2$s». Пересчитать веса на неделю %3$d из %4$d?</string>
+    <string name="wk_cycle_confirm">Неделя %1$d</string>
+    <string name="wk_rest">Отдых</string>
+    <string name="wk_rest_minus_15">−15с</string>
+    <string name="wk_rest_plus_15">+15с</string>
+    <string name="wk_plan_prefix">План: %1$s</string>
+    <string name="wk_plan_rest">отдых %1$s</string>
+    <string name="wk_previous_hint">В прошлый раз (%1$s): %2$s</string>
+    <string name="wk_history">История</string>
+    <string name="wk_remove">Убрать</string>
+    <string name="wk_edit_set">Изменить подход</string>
+    <string name="wk_delete_set">Удалить подход</string>
+    <string name="wk_log_set">Записать подход</string>
+
+    <!-- Session detail -->
+    <string name="wk_summary_title">Итоги тренировки</string>
+    <string name="wk_share_workout">Поделиться тренировкой</string>
+    <string name="wk_summary_plan_pct">%1$d%% по плану</string>
+    <string name="wk_stat_volume">Тоннаж</string>
+    <string name="wk_stat_sets">Подходы</string>
+    <string name="wk_summary_exercises">Разбор упражнений (%1$d)</string>
+    <string name="wk_summary_ex_plan">Подходы: %1$d/%2$d • Повторы: %3$d/%4$d</string>
+    <string name="wk_summary_ex_plan_weight">Подходы: %1$d/%2$d • Повторы: %3$d/%4$d • План %5$s</string>
+    <string name="wk_share_subtitle">Отправьте сводку друзьям в Telegram или другой мессенджер</string>
+    <string name="wk_share_err_image">Не удалось создать картинку</string>
+    <string name="wk_share_png">Картинка-карточка (PNG)</string>
+    <string name="wk_share_err_menu">Не удалось открыть меню отправки</string>
+    <string name="wk_share_text">Текстовая сводка</string>
+
+    <!-- Plan-vs-fact status mapping -->
+    <string name="wk_pf_off_plan">Вне плана</string>
+    <string name="wk_pf_not_done">Не выполнено</string>
+    <string name="wk_pf_skipped">Пропущено</string>
+    <string name="wk_pf_almost">Почти по плану</string>
+    <string name="wk_pf_partial">Частично</string>
+    <string name="wk_pf_below">Ниже плана</string>
+    <string name="wk_pf_full">План выполнен полностью</string>
+    <string name="wk_pf_great">Отличное выполнение</string>
+    <string name="wk_pf_partial_done">Выполнено частично</string>
+    <string name="wk_pf_well_below">Существенно ниже плана</string>
+</resources>

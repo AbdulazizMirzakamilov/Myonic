@@ -11,6 +11,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppLanguage
+import com.myonic.app.core.i18n.LocaleHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -21,10 +24,10 @@ import javax.inject.Singleton
 
 private val Context.myonicDataStore: DataStore<Preferences> by preferencesDataStore(name = "myonic_settings")
 
-enum class ThemeMode(val storageValue: Int, val label: String) {
-    SYSTEM(0, "Системная"),
-    LIGHT(1, "Светлая"),
-    DARK(2, "Тёмная");
+enum class ThemeMode(val storageValue: Int, val label: String, val labelRes: Int) {
+    SYSTEM(0, "Системная", R.string.theme_system),
+    LIGHT(1, "Светлая", R.string.theme_light),
+    DARK(2, "Тёмная", R.string.theme_dark);
 
     companion object {
         fun fromStorage(value: Int?): ThemeMode =
@@ -34,6 +37,7 @@ enum class ThemeMode(val storageValue: Int, val label: String) {
 
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val useDynamicColors: Boolean = false,
     val useAmoledDark: Boolean = false,
     val onboardingCompleted: Boolean = false,
@@ -57,6 +61,7 @@ class AppPreferences @Inject constructor(
 ) {
     private object Keys {
         val THEME_MODE = intPreferencesKey("theme_mode")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
         val DYNAMIC_COLORS = booleanPreferencesKey("use_dynamic_colors")
         val AMOLED_DARK = booleanPreferencesKey("use_amoled_dark")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
@@ -87,6 +92,7 @@ class AppPreferences @Inject constructor(
         }
         UserSettings(
             themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
+            appLanguage = AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE] ?: LocaleHelper.readSavedLanguage(context).tag),
             useDynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: false,
             useAmoledDark = prefs[Keys.AMOLED_DARK] ?: false,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
@@ -107,6 +113,11 @@ class AppPreferences @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.myonicDataStore.edit { it[Keys.THEME_MODE] = mode.storageValue }
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        LocaleHelper.syncOsLocale(context, language)
+        context.myonicDataStore.edit { it[Keys.APP_LANGUAGE] = language.tag }
     }
 
     suspend fun setDynamicColors(enabled: Boolean) {

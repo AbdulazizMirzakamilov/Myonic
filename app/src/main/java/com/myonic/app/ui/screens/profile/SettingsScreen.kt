@@ -1,6 +1,9 @@
 package com.myonic.app.ui.screens.profile
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -61,6 +64,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +77,8 @@ import androidx.lifecycle.viewModelScope
 import com.myonic.app.BuildConfig
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.i18n.AppLanguage
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.backup.BackupFileInfo
@@ -105,6 +111,7 @@ class SettingsViewModel @Inject constructor(
     private val notificationService: MyonicNotificationService,
     private val backupManager: DataBackupManager,
     private val activeWorkoutController: ActiveWorkoutController,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val settings: StateFlow<UserSettings> = preferences.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserSettings())
@@ -133,6 +140,12 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setThemeMode(mode: ThemeMode) { viewModelScope.launch { preferences.setThemeMode(mode) } }
+    fun setAppLanguage(language: AppLanguage, onChanged: () -> Unit = {}) {
+        viewModelScope.launch {
+            preferences.setAppLanguage(language)
+            onChanged()
+        }
+    }
     fun setDynamicColors(v: Boolean) { viewModelScope.launch { preferences.setDynamicColors(v) } }
     fun setAmoledDark(v: Boolean) { viewModelScope.launch { preferences.setAmoledDark(v) } }
     fun setShowPrBadges(v: Boolean) { viewModelScope.launch { preferences.setShowPrBadges(v) } }
@@ -168,46 +181,46 @@ class SettingsViewModel @Inject constructor(
 
     fun sendTestNotification() {
         notificationService.showImmediate(
-            title = "Myonic на связи",
-            body = "Локальные напоминания настроены и работают исправно",
+            title = appStrings.get(R.string.feat_settings_test_notif_title),
+            body = appStrings.get(R.string.feat_settings_test_notif_body),
         )
     }
 
-    fun createJsonBackup() = runBusy("Создание JSON-копии...") {
+    fun createJsonBackup() = runBusy(appStrings.get(R.string.feat_settings_busy_json)) {
         val file = backupManager.createJsonBackupFile()
         refreshBackups()
-        _messages.emit("Сохранено: ${file.name}")
+        _messages.emit(appStrings.get(R.string.feat_settings_msg_saved, file.name))
     }
 
-    fun createSqliteSnapshot() = runBusy("Создание снимка SQLite...") {
+    fun createSqliteSnapshot() = runBusy(appStrings.get(R.string.feat_settings_busy_sqlite)) {
         val file = backupManager.createSqliteSnapshot()
         refreshBackups()
-        _messages.emit("Снимок создан: ${file.name}")
+        _messages.emit(appStrings.get(R.string.feat_settings_msg_snapshot, file.name))
     }
 
-    fun exportJsonToUri(uri: Uri) = runBusy("Экспорт JSON...") {
+    fun exportJsonToUri(uri: Uri) = runBusy(appStrings.get(R.string.feat_settings_busy_export)) {
         val count = backupManager.exportJsonToUri(uri)
-        _messages.emit("Экспортировано тренировок: $count")
+        _messages.emit(appStrings.get(R.string.feat_settings_msg_exported, count))
     }
 
-    fun importJsonFromUri(uri: Uri) = runBusy("Импорт резервной копии...") {
+    fun importJsonFromUri(uri: Uri) = runBusy(appStrings.get(R.string.feat_settings_busy_import)) {
         val count = backupManager.importJsonFromUri(uri)
         refreshBackups()
         runCatching { notificationService.syncScheduledReminders() }
-        _messages.emit("Восстановлено тренировок: $count")
+        _messages.emit(appStrings.get(R.string.feat_settings_msg_restored, count))
     }
 
-    fun restoreBackupFile(file: File, onRestartApp: () -> Unit) = runBusy("Восстановление...") {
+    fun restoreBackupFile(file: File, onRestartApp: () -> Unit) = runBusy(appStrings.get(R.string.feat_settings_busy_restore)) {
         if (file.extension == "db3") {
             backupManager.restoreSqliteSnapshot(file)
-            _messages.emit("База SQLite восстановлена — перезапуск...")
+            _messages.emit(appStrings.get(R.string.feat_settings_msg_sqlite_restored))
             kotlinx.coroutines.delay(350L)
             onRestartApp()
         } else {
             val count = backupManager.importJsonFile(file)
             refreshBackups()
             runCatching { notificationService.syncScheduledReminders() }
-            _messages.emit("Восстановлено тренировок: $count")
+            _messages.emit(appStrings.get(R.string.feat_settings_msg_restored, count))
         }
     }
 
@@ -216,18 +229,18 @@ class SettingsViewModel @Inject constructor(
         refreshBackups()
     }
 
-    fun wipeAllData() = runBusy("Очистка данных...") {
+    fun wipeAllData() = runBusy(appStrings.get(R.string.feat_settings_busy_wipe)) {
         backupManager.clearAllUserData(keepDefaultExercises = true)
         notificationService.cancelScheduledReminders()
         refreshBackups()
-        _messages.emit("Все пользовательские данные удалены")
+        _messages.emit(appStrings.get(R.string.feat_settings_msg_wiped))
     }
 
     private fun runBusy(label: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             _busyMessage.value = label
             runCatching { block() }
-                .onFailure { _messages.emit(it.message ?: "Произошла ошибка") }
+                .onFailure { _messages.emit(it.message ?: appStrings.get(R.string.feat_error_generic)) }
             _busyMessage.value = null
         }
     }
@@ -255,11 +268,15 @@ fun SettingsScreen(
     var restoreCandidate by remember { mutableStateOf<BackupFileInfo?>(null) }
     var wipeStep by remember { mutableStateOf(0) }
 
+    val notifPermHint = stringResource(R.string.feat_settings_notif_perm_hint)
+    val shareBackupTitle = stringResource(R.string.feat_settings_share_backup)
+    val openLinkError = stringResource(R.string.feat_settings_open_link_error)
+
     val notifPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
-            scope.launch { snackbarHostState.showSnackbar("Разрешите уведомления в настройках Android") }
+            scope.launch { snackbarHostState.showSnackbar(notifPermHint) }
         }
     }
 
@@ -296,10 +313,10 @@ fun SettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { MyonicTopHeader(title = "Настройки", onBack = onBack) }
+            item { MyonicTopHeader(title = stringResource(R.string.feat_settings_title), onBack = onBack) }
 
             // 1. Appearance
-            item { SectionKicker("Оформление") }
+            item { SectionKicker(stringResource(R.string.feat_settings_appearance)) }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -312,18 +329,43 @@ fun SettingsScreen(
                                         viewModel.setThemeMode(mode)
                                     },
                                     shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size),
-                                ) { Text(mode.label, maxLines = 1) }
+                                ) { Text(stringResource(mode.labelRes), maxLines = 1) }
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(R.string.feat_settings_language),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            val languages = listOf(
+                                AppLanguage.SYSTEM to R.string.lang_system,
+                                AppLanguage.RU to R.string.lang_ru,
+                                AppLanguage.EN to R.string.lang_en,
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                languages.forEachIndexed { idx, (lang, labelRes) ->
+                                    SegmentedButton(
+                                        selected = settings.appLanguage == lang,
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            if (settings.appLanguage != lang) {
+                                                viewModel.setAppLanguage(lang)
+                                            }
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(idx, languages.size),
+                                    ) { Text(stringResource(labelRes), maxLines = 1) }
+                                }
                             }
                         }
                         SettingSwitchRow(
-                            title = "Динамические цвета (Material You)",
-                            subtitle = "Подстраивать палитру под обои системы",
+                            title = stringResource(R.string.feat_settings_dynamic_colors),
+                            subtitle = stringResource(R.string.feat_settings_dynamic_colors_sub),
                             checked = settings.useDynamicColors,
                             onCheckedChange = viewModel::setDynamicColors,
                         )
                         SettingSwitchRow(
-                            title = "AMOLED-чёрный фон",
-                            subtitle = "Чистый чёрный цвет для тёмной темы",
+                            title = stringResource(R.string.feat_settings_amoled),
+                            subtitle = stringResource(R.string.feat_settings_amoled_sub),
                             checked = settings.useAmoledDark,
                             onCheckedChange = viewModel::setAmoledDark,
                         )
@@ -332,13 +374,13 @@ fun SettingsScreen(
             }
 
             // 2. Workout preferences
-            item { SectionKicker("Тренировка") }
+            item { SectionKicker(stringResource(R.string.feat_settings_workout)) }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingSwitchRow(
-                            title = "Бейджи личных рекордов (PR)",
-                            subtitle = "Показывать отметку и уведомление при новом рекорде",
+                            title = stringResource(R.string.feat_settings_pr_badges),
+                            subtitle = stringResource(R.string.feat_settings_pr_badges_sub),
                             checked = settings.showPrBadges,
                             onCheckedChange = viewModel::setShowPrBadges,
                         )
@@ -347,13 +389,13 @@ fun SettingsScreen(
                                 mutableStateOf(settings.weightStepKg.toFloat().coerceIn(0.5f, 5.0f))
                             }
                             LabeledStepSlider(
-                                label = "Шаг веса в степперах",
-                                valueText = "${Formatters.numberCompact(sliderWeightStep.toDouble())} кг",
+                                label = stringResource(R.string.feat_settings_weight_step),
+                                valueText = Formatters.weight(sliderWeightStep.toDouble()),
                                 value = sliderWeightStep,
                                 valueRange = 0.5f..5.0f,
                                 stepSize = 0.5f,
-                                minLabel = "0,5 кг",
-                                maxLabel = "5 кг",
+                                minLabel = Formatters.weight(0.5),
+                                maxLabel = Formatters.weight(5.0),
                                 onValueChange = { sliderWeightStep = it },
                                 onValueChangeFinished = {
                                     viewModel.setWeightStep(sliderWeightStep.toDouble())
@@ -361,8 +403,8 @@ fun SettingsScreen(
                             )
                         }
                         SettingSwitchRow(
-                            title = "Таймер отдыха",
-                            subtitle = "Автоматически запускать и показывать отдых между подходами",
+                            title = stringResource(R.string.feat_settings_rest_timer),
+                            subtitle = stringResource(R.string.feat_settings_rest_timer_sub),
                             checked = settings.restTimerEnabled,
                             onCheckedChange = viewModel::setRestTimerEnabled,
                         )
@@ -371,13 +413,13 @@ fun SettingsScreen(
                                 mutableStateOf(settings.defaultRestSeconds.toFloat().coerceIn(30f, 600f))
                             }
                             LabeledStepSlider(
-                                label = "Отдых по умолчанию",
+                                label = stringResource(R.string.feat_settings_default_rest),
                                 valueText = Formatters.restSeconds(sliderSec.toInt()),
                                 value = sliderSec,
                                 valueRange = 30f..600f,
                                 stepSize = 30f,
-                                minLabel = "30 с",
-                                maxLabel = "10 мин",
+                                minLabel = Formatters.restSeconds(30),
+                                maxLabel = Formatters.restSeconds(600),
                                 onValueChange = { sliderSec = it },
                                 onValueChangeFinished = {
                                     viewModel.setDefaultRest(sliderSec.toInt())
@@ -389,12 +431,12 @@ fun SettingsScreen(
             }
 
             // 3. Notifications
-            item { SectionKicker("Уведомления (локальные)") }
+            item { SectionKicker(stringResource(R.string.feat_settings_notifications)) }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         ReminderRow(
-                            title = "Предстоящая тренировка",
+                            title = stringResource(R.string.feat_settings_reminder_upcoming),
                             minutes = settings.upcomingReminderMinutes,
                             checked = settings.enableUpcomingReminders,
                             onToggle = { on ->
@@ -404,7 +446,7 @@ fun SettingsScreen(
                             onPickTime = { timePickTarget = TimePickTarget.UPCOMING },
                         )
                         ReminderRow(
-                            title = "Если тренировка пропущена",
+                            title = stringResource(R.string.feat_settings_reminder_missed),
                             minutes = settings.missedReminderMinutes,
                             checked = settings.enableMissedReminders,
                             onToggle = { on ->
@@ -414,7 +456,7 @@ fun SettingsScreen(
                             onPickTime = { timePickTarget = TimePickTarget.MISSED },
                         )
                         ReminderRow(
-                            title = "Напоминание о взвешивании",
+                            title = stringResource(R.string.feat_settings_reminder_weight),
                             minutes = settings.weightReminderMinutes,
                             checked = settings.enableWeightReminders,
                             onToggle = { on ->
@@ -426,18 +468,18 @@ fun SettingsScreen(
                         TextButton(onClick = {
                             requestNotifPermissionIfNeeded()
                             viewModel.sendTestNotification()
-                        }) { Text("Отправить тестовое уведомление") }
+                        }) { Text(stringResource(R.string.feat_settings_send_test_notif)) }
                     }
                 }
             }
 
             // 4. Backup & Restore
-            item { SectionKicker("Резервные копии") }
+            item { SectionKicker(stringResource(R.string.feat_settings_backups)) }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Размер базы SQLite: ${Formatters.numberCompact(dbSize / 1024.0)} КБ",
+                            text = stringResource(R.string.feat_settings_db_size, Formatters.numberCompact(dbSize / 1024.0)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -446,27 +488,27 @@ fun SettingsScreen(
                                 onClick = { exportJsonLauncher.launch("myonic_backup.json") },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
-                            ) { Text("Экспорт JSON") }
+                            ) { Text(stringResource(R.string.feat_settings_export_json)) }
                             FilledTonalButton(
                                 onClick = { importJsonLauncher.launch(arrayOf("application/json", "*/*")) },
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
-                            ) { Text("Импорт JSON") }
+                            ) { Text(stringResource(R.string.feat_settings_import_json)) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = viewModel::createJsonBackup,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
-                            ) { Text("Копия JSON") }
+                            ) { Text(stringResource(R.string.feat_settings_local_json)) }
                             OutlinedButton(
                                 onClick = viewModel::createSqliteSnapshot,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
-                            ) { Text("Снимок .db3") }
+                            ) { Text(stringResource(R.string.feat_settings_sqlite_snap)) }
                         }
                         Text(
-                            text = "Экспорт/Импорт работает с внешними JSON-файлами. Локальные копии JSON и снимки .db3 сохраняются ниже — любую из них можно восстановить или отправить.",
+                            text = stringResource(R.string.feat_settings_backup_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -485,12 +527,12 @@ fun SettingsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(info.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    "${DateTimeUtils.formatShortDate(DateTimeUtils.instantToLocalDate(info.lastModifiedMillis))} • ${Formatters.numberCompact(info.sizeBytes / 1024.0)} КБ",
+                                    "${DateTimeUtils.formatShortDate(DateTimeUtils.instantToLocalDate(info.lastModifiedMillis))} • ${stringResource(R.string.feat_unit_kb, Formatters.numberCompact(info.sizeBytes / 1024.0))}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton(onClick = { restoreCandidate = info }) { Text("Восст.") }
+                            TextButton(onClick = { restoreCandidate = info }) { Text(stringResource(R.string.feat_settings_restore_short)) }
                             IconButton(
                                 onClick = {
                                     runCatching {
@@ -504,27 +546,27 @@ fun SettingsScreen(
                                             putExtra(Intent.EXTRA_STREAM, uri)
                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                         }
-                                        context.startActivity(Intent.createChooser(send, "Поделиться копией"))
+                                        context.startActivity(Intent.createChooser(send, shareBackupTitle))
                                     }
                                 },
                                 modifier = Modifier.size(36.dp),
-                            ) { Icon(painterResource(R.drawable.ic_share), contentDescription = "Поделиться", modifier = Modifier.size(18.dp)) }
+                            ) { Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.action_share), modifier = Modifier.size(18.dp)) }
                             IconButton(
                                 onClick = { viewModel.deleteBackup(info.file) },
                                 modifier = Modifier.size(36.dp),
-                            ) { Icon(painterResource(R.drawable.ic_delete), contentDescription = "Удалить", modifier = Modifier.size(18.dp)) }
+                            ) { Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.action_delete), modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
             }
 
             // 5. Danger zone
-            item { SectionKicker("Опасная зона") }
+            item { SectionKicker(stringResource(R.string.feat_settings_danger_zone)) }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "Удалит все тренировки, программы, цели, замеры и рекорды. Встроенные 26 упражнений сохранятся.",
+                            stringResource(R.string.feat_settings_wipe_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -536,13 +578,13 @@ fun SettingsScreen(
                             ),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Очистить все данные") }
+                        ) { Text(stringResource(R.string.feat_settings_wipe_btn)) }
                     }
                 }
             }
 
             // 6. About (PixelPlayer-inspired card)
-            item { SectionKicker("О приложении") }
+            item { SectionKicker(stringResource(R.string.feat_settings_about)) }
             item {
                 val repoUrl = "https://github.com/AbdulazizMirzakamilov/Myonic"
                 val licenseUrl = "$repoUrl/blob/main/LICENSE"
@@ -564,10 +606,10 @@ fun SettingsScreen(
                             )
                         }.isSuccess
                         if (!fallbackOpened) {
-                            scope.launch { snackbarHostState.showSnackbar("Не удалось открыть ссылку") }
+                            scope.launch { snackbarHostState.showSnackbar(openLinkError) }
                         }
                     } else if (!opened) {
-                        scope.launch { snackbarHostState.showSnackbar("Не удалось открыть ссылку") }
+                        scope.launch { snackbarHostState.showSnackbar(openLinkError) }
                     }
                 }
 
@@ -612,7 +654,7 @@ fun SettingsScreen(
                             )
                         }
                         Text(
-                            text = "Быстрый дневник силовых тренировок и прогрессии на Kotlin, Jetpack Compose и Material 3.",
+                            text = stringResource(R.string.feat_settings_about_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -622,7 +664,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             StatusBadge(
-                                text = "100% офлайн",
+                                text = stringResource(R.string.feat_settings_badge_offline),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -656,19 +698,19 @@ fun SettingsScreen(
                             AboutLinkRow(
                                 iconRes = R.drawable.ic_telegram,
                                 title = "Telegram",
-                                subtitle = "@amirzakamilov • связь и отзывы",
+                                subtitle = stringResource(R.string.feat_settings_telegram_sub),
                                 onClick = { openExternalLink(telegramAppUrl, telegramWebUrl) },
                             )
                             AboutLinkRow(
                                 iconRes = R.drawable.ic_info,
-                                title = "Лицензия GNU GPL-3.0",
-                                subtitle = "Открытый исходный код",
+                                title = stringResource(R.string.feat_settings_license_title),
+                                subtitle = stringResource(R.string.feat_settings_license_sub),
                                 onClick = { openExternalLink(licenseUrl) },
                             )
                         }
 
                         Text(
-                            text = "Без рекламы, подписок, аккаунтов и доступа в интернет.",
+                            text = stringResource(R.string.feat_settings_about_footer),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                             textAlign = TextAlign.Center,
@@ -683,7 +725,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
-            title = { Text("Подождите") },
+            title = { Text(stringResource(R.string.feat_settings_wait)) },
             text = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -710,7 +752,7 @@ fun SettingsScreen(
         )
         AlertDialog(
             onDismissRequest = { timePickTarget = null },
-            title = { Text("Выберите время") },
+            title = { Text(stringResource(R.string.feat_settings_pick_time)) },
             text = { TimePicker(state = state) },
             confirmButton = {
                 Button(onClick = {
@@ -721,9 +763,9 @@ fun SettingsScreen(
                         TimePickTarget.WEIGHT -> viewModel.setWeightReminder(settings.enableWeightReminders, mins)
                     }
                     timePickTarget = null
-                }) { Text("Сохранить") }
+                }) { Text(stringResource(R.string.action_save)) }
             },
-            dismissButton = { TextButton(onClick = { timePickTarget = null }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { timePickTarget = null }) { Text(stringResource(R.string.action_cancel)) } },
             shape = RoundedCornerShape(24.dp),
         )
     }
@@ -731,13 +773,12 @@ fun SettingsScreen(
     restoreCandidate?.let { info ->
         val isDb3 = info.file.extension == "db3"
         ConfirmActionDialog(
-            title = "Восстановить из копии?",
-            message = if (isDb3) {
-                "Текущая база будет заменена снимком «${info.name}», после чего приложение перезапустится."
-            } else {
-                "Текущие данные будут полностью заменены содержимым «${info.name}»."
-            },
-            confirmLabel = "Восстановить",
+            title = stringResource(R.string.feat_settings_restore_title),
+            message = stringResource(
+                if (isDb3) R.string.feat_settings_restore_db3_msg else R.string.feat_settings_restore_json_msg,
+                info.name,
+            ),
+            confirmLabel = stringResource(R.string.feat_settings_restore_confirm),
             isDestructive = true,
             onConfirm = {
                 restoreCandidate = null
@@ -756,18 +797,18 @@ fun SettingsScreen(
 
     if (wipeStep == 1) {
         ConfirmActionDialog(
-            title = "Очистить все данные?",
-            message = "Будут удалены тренировки, программы, цели, рекорды и замеры.",
-            confirmLabel = "Продолжить",
+            title = stringResource(R.string.feat_settings_wipe_step1_title),
+            message = stringResource(R.string.feat_settings_wipe_step1_msg),
+            confirmLabel = stringResource(R.string.feat_settings_wipe_step1_btn),
             isDestructive = true,
             onConfirm = { wipeStep = 2 },
             onDismiss = { wipeStep = 0 },
         )
     } else if (wipeStep == 2) {
         ConfirmActionDialog(
-            title = "Точно удалить навсегда?",
-            message = "Если у вас нет резервной копии, вернуть данные будет невозможно.",
-            confirmLabel = "Удалить всё",
+            title = stringResource(R.string.feat_settings_wipe_step2_title),
+            message = stringResource(R.string.feat_settings_wipe_step2_msg),
+            confirmLabel = stringResource(R.string.feat_settings_wipe_step2_btn),
             isDestructive = true,
             onConfirm = { wipeStep = 0; viewModel.wipeAllData() },
             onDismiss = { wipeStep = 0 },
@@ -823,7 +864,7 @@ private fun ReminderRow(
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.height(28.dp),
             ) {
-                Text("Время: ${Formatters.timeOfDay(minutes)}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.feat_settings_reminder_time, Formatters.timeOfDay(minutes)), style = MaterialTheme.typography.bodySmall)
             }
         }
         Switch(
@@ -883,9 +924,15 @@ private fun AboutLinkRow(
         }
         Icon(
             painter = painterResource(R.drawable.ic_open_in_new),
-            contentDescription = "Открыть",
+            contentDescription = stringResource(R.string.feat_action_open_link),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

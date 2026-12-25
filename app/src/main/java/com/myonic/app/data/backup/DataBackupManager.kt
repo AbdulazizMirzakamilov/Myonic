@@ -4,6 +4,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import androidx.room.withTransaction
+import com.myonic.app.R
+import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.SeedExercises
 import com.myonic.app.data.local.entity.BodyMeasurementEntity
@@ -77,6 +79,7 @@ class DataBackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: MyonicDatabase,
     private val preferences: AppPreferences,
+    private val appStrings: AppStrings,
 ) {
     private val json = Json {
         prettyPrint = true
@@ -120,7 +123,7 @@ class DataBackupManager @Inject constructor(
         val encoded = json.encodeToString(MyonicBackupRoot.serializer(), payload)
         val stream = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull()
             ?: context.contentResolver.openOutputStream(uri)
-            ?: error("Не удалось открыть файл для записи")
+            ?: error(appStrings.get(R.string.dom_backup_err_open_write))
         stream.use { out ->
             out.write(encoded.toByteArray(Charsets.UTF_8))
         }
@@ -137,27 +140,27 @@ class DataBackupManager @Inject constructor(
                 val read = input.read(buffer)
                 if (read <= 0) break
                 total += read
-                require(total <= maxBytes) { "Файл слишком большой (лимит 32 МБ)" }
+                require(total <= maxBytes) { appStrings.get(R.string.dom_backup_err_too_large) }
                 out.write(buffer, 0, read)
             }
             out.toString(Charsets.UTF_8.name())
-        } ?: error("Не удалось прочитать файл")
+        } ?: error(appStrings.get(R.string.dom_backup_err_read))
         importJsonText(text)
     }
 
     suspend fun importJsonFile(file: File): Int = withContext(Dispatchers.IO) {
-        require(file.exists() && file.length() > 0) { "Файл бэкапа не найден или пуст" }
+        require(file.exists() && file.length() > 0) { appStrings.get(R.string.dom_backup_err_missing_or_empty) }
         importJsonText(file.readText(Charsets.UTF_8))
     }
 
     private suspend fun importJsonText(text: String): Int {
         val root = runCatching {
             json.decodeFromString(MyonicBackupRoot.serializer(), text)
-        }.getOrElse { throw IllegalArgumentException("Неверный формат файла резервной копии") }
+        }.getOrElse { throw IllegalArgumentException(appStrings.get(R.string.dom_backup_err_format)) }
 
-        require(root.appName == "Myonic") { "Этот файл не относится к Myonic" }
-        require(root.schemaVersion == 1) { "Неподдерживаемая версия бэкапа: ${root.schemaVersion}" }
-        require(root.exercises.isNotEmpty()) { "В резервной копии отсутствуют упражнения" }
+        require(root.appName == "Myonic") { appStrings.get(R.string.dom_backup_err_not_myonic) }
+        require(root.schemaVersion == 1) { appStrings.get(R.string.dom_backup_err_version, root.schemaVersion) }
+        require(root.exercises.isNotEmpty()) { appStrings.get(R.string.dom_backup_err_no_exercises) }
 
         db.withTransaction {
             val m = db.maintenanceDao()
@@ -246,7 +249,7 @@ class DataBackupManager @Inject constructor(
     }
 
     suspend fun restoreSqliteSnapshot(sourceFile: File) = withContext(Dispatchers.IO) {
-        require(verifySqliteBackup(sourceFile)) { "Файл снимка SQLite повреждён или неверен" }
+        require(verifySqliteBackup(sourceFile)) { appStrings.get(R.string.dom_backup_err_sqlite_corrupt) }
         val dbFile = context.getDatabasePath(MyonicDatabase.DB_NAME)
         val walFile = File(dbFile.path + "-wal")
         val shmFile = File(dbFile.path + "-shm")

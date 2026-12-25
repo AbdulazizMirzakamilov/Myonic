@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -48,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.share.WorkoutShareHelper
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.repository.WorkoutSessionRepository
@@ -120,7 +122,7 @@ fun SessionDetailScreen(
         ) {
             item {
                 MyonicTopHeader(
-                    title = "Итоги тренировки",
+                    title = stringResource(R.string.wk_summary_title),
                     subtitle = session?.title,
                     onBack = onBack,
                     trailing = {
@@ -128,7 +130,7 @@ fun SessionDetailScreen(
                             IconButton(onClick = { showShareSheet = true }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_share),
-                                    contentDescription = "Поделиться тренировкой",
+                                    contentDescription = stringResource(R.string.wk_share_workout),
                                 )
                             }
                         }
@@ -158,7 +160,11 @@ fun SessionDetailScreen(
                                 if (report != null) {
                                     val (bg, fg) = toneColors(report.tone)
                                     StatusBadge(
-                                        text = if (report.hasPlan) "${report.overallPercent}% по плану" else report.statusText,
+                                        text = if (report.hasPlan) {
+                                            stringResource(R.string.wk_summary_plan_pct, report.overallPercent)
+                                        } else {
+                                            localizedPlanFactStatus(report.statusText)
+                                        },
                                         containerColor = bg,
                                         contentColor = fg,
                                     )
@@ -180,17 +186,17 @@ fun SessionDetailScreen(
                 item {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         StatTile(
-                            label = "Тоннаж",
+                            label = stringResource(R.string.wk_stat_volume),
                             value = Formatters.volume(r.totalActualVolumeKg),
                             modifier = Modifier.weight(1f),
                         )
                         StatTile(
-                            label = "Подходы",
+                            label = stringResource(R.string.wk_stat_sets),
                             value = if (r.hasPlan) "${r.totalActualSets}/${r.totalPlannedSets}" else "${r.totalActualSets}",
                             modifier = Modifier.weight(1f),
                         )
                         StatTile(
-                            label = "Повторы",
+                            label = stringResource(R.string.wk_reps_label),
                             value = "${r.totalActualReps}",
                             modifier = Modifier.weight(1f),
                         )
@@ -207,7 +213,7 @@ fun SessionDetailScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(r.statusText, style = MaterialTheme.typography.titleSmall)
+                                    Text(localizedPlanFactStatus(r.statusText), style = MaterialTheme.typography.titleSmall)
                                     Text(
                                         "${r.overallPercent}%",
                                         style = MaterialTheme.typography.titleMedium,
@@ -226,7 +232,7 @@ fun SessionDetailScreen(
                     }
                 }
 
-                item { SectionKicker("Разбор упражнений (${r.exercises.size})") }
+                item { SectionKicker(stringResource(R.string.wk_summary_exercises, r.exercises.size)) }
 
                 items(r.exercises, key = { it.workoutExerciseId }) { ex ->
                     val (bg, fg) = toneColors(ex.tone)
@@ -238,20 +244,39 @@ fun SessionDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    text = ex.exerciseName,
+                                    text = ExerciseLocalization.displayName(context, ex.exerciseName),
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.weight(1f),
                                 )
                                 StatusBadge(
-                                    text = if (ex.hasPlan) "${ex.compliancePercent}%" else ex.statusText,
+                                    text = if (ex.hasPlan) "${ex.compliancePercent}%" else localizedPlanFactStatus(ex.statusText),
                                     containerColor = bg,
                                     contentColor = fg,
                                 )
                             }
                             if (ex.hasPlan) {
+                                val plannedSetsVal = ex.plannedSets ?: 0
+                                val plannedRepsVal = ex.plannedRepsTotal ?: 0
+                                val plannedW = ex.plannedWeight
                                 Text(
-                                    text = "Подходы: ${ex.actualSets}/${ex.plannedSets} • Повторы: ${ex.actualRepsTotal}/${ex.plannedRepsTotal}" +
-                                        (ex.plannedWeight?.let { " • План ${Formatters.weight(it)}" }.orEmpty()),
+                                    text = if (plannedW != null) {
+                                        stringResource(
+                                            R.string.wk_summary_ex_plan_weight,
+                                            ex.actualSets,
+                                            plannedSetsVal,
+                                            ex.actualRepsTotal,
+                                            plannedRepsVal,
+                                            Formatters.weight(plannedW),
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.wk_summary_ex_plan,
+                                            ex.actualSets,
+                                            plannedSetsVal,
+                                            ex.actualRepsTotal,
+                                            plannedRepsVal,
+                                        )
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -290,9 +315,9 @@ fun SessionDetailScreen(
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Поделиться тренировкой", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.wk_share_workout), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    text = "Отправьте сводку друзьям в Telegram или другой мессенджер",
+                    text = stringResource(R.string.wk_share_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -302,7 +327,7 @@ fun SessionDetailScreen(
                         scope.launch {
                             runCatching { WorkoutShareHelper.shareImage(context, s, r) }
                                 .onFailure {
-                                    snackbarHostState.showSnackbar("Не удалось создать картинку")
+                                    snackbarHostState.showSnackbar(context.getString(R.string.wk_share_err_image))
                                 }
                         }
                     },
@@ -311,22 +336,39 @@ fun SessionDetailScreen(
                 ) {
                     Icon(painterResource(R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Картинка-карточка (PNG)", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wk_share_png), fontWeight = FontWeight.SemiBold)
                 }
                 FilledTonalButton(
                     onClick = {
                         showShareSheet = false
                         runCatching { WorkoutShareHelper.shareText(context, s, r) }
                             .onFailure {
-                                scope.launch { snackbarHostState.showSnackbar("Не удалось открыть меню отправки") }
+                                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.wk_share_err_menu)) }
                             }
                     },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                 ) {
-                    Text("Текстовая сводка", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wk_share_text), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun localizedPlanFactStatus(statusText: String): String = when (statusText) {
+    "Вне плана" -> stringResource(R.string.wk_pf_off_plan)
+    "Не выполнено" -> stringResource(R.string.wk_pf_not_done)
+    "Пропущено" -> stringResource(R.string.wk_pf_skipped)
+    "Выполнено" -> stringResource(R.string.wk_status_completed)
+    "Почти по плану" -> stringResource(R.string.wk_pf_almost)
+    "Частично" -> stringResource(R.string.wk_pf_partial)
+    "Ниже плана" -> stringResource(R.string.wk_pf_below)
+    "Свободная тренировка" -> stringResource(R.string.wk_sched_free_workout)
+    "План выполнен полностью" -> stringResource(R.string.wk_pf_full)
+    "Отличное выполнение" -> stringResource(R.string.wk_pf_great)
+    "Выполнено частично" -> stringResource(R.string.wk_pf_partial_done)
+    "Существенно ниже плана" -> stringResource(R.string.wk_pf_well_below)
+    else -> statusText
 }

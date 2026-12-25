@@ -1,7 +1,6 @@
 package com.myonic.app.ui.screens.workout
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +70,8 @@ import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
 import com.myonic.app.core.haptics.HapticController
+import com.myonic.app.core.i18n.AppStrings
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.preferences.UserSettings
 import com.myonic.app.data.repository.ExerciseRepository
@@ -95,6 +98,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -114,6 +119,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val preferences: AppPreferences,
     private val controller: ActiveWorkoutController,
     private val haptics: HapticController,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val sessionId: Long = savedStateHandle.get<Long>("sessionId") ?: 0L
 
@@ -135,7 +141,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     fun addExercise(exerciseId: Long) {
         viewModelScope.launch {
             runCatching { sessionRepo.addExerciseToSession(sessionId, exerciseId) }
-                .onFailure { _events.emit(ActiveWorkoutEvent.Error(it.message ?: "Ошибка добавления")) }
+                .onFailure { _events.emit(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_add_exercise))) }
         }
     }
 
@@ -164,7 +170,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     haptics.click()
                 }
             }.onFailure {
-                _events.emit(ActiveWorkoutEvent.Error(it.message ?: "Проверьте вес и повторы"))
+                _events.emit(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_check_weight_reps)))
             }
         }
     }
@@ -184,7 +190,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                 haptics.click()
                 onDone()
             }.onFailure {
-                onError(it.message ?: "Проверьте вес и повторы")
+                onError(it.message ?: appStrings.get(R.string.wk_err_check_weight_reps))
             }
         }
     }
@@ -222,7 +228,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     haptics.success()
                     _events.emit(ActiveWorkoutEvent.Finished(res.sessionId, res.cyclePrompt))
                 }
-                .onFailure { _events.emit(ActiveWorkoutEvent.Error(it.message ?: "Ошибка завершения")) }
+                .onFailure { _events.emit(ActiveWorkoutEvent.Error(it.message ?: appStrings.get(R.string.wk_err_finish_workout))) }
         }
     }
 
@@ -250,11 +256,9 @@ fun ActiveWorkoutScreen(
     viewModel: ActiveWorkoutViewModel = hiltViewModel(),
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
-    val exercises by viewModel.allExercises.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val banner by viewModel.bannerState.collectAsStateWithLifecycle()
-    val restTimer by viewModel.restTimer.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -271,7 +275,12 @@ fun ActiveWorkoutScreen(
                 is ActiveWorkoutEvent.PrAchieved -> {
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            "🏆 Новый рекорд! ${event.exerciseName}: ${Formatters.weight(event.weightKg)} × ${event.reps}"
+                            context.getString(
+                                R.string.wk_pr_snackbar,
+                                ExerciseLocalization.displayName(context, event.exerciseName),
+                                Formatters.weight(event.weightKg),
+                                event.reps,
+                            )
                         )
                     }
                 }
@@ -288,8 +297,6 @@ fun ActiveWorkoutScreen(
             }
         }
     }
-
-    val elapsedSeconds = banner?.takeIf { it.sessionId == viewModel.sessionId }?.elapsedSeconds ?: 0L
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -310,20 +317,19 @@ fun ActiveWorkoutScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_expand_more), contentDescription = "Свернуть")
+                    Icon(painterResource(R.drawable.ic_expand_more), contentDescription = stringResource(R.string.action_collapse))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = session?.title ?: "Тренировка",
+                        text = session?.title ?: stringResource(R.string.wk_default_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = Formatters.durationElapsed(elapsedSeconds),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                    WorkoutElapsedText(
+                        bannerFlow = viewModel.bannerState,
+                        sessionId = viewModel.sessionId,
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -334,7 +340,7 @@ fun ActiveWorkoutScreen(
                     modifier = Modifier.padding(end = 12.dp),
                 ) {
                     Text(
-                        text = "Завершить",
+                        text = stringResource(R.string.action_finish),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
@@ -343,16 +349,14 @@ fun ActiveWorkoutScreen(
                 }
             }
 
-            // Live Rest Timer Strip (shown only when rest timer is enabled)
-            AnimatedVisibility(visible = settings.restTimerEnabled && restTimer.isRunning) {
-                RestTimerCard(
-                    state = restTimer,
-                    onAdjust = viewModel::adjustRest,
-                    onTogglePause = viewModel::toggleRestPause,
-                    onSkip = viewModel::skipRest,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
+            // Live Rest Timer Strip (isolated leaf collector so 1Hz ticks never recompose the list)
+            RestTimerSlot(
+                enabled = settings.restTimerEnabled,
+                restTimerFlow = viewModel.restTimer,
+                onAdjust = viewModel::adjustRest,
+                onTogglePause = viewModel::toggleRestPause,
+                onSkip = viewModel::skipRest,
+            )
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -364,7 +368,7 @@ fun ActiveWorkoutScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
+                item(key = "header_actions", contentType = "actions") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -376,34 +380,29 @@ fun ActiveWorkoutScreen(
                         ) {
                             Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Упражнение")
+                            Text(stringResource(R.string.wk_exercise_fallback))
                         }
-                        if (settings.restTimerEnabled && !restTimer.isRunning) {
-                            OutlinedButton(
-                                onClick = viewModel::startQuickRest,
-                                shape = RoundedCornerShape(14.dp),
-                            ) {
-                                Icon(painterResource(R.drawable.ic_timer), contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Отдых")
-                            }
-                        }
+                        QuickRestButtonSlot(
+                            enabled = settings.restTimerEnabled,
+                            restTimerFlow = viewModel.restTimer,
+                            onStart = viewModel::startQuickRest,
+                        )
                     }
                 }
 
                 val weList = session?.exercises.orEmpty()
                 if (weList.isEmpty()) {
-                    item {
+                    item(key = "empty_state", contentType = "empty") {
                         EmptyStateCard(
                             iconRes = R.drawable.ic_dumbbell,
-                            title = "Добавьте первое упражнение",
-                            subtitle = "Нажмите «Упражнение», чтобы начать записывать подходы",
-                            actionLabel = "Выбрать упражнение",
+                            title = stringResource(R.string.wk_empty_title),
+                            subtitle = stringResource(R.string.wk_empty_subtitle),
+                            actionLabel = stringResource(R.string.wk_pick_exercise),
                             onAction = { showPicker = true },
                         )
                     }
                 } else {
-                    items(weList, key = { it.id }) { we ->
+                    items(weList, key = { it.id }, contentType = { "exercise_card" }) { we ->
                         ActiveExerciseCard(
                             we = we,
                             weightStep = settings.weightStepKg,
@@ -420,19 +419,20 @@ fun ActiveWorkoutScreen(
                     }
                 }
 
-                item {
+                item(key = "discard_footer", contentType = "footer") {
                     Spacer(Modifier.height(4.dp))
                     TextButton(
                         onClick = { showDiscardDialog = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Отменить и удалить тренировку") }
+                    ) { Text(stringResource(R.string.wk_discard_footer)) }
                 }
             }
         }
     }
 
     if (showPicker) {
+        val exercises by viewModel.allExercises.collectAsStateWithLifecycle()
         ExercisePickerSheet(
             exercises = exercises,
             onSelect = { ex ->
@@ -447,17 +447,17 @@ fun ActiveWorkoutScreen(
         var comment by remember { mutableStateOf(session?.comment.orEmpty()) }
         AlertDialog(
             onDismissRequest = { showFinishDialog = false },
-            title = { Text("Завершить тренировку?") },
+            title = { Text(stringResource(R.string.wk_finish_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Записано подходов: ${session?.exercises?.sumOf { it.sets.size } ?: 0}",
+                        stringResource(R.string.wk_finish_sets_count, session?.exercises?.sumOf { it.sets.size } ?: 0),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     OutlinedTextField(
                         value = comment,
                         onValueChange = { comment = it },
-                        label = { Text("Комментарий (опционально)") },
+                        label = { Text(stringResource(R.string.wk_finish_comment_label)) },
                         minLines = 2,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
@@ -471,9 +471,9 @@ fun ActiveWorkoutScreen(
                         viewModel.finish(comment)
                     },
                     shape = RoundedCornerShape(12.dp),
-                ) { Text("Завершить") }
+                ) { Text(stringResource(R.string.action_finish)) }
             },
-            dismissButton = { TextButton(onClick = { showFinishDialog = false }) { Text("Продолжить") } },
+            dismissButton = { TextButton(onClick = { showFinishDialog = false }) { Text(stringResource(R.string.wk_welcome_continue)) } },
             shape = RoundedCornerShape(24.dp),
         )
     }
@@ -488,9 +488,9 @@ fun ActiveWorkoutScreen(
             onDismissRequest = { editingSet = null },
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Подход #${setItem.setNumber}", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.wk_set_number, setItem.setNumber), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = we.exerciseName,
+                        text = ExerciseLocalization.displayName(context, we.exerciseName),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -499,7 +499,7 @@ fun ActiveWorkoutScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     StepperField(
-                        label = "Вес (кг)",
+                        label = stringResource(R.string.wk_weight_kg_label),
                         valueText = editWeightText,
                         onValueChange = { editWeightText = it; editError = null },
                         onDecrement = {
@@ -514,7 +514,7 @@ fun ActiveWorkoutScreen(
                         buttonSize = 44.dp,
                     )
                     StepperField(
-                        label = "Повторы",
+                        label = stringResource(R.string.wk_reps_label),
                         valueText = editRepsText,
                         onValueChange = { editRepsText = it.filter(Char::isDigit); editError = null },
                         onDecrement = {
@@ -527,12 +527,12 @@ fun ActiveWorkoutScreen(
                         buttonSize = 44.dp,
                     )
                     LabeledStepSlider(
-                        label = "Оценка RPE",
-                        valueText = editRpe?.let { Formatters.rpe(it) } ?: "Без RPE",
+                        label = stringResource(R.string.wk_rpe_label),
+                        valueText = editRpe?.let { Formatters.rpe(it) } ?: stringResource(R.string.wk_no_rpe),
                         value = editRpe?.toFloat() ?: 5.5f,
                         valueRange = 5.5f..10.0f,
                         stepSize = 0.5f,
-                        minLabel = "Нет",
+                        minLabel = stringResource(R.string.action_none),
                         maxLabel = "10",
                         onValueChange = { v ->
                             editRpe = if (v <= 5.55f) null else v.toDouble()
@@ -549,7 +549,7 @@ fun ActiveWorkoutScreen(
                     val w = if (trimmedW.isEmpty()) 0.0 else Formatters.parseDecimal(trimmedW)
                     val r = editRepsText.toIntOrNull() ?: 0
                     if (w == null || w < 0.0) {
-                        editError = "Укажите корректный вес"
+                        editError = context.getString(R.string.wk_err_invalid_weight)
                         return@Button
                     }
                     viewModel.updateSet(
@@ -560,7 +560,7 @@ fun ActiveWorkoutScreen(
                         onDone = { editingSet = null },
                         onError = { editError = it },
                     )
-                }) { Text("Сохранить") }
+                }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -570,8 +570,8 @@ fun ActiveWorkoutScreen(
                             viewModel.deleteSet(setItem.id)
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Удалить") }
-                    TextButton(onClick = { editingSet = null }) { Text("Отмена") }
+                    ) { Text(stringResource(R.string.action_delete)) }
+                    TextButton(onClick = { editingSet = null }) { Text(stringResource(R.string.action_cancel)) }
                 }
             },
             shape = RoundedCornerShape(24.dp),
@@ -580,9 +580,13 @@ fun ActiveWorkoutScreen(
 
     removingExercise?.let { target ->
         ConfirmActionDialog(
-            title = "Убрать упражнение?",
-            message = "«${target.exerciseName}» и ${RussianPlural.sets(target.sets.size)} будут удалены из тренировки.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.wk_remove_ex_title),
+            message = stringResource(
+                R.string.wk_remove_ex_msg,
+                ExerciseLocalization.displayName(context, target.exerciseName),
+                RussianPlural.sets(target.sets.size),
+            ),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = {
                 removingExercise = null
@@ -594,9 +598,9 @@ fun ActiveWorkoutScreen(
 
     if (showDiscardDialog) {
         ConfirmActionDialog(
-            title = "Отменить тренировку?",
-            message = "Все записанные подходы и полученные в этой сессии рекорды будут удалены.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.wk_discard_title),
+            message = stringResource(R.string.wk_discard_msg),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = {
                 showDiscardDialog = false
@@ -608,9 +612,15 @@ fun ActiveWorkoutScreen(
 
     pendingCyclePrompt?.let { (finishedId, prompt) ->
         ConfirmActionDialog(
-            title = "Перейти на неделю ${prompt.nextWeek}?",
-            message = "Вы завершили 3-й день недели ${prompt.currentWeek} программы «${prompt.programName}». Пересчитать веса на неделю ${prompt.nextWeek} из ${prompt.totalWeeks}?",
-            confirmLabel = "Неделя ${prompt.nextWeek}",
+            title = stringResource(R.string.wk_cycle_title, prompt.nextWeek),
+            message = stringResource(
+                R.string.wk_cycle_msg,
+                prompt.currentWeek,
+                prompt.programName,
+                prompt.nextWeek,
+                prompt.totalWeeks,
+            ),
+            confirmLabel = stringResource(R.string.wk_cycle_confirm, prompt.nextWeek),
             onConfirm = {
                 pendingCyclePrompt = null
                 viewModel.advanceCycleWeek(prompt) { onFinishedToSummary(finishedId) }
@@ -620,6 +630,65 @@ fun ActiveWorkoutScreen(
                 onFinishedToSummary(finishedId)
             },
         )
+    }
+}
+
+@Composable
+private fun WorkoutElapsedText(
+    bannerFlow: StateFlow<com.myonic.app.ui.navigation.ActiveWorkoutBannerState?>,
+    sessionId: Long,
+) {
+    val elapsedSeconds by remember(bannerFlow, sessionId) {
+        bannerFlow.map { it?.takeIf { s -> s.sessionId == sessionId }?.elapsedSeconds ?: 0L }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = bannerFlow.value?.takeIf { it.sessionId == sessionId }?.elapsedSeconds ?: 0L)
+    Text(
+        text = Formatters.durationElapsed(elapsedSeconds),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun RestTimerSlot(
+    enabled: Boolean,
+    restTimerFlow: StateFlow<RestTimerState>,
+    onAdjust: (Int) -> Unit,
+    onTogglePause: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    if (!enabled) return
+    val restTimer by restTimerFlow.collectAsStateWithLifecycle()
+    AnimatedVisibility(visible = restTimer.isRunning) {
+        RestTimerCard(
+            state = restTimer,
+            onAdjust = onAdjust,
+            onTogglePause = onTogglePause,
+            onSkip = onSkip,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun QuickRestButtonSlot(
+    enabled: Boolean,
+    restTimerFlow: StateFlow<RestTimerState>,
+    onStart: () -> Unit,
+) {
+    if (!enabled) return
+    val isRunning by remember(restTimerFlow) {
+        restTimerFlow.map { it.isRunning }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = restTimerFlow.value.isRunning)
+    if (!isRunning) {
+        OutlinedButton(
+            onClick = onStart,
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_timer), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.wk_rest))
+        }
     }
 }
 
@@ -661,17 +730,17 @@ private fun RestTimerCard(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { onAdjust(-15) }) { Text("−15с") }
-                TextButton(onClick = { onAdjust(+15) }) { Text("+15с") }
+                TextButton(onClick = { onAdjust(-15) }) { Text(stringResource(R.string.wk_rest_minus_15)) }
+                TextButton(onClick = { onAdjust(+15) }) { Text(stringResource(R.string.wk_rest_plus_15)) }
                 FilledTonalIconButton(onClick = onTogglePause, modifier = Modifier.size(38.dp)) {
                     Icon(
                         painterResource(if (state.isPaused) R.drawable.ic_play else R.drawable.ic_pause),
-                        contentDescription = if (state.isPaused) "Продолжить" else "Пауза",
+                        contentDescription = stringResource(if (state.isPaused) R.string.action_resume else R.string.action_pause),
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 IconButton(onClick = onSkip, modifier = Modifier.size(38.dp)) {
-                    Icon(painterResource(R.drawable.ic_skip_next), contentDescription = "Пропустить", modifier = Modifier.size(20.dp))
+                    Icon(painterResource(R.drawable.ic_skip_next), contentDescription = stringResource(R.string.action_skip), modifier = Modifier.size(20.dp))
                 }
             }
             LinearProgressIndicator(
@@ -719,16 +788,19 @@ private fun ActiveExerciseCard(
         }
     }
 
-    val planLine = remember(we) {
-        PlanFactAnalyzer.formatPlanSummary(
-            we.plannedSets, we.plannedReps, we.plannedRepsMax, we.plannedWeight, we.plannedRpe, we.plannedRpeMaxDouble, we.plannedRestSeconds
+    val context = LocalContext.current
+    val restLabel = we.plannedRestSeconds?.takeIf { it > 0 }?.let {
+        stringResource(R.string.wk_plan_rest, Formatters.restSeconds(it))
+    }
+    val planLine = remember(we, restLabel) {
+        val base = PlanFactAnalyzer.formatPlanSummary(
+            we.plannedSets, we.plannedReps, we.plannedRepsMax, we.plannedWeight, we.plannedRpe, we.plannedRpeMaxDouble, null
         )
+        listOfNotNull(base.takeIf { it.isNotBlank() }, restLabel).joinToString(" • ")
     }
 
     MyonicCard(
-        modifier = Modifier
-            .bringIntoViewRequester(bringIntoViewRequester)
-            .animateContentSize(),
+        modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -737,17 +809,20 @@ private fun ActiveExerciseCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(we.exerciseName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = ExerciseLocalization.displayName(context, we.exerciseName),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                     if (planLine.isNotBlank()) {
                         Text(
-                            text = "План: $planLine",
+                            text = stringResource(R.string.wk_plan_prefix, planLine),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
                     we.previousHint?.let { hint ->
                         Text(
-                            text = "В прошлый раз (${hint.dateLabel}): ${hint.setsSummary}",
+                            text = stringResource(R.string.wk_previous_hint, hint.dateLabel, hint.setsSummary),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
@@ -756,12 +831,12 @@ private fun ActiveExerciseCard(
                     }
                 }
                 IconButton(onClick = onOpenHistory, modifier = Modifier.size(40.dp)) {
-                    Icon(painterResource(R.drawable.ic_history), contentDescription = "История", modifier = Modifier.size(20.dp))
+                    Icon(painterResource(R.drawable.ic_history), contentDescription = stringResource(R.string.wk_history), modifier = Modifier.size(20.dp))
                 }
                 IconButton(onClick = onRemoveExercise, modifier = Modifier.size(40.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_close),
-                        contentDescription = "Убрать",
+                        contentDescription = stringResource(R.string.wk_remove),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -817,14 +892,14 @@ private fun ActiveExerciseCard(
                             }
                             Icon(
                                 painterResource(R.drawable.ic_edit),
-                                contentDescription = "Изменить подход",
+                                contentDescription = stringResource(R.string.wk_edit_set),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                 modifier = Modifier.size(14.dp),
                             )
                             IconButton(onClick = { onDeleteSet(s.id) }, modifier = Modifier.size(32.dp)) {
                                 Icon(
                                     painterResource(R.drawable.ic_close),
-                                    contentDescription = "Удалить подход",
+                                    contentDescription = stringResource(R.string.wk_delete_set),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -840,7 +915,7 @@ private fun ActiveExerciseCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 StepperField(
-                    label = "Вес (кг)",
+                    label = stringResource(R.string.wk_weight_kg_label),
                     valueText = weightText,
                     onValueChange = { weightText = it },
                     onDecrement = {
@@ -856,7 +931,7 @@ private fun ActiveExerciseCard(
                     onInputFocused = ::scrollCardAboveKeyboard,
                 )
                 StepperField(
-                    label = "Повторы",
+                    label = stringResource(R.string.wk_reps_label),
                     valueText = repsText,
                     onValueChange = { repsText = it.filter(Char::isDigit) },
                     onDecrement = {
@@ -874,12 +949,12 @@ private fun ActiveExerciseCard(
 
             AnimatedVisibility(visible = showRpePicker) {
                 LabeledStepSlider(
-                    label = "Оценка RPE",
-                    valueText = selectedRpe?.let { Formatters.rpe(it) } ?: "Без RPE",
+                    label = stringResource(R.string.wk_rpe_label),
+                    valueText = selectedRpe?.let { Formatters.rpe(it) } ?: stringResource(R.string.wk_no_rpe),
                     value = selectedRpe?.toFloat() ?: 5.5f,
                     valueRange = 5.5f..10.0f,
                     stepSize = 0.5f,
-                    minLabel = "Нет",
+                    minLabel = stringResource(R.string.action_none),
                     maxLabel = "10",
                     onValueChange = { v ->
                         selectedRpe = if (v <= 5.55f) null else v.toDouble()
@@ -913,7 +988,7 @@ private fun ActiveExerciseCard(
                 ) {
                     Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Записать подход", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.wk_log_set), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

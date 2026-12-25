@@ -52,8 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,8 @@ import androidx.lifecycle.viewModelScope
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.format.RussianPlural
+import com.myonic.app.core.i18n.AppStrings
+import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.core.time.DateTimeUtils
 import com.myonic.app.data.repository.BodyMeasurementRepository
@@ -118,6 +122,7 @@ class GoalEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val goalRepo: GoalRepository,
     exerciseRepo: ExerciseRepository,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val goalId: Long = savedStateHandle.get<Long>("goalId") ?: 0L
     val exercises: StateFlow<List<ExerciseModel>> = exerciseRepo.observeActive()
@@ -139,7 +144,7 @@ class GoalEditViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { goalRepo.save(model.copy(id = goalId)) }
                 .onSuccess { onDone() }
-                .onFailure { onError(it.message ?: "Ошибка сохранения") }
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_error_save)) }
         }
     }
 
@@ -172,6 +177,7 @@ class BodyMeasurementEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val measurementRepo: BodyMeasurementRepository,
     private val notificationService: MyonicNotificationService,
+    private val appStrings: AppStrings,
 ) : ViewModel() {
     val measurementId: Long = savedStateHandle.get<Long>("measurementId") ?: 0L
     private val _loaded = MutableStateFlow<BodyMeasurementModel?>(null)
@@ -198,7 +204,7 @@ class BodyMeasurementEditViewModel @Inject constructor(
                 measurementRepo.save(model.copy(id = measurementId))
                 runCatching { notificationService.syncScheduledReminders() }
             }.onSuccess { onDone() }
-                .onFailure { onError(it.message ?: "Ошибка сохранения") }
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_error_save)) }
         }
     }
 
@@ -231,7 +237,7 @@ fun GoalsScreen(
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(onClick = onCreateGoal, shape = RoundedCornerShape(18.dp)) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = "Новая цель")
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.feat_goal_new_title))
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -248,33 +254,33 @@ fun GoalsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                MyonicTopHeader(title = "Мои цели", subtitle = RussianPlural.goals(goals.size), onBack = onBack)
+                MyonicTopHeader(title = stringResource(R.string.feat_goals_title), subtitle = RussianPlural.goals(goals.size), onBack = onBack)
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Активные", active.size.toString(), valueColor = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                    StatTile("Достигнуто", done.count { it.status == GoalStatus.ACHIEVED }.toString(), valueColor = semantic.success, modifier = Modifier.weight(1f))
+                    StatTile(stringResource(R.string.feat_goals_active_stat), active.size.toString(), valueColor = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    StatTile(stringResource(R.string.feat_goals_achieved_stat), done.count { it.status == GoalStatus.ACHIEVED }.toString(), valueColor = semantic.success, modifier = Modifier.weight(1f))
                 }
             }
             if (goals.isEmpty()) {
                 item {
                     EmptyStateCard(
                         iconRes = R.drawable.ic_flag,
-                        title = "Целей пока нет",
-                        subtitle = "Добавьте цель по рабочему весу, весу тела, замерам или частоте тренировок",
-                        actionLabel = "Создать цель",
+                        title = stringResource(R.string.feat_goals_empty_title),
+                        subtitle = stringResource(R.string.feat_goals_empty_subtitle),
+                        actionLabel = stringResource(R.string.feat_goals_create),
                         onAction = onCreateGoal,
                     )
                 }
             }
             if (active.isNotEmpty()) {
-                item { SectionKicker("Активные цели") }
+                item { SectionKicker(stringResource(R.string.feat_stat_active_goals)) }
                 items(active, key = { it.id }) { g ->
                     GoalCard(g, onClick = { onEditGoal(g.id) }, onDelete = { deletingId = g.id })
                 }
             }
             if (done.isNotEmpty()) {
-                item { SectionKicker("Достигнутые и архив") }
+                item { SectionKicker(stringResource(R.string.feat_goals_done_section)) }
                 items(done, key = { it.id }) { g ->
                     GoalCard(g, onClick = { onEditGoal(g.id) }, onDelete = { deletingId = g.id }, dimmed = true)
                 }
@@ -284,9 +290,9 @@ fun GoalsScreen(
 
     deletingId?.let { id ->
         ConfirmActionDialog(
-            title = "Удалить цель?",
-            message = "Это действие нельзя отменить.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.feat_goal_delete_title),
+            message = stringResource(R.string.feat_goal_delete_msg),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = { deletingId = null; viewModel.deleteGoal(id) },
             onDismiss = { deletingId = null },
@@ -310,14 +316,15 @@ private fun GoalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 StatusBadge(
-                    text = if (g.status == GoalStatus.ACHIEVED) "Достигнута" else g.type.label,
+                    text = if (g.status == GoalStatus.ACHIEVED) stringResource(R.string.goal_status_achieved)
+                    else stringResource(g.type.labelRes),
                     containerColor = if (g.status == GoalStatus.ACHIEVED) semantic.successContainer else MaterialTheme.colorScheme.primaryContainer,
                     contentColor = if (g.status == GoalStatus.ACHIEVED) semantic.success else MaterialTheme.colorScheme.primary,
                 )
                 IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
                     Icon(
                         painterResource(R.drawable.ic_delete),
-                        contentDescription = "Удалить цель",
+                        contentDescription = stringResource(R.string.feat_goal_delete),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -329,7 +336,7 @@ private fun GoalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "${Formatters.numberCompact(g.currentValue)} / ${Formatters.numberCompact(g.targetValue)} ${g.unit}",
+                    text = "${Formatters.numberCompact(g.currentValue)} / ${Formatters.numberCompact(g.targetValue)} ${localizedGoalUnit(g)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -347,7 +354,7 @@ private fun GoalCard(
             )
             g.targetDate?.let { td ->
                 Text(
-                    text = "Срок: ${DateTimeUtils.formatFullDate(td)}",
+                    text = stringResource(R.string.feat_goal_deadline_fmt, DateTimeUtils.formatFullDate(td)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -362,6 +369,7 @@ fun GoalEditScreen(
     onBack: () -> Unit,
     viewModel: GoalEditViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
     val isEdit = viewModel.goalId > 0L
@@ -421,7 +429,10 @@ fun GoalEditScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                MyonicTopHeader(title = if (isEdit) "Редактировать цель" else "Новая цель", onBack = onBack)
+                MyonicTopHeader(
+                    title = stringResource(if (isEdit) R.string.feat_goal_edit_title else R.string.feat_goal_new_title),
+                    onBack = onBack,
+                )
             }
             item {
                 MyonicCard {
@@ -429,17 +440,17 @@ fun GoalEditScreen(
                         var typeExpanded by remember { mutableStateOf(false) }
                         ExposedDropdownMenuBox(expanded = typeExpanded, onExpandedChange = { typeExpanded = it }) {
                             OutlinedTextField(
-                                value = type.label,
+                                value = stringResource(type.labelRes),
                                 onValueChange = {},
                                 readOnly = true,
-                                label = { Text("Тип цели") },
+                                label = { Text(stringResource(R.string.feat_goal_type_label)) },
                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeExpanded) },
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                             )
                             ExposedDropdownMenu(expanded = typeExpanded, onDismissRequest = { typeExpanded = false }) {
                                 GoalType.entries.forEach { t ->
-                                    DropdownMenuItem(text = { Text(t.label) }, onClick = { type = t; typeExpanded = false })
+                                    DropdownMenuItem(text = { Text(stringResource(t.labelRes)) }, onClick = { type = t; typeExpanded = false })
                                 }
                             }
                         }
@@ -450,24 +461,30 @@ fun GoalEditScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                             ) {
-                                Text(selectedEx?.name ?: "Выбрать упражнение")
+                                Text(
+                                    selectedEx?.let { ExerciseLocalization.displayName(context, it.name) }
+                                        ?: stringResource(R.string.feat_goal_pick_exercise)
+                                )
                             }
                         }
                         if (type == GoalType.BODY_MEASUREMENT) {
                             var bpExpanded by remember { mutableStateOf(false) }
                             ExposedDropdownMenuBox(expanded = bpExpanded, onExpandedChange = { bpExpanded = it }) {
                                 OutlinedTextField(
-                                    value = bodyPart.label,
+                                    value = stringResource(bodyPart.labelRes),
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Параметр") },
+                                    label = { Text(stringResource(R.string.feat_goal_metric_label)) },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(bpExpanded) },
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                                 )
                                 ExposedDropdownMenu(expanded = bpExpanded, onDismissRequest = { bpExpanded = false }) {
                                     BodyPartMetric.entries.forEach { m ->
-                                        DropdownMenuItem(text = { Text("${m.label} (${m.unit})") }, onClick = { bodyPart = m; bpExpanded = false })
+                                        DropdownMenuItem(
+                                            text = { Text("${stringResource(m.labelRes)} (${stringResource(m.unitRes)})") },
+                                            onClick = { bodyPart = m; bpExpanded = false },
+                                        )
                                     }
                                 }
                             }
@@ -476,8 +493,8 @@ fun GoalEditScreen(
                         OutlinedTextField(
                             value = title,
                             onValueChange = { title = it; error = null },
-                            label = { Text("Название цели") },
-                            placeholder = { Text("Например, Жим лёжа 100 кг") },
+                            label = { Text(stringResource(R.string.feat_goal_name_label)) },
+                            placeholder = { Text(stringResource(R.string.feat_goal_name_placeholder)) },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -487,7 +504,7 @@ fun GoalEditScreen(
                             OutlinedTextField(
                                 value = startText,
                                 onValueChange = { startText = it },
-                                label = { Text("Старт") },
+                                label = { Text(stringResource(R.string.feat_goal_start_label)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(14.dp),
@@ -496,7 +513,7 @@ fun GoalEditScreen(
                             OutlinedTextField(
                                 value = targetText,
                                 onValueChange = { targetText = it },
-                                label = { Text("Цель") },
+                                label = { Text(stringResource(R.string.feat_goal_target_label)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(14.dp),
@@ -509,7 +526,7 @@ fun GoalEditScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Указать дедлайн", style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.feat_goal_deadline_switch), style = MaterialTheme.typography.bodyMedium)
                             Switch(
                                 checked = hasDeadline,
                                 onCheckedChange = {
@@ -523,13 +540,13 @@ fun GoalEditScreen(
                                 onClick = { showDatePicker = true },
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Срок: ${DateTimeUtils.formatFullDate(targetDate)}") }
+                            ) { Text(stringResource(R.string.feat_goal_deadline_fmt, DateTimeUtils.formatFullDate(targetDate))) }
                         }
 
                         OutlinedTextField(
                             value = notes,
                             onValueChange = { notes = it },
-                            label = { Text("Заметки") },
+                            label = { Text(stringResource(R.string.feat_notes)) },
                             minLines = 2,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -547,22 +564,31 @@ fun GoalEditScreen(
                         val start = Formatters.parseDecimal(startText) ?: 0.0
                         val target = Formatters.parseDecimal(targetText)
                         if (target == null || target <= 0.0) {
-                            error = "Укажите корректное целевое значение"
+                            error = context.getString(R.string.feat_goal_invalid_target)
                             return@Button
                         }
                         if (type == GoalType.EXERCISE_WEIGHT && selectedEx == null && loaded?.exerciseId == null) {
-                            error = "Выберите упражнение"
+                            error = context.getString(R.string.feat_goal_select_ex_error)
                             return@Button
                         }
                         val currentVal = loaded?.currentValue ?: start
+                        val exDisplay = selectedEx?.let { ExerciseLocalization.displayName(context, it.name) }
+                            ?: loaded?.exerciseName?.let { ExerciseLocalization.displayName(context, it) }
+                            ?: context.getString(R.string.feat_exercise_fallback)
                         val draft = GoalModel(
                             id = viewModel.goalId,
                             title = title.ifBlank {
+                                val targetStr = Formatters.numberCompact(target)
                                 when (type) {
-                                    GoalType.EXERCISE_WEIGHT -> "${selectedEx?.name ?: "Упражнение"} ${Formatters.numberCompact(target)} кг"
-                                    GoalType.BODY_WEIGHT -> "Вес тела ${Formatters.numberCompact(target)} кг"
-                                    GoalType.BODY_MEASUREMENT -> "${bodyPart.label} ${Formatters.numberCompact(target)} ${bodyPart.unit}"
-                                    GoalType.WORKOUTS_FREQUENCY -> "${Formatters.numberCompact(target)} тренировок в месяц"
+                                    GoalType.EXERCISE_WEIGHT -> context.getString(R.string.feat_goal_auto_exercise, exDisplay, targetStr)
+                                    GoalType.BODY_WEIGHT -> context.getString(R.string.feat_goal_auto_body_weight, targetStr)
+                                    GoalType.BODY_MEASUREMENT -> context.getString(
+                                        R.string.feat_goal_auto_measurement,
+                                        context.getString(bodyPart.labelRes),
+                                        targetStr,
+                                        context.getString(bodyPart.unitRes),
+                                    )
+                                    GoalType.WORKOUTS_FREQUENCY -> context.getString(R.string.feat_goal_auto_frequency, targetStr)
                                 }
                             },
                             type = type,
@@ -596,7 +622,7 @@ fun GoalEditScreen(
                     },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("Сохранить цель", fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.feat_goal_save), fontWeight = FontWeight.SemiBold) }
             }
             if (isEdit) {
                 item {
@@ -608,7 +634,7 @@ fun GoalEditScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) { Text("Удалить цель") }
+                    ) { Text(stringResource(R.string.feat_goal_delete)) }
                 }
             }
         }
@@ -634,17 +660,17 @@ fun GoalEditScreen(
                         targetDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     showDatePicker = false
-                }) { Text("Готово") }
+                }) { Text(stringResource(R.string.action_done)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.action_cancel)) } },
         ) { DatePicker(state = state) }
     }
 
     if (showDelete) {
         ConfirmActionDialog(
-            title = "Удалить цель?",
-            message = "Это действие нельзя отменить.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.feat_goal_delete_title),
+            message = stringResource(R.string.feat_goal_delete_msg),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = { showDelete = false; viewModel.delete(onBack) },
             onDismiss = { showDelete = false },
@@ -661,7 +687,12 @@ fun BodyMeasurementsScreen(
 ) {
     val list by viewModel.measurements.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
-    val periods = listOf(30 to "1 мес", 90 to "3 мес", 180 to "6 мес", 0 to "Всё")
+    val periods = listOf(
+        30 to R.string.period_1m,
+        90 to R.string.period_3m,
+        180 to R.string.period_6m,
+        0 to R.string.period_all_short,
+    )
     var selectedDays by remember { mutableIntStateOf(90) }
     var deletingId by remember { mutableStateOf<Long?>(null) }
 
@@ -672,7 +703,7 @@ fun BodyMeasurementsScreen(
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd, shape = RoundedCornerShape(18.dp)) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = "Новый замер")
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.feat_meas_new_title))
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -689,14 +720,18 @@ fun BodyMeasurementsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                MyonicTopHeader(title = "Замеры тела", subtitle = RussianPlural.measurements(list.size), onBack = onBack)
+                MyonicTopHeader(
+                    title = stringResource(R.string.feat_measurements_title),
+                    subtitle = RussianPlural.measurements(list.size),
+                    onBack = onBack,
+                )
             }
             if (stats != null) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatTile("Текущий", Formatters.weight(stats.currentWeight), Modifier.weight(1f))
+                        StatTile(stringResource(R.string.feat_meas_current), Formatters.weight(stats.currentWeight), Modifier.weight(1f))
                         StatTile(
-                            "Изменение",
+                            stringResource(R.string.feat_meas_change),
                             Formatters.signedWeightDelta(stats.deltaKg),
                             valueColor = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),
@@ -706,7 +741,7 @@ fun BodyMeasurementsScreen(
             }
             item {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    periods.forEachIndexed { idx, (days, label) ->
+                    periods.forEachIndexed { idx, (days, labelRes) ->
                         SegmentedButton(
                             selected = selectedDays == days,
                             onClick = {
@@ -714,27 +749,27 @@ fun BodyMeasurementsScreen(
                                 selectedDays = days
                             },
                             shape = SegmentedButtonDefaults.itemShape(idx, periods.size),
-                        ) { Text(label) }
+                        ) { Text(stringResource(labelRes)) }
                     }
                 }
             }
             item {
                 MyonicCard {
-                    Text("Динамика веса", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.feat_meas_weight_trend), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     WeightTrendChart(points = points)
                 }
             }
 
-            item { SectionKicker("История замеров") }
+            item { SectionKicker(stringResource(R.string.feat_meas_history_kicker)) }
 
             if (list.isEmpty()) {
                 item {
                     EmptyStateCard(
                         iconRes = R.drawable.ic_scale,
-                        title = "Замеров пока нет",
-                        subtitle = "Вносите вес и обхваты, чтобы видеть график и прогресс к целям",
-                        actionLabel = "Добавить замер",
+                        title = stringResource(R.string.feat_meas_empty_title),
+                        subtitle = stringResource(R.string.feat_meas_empty_subtitle),
+                        actionLabel = stringResource(R.string.feat_meas_add),
                         onAction = onAdd,
                     )
                 }
@@ -767,7 +802,7 @@ fun BodyMeasurementsScreen(
                             IconButton(onClick = { deletingId = m.id }, modifier = Modifier.size(36.dp)) {
                                 Icon(
                                     painterResource(R.drawable.ic_delete),
-                                    contentDescription = "Удалить замер",
+                                    contentDescription = stringResource(R.string.feat_meas_delete),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -781,9 +816,9 @@ fun BodyMeasurementsScreen(
 
     deletingId?.let { id ->
         ConfirmActionDialog(
-            title = "Удалить замер?",
-            message = "Связанные цели по весу и замерам будут пересчитаны.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.feat_meas_delete_title),
+            message = stringResource(R.string.feat_meas_delete_msg),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = { deletingId = null; viewModel.delete(id) },
             onDismiss = { deletingId = null },
@@ -797,6 +832,7 @@ fun BodyMeasurementEditScreen(
     onBack: () -> Unit,
     viewModel: BodyMeasurementEditViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val isEdit = viewModel.measurementId > 0L
 
@@ -845,13 +881,16 @@ fun BodyMeasurementEditScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                MyonicTopHeader(title = if (isEdit) "Редактирование замера" else "Новый замер", onBack = onBack)
+                MyonicTopHeader(
+                    title = stringResource(if (isEdit) R.string.feat_meas_edit_title else R.string.feat_meas_new_title),
+                    onBack = onBack,
+                )
             }
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         StepperField(
-                            label = "Вес тела (кг)",
+                            label = stringResource(R.string.feat_body_weight_kg_label),
                             valueText = weightText,
                             onValueChange = { weightText = it; error = null },
                             onDecrement = {
@@ -872,7 +911,7 @@ fun BodyMeasurementEditScreen(
                             OutlinedTextField(
                                 value = bodyFatText,
                                 onValueChange = { bodyFatText = it },
-                                label = { Text("Жир, %") },
+                                label = { Text(stringResource(R.string.feat_meas_body_fat_label)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(14.dp),
@@ -885,22 +924,22 @@ fun BodyMeasurementEditScreen(
             item {
                 MyonicCard {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Обхваты (см, опционально)", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.feat_meas_girths_title), style = MaterialTheme.typography.titleSmall)
                         val decKeyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(neckText, { neckText = it }, label = { Text("Шея") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
-                            OutlinedTextField(chestText, { chestText = it }, label = { Text("Грудь") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(neckText, { neckText = it }, label = { Text(stringResource(R.string.body_part_neck)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(chestText, { chestText = it }, label = { Text(stringResource(R.string.body_part_chest)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(waistText, { waistText = it }, label = { Text("Талия") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
-                            OutlinedTextField(hipsText, { hipsText = it }, label = { Text("Бёдра") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(waistText, { waistText = it }, label = { Text(stringResource(R.string.body_part_waist)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(hipsText, { hipsText = it }, label = { Text(stringResource(R.string.body_part_hips)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(bicepsText, { bicepsText = it }, label = { Text("Бицепс") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
-                            OutlinedTextField(thighText, { thighText = it }, label = { Text("Бедро") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(bicepsText, { bicepsText = it }, label = { Text(stringResource(R.string.body_part_biceps)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                            OutlinedTextField(thighText, { thighText = it }, label = { Text(stringResource(R.string.body_part_thigh)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                         }
-                        OutlinedTextField(calfText, { calfText = it }, label = { Text("Икры") }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(notes, { notes = it }, label = { Text("Заметки") }, minLines = 2, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(calfText, { calfText = it }, label = { Text(stringResource(R.string.body_part_calf)) }, singleLine = true, keyboardOptions = decKeyboard, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.feat_notes)) }, minLines = 2, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                         error?.let {
                             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
@@ -912,7 +951,7 @@ fun BodyMeasurementEditScreen(
                     onClick = {
                         val w = Formatters.parseDecimal(weightText)
                         if (w == null || w !in 20.0..350.0) {
-                            error = "Укажите вес от 20 до 350 кг"
+                            error = context.getString(R.string.feat_meas_invalid_weight)
                             return@Button
                         }
                         viewModel.save(
@@ -937,7 +976,7 @@ fun BodyMeasurementEditScreen(
                     },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("Сохранить замер", fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.feat_meas_save), fontWeight = FontWeight.SemiBold) }
             }
             if (isEdit) {
                 item {
@@ -949,7 +988,7 @@ fun BodyMeasurementEditScreen(
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) { Text("Удалить замер") }
+                    ) { Text(stringResource(R.string.feat_meas_delete)) }
                 }
             }
         }
@@ -965,17 +1004,17 @@ fun BodyMeasurementEditScreen(
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     showDatePicker = false
-                }) { Text("Готово") }
+                }) { Text(stringResource(R.string.action_done)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Отмена") } },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.action_cancel)) } },
         ) { DatePicker(state = state) }
     }
 
     if (showDelete) {
         ConfirmActionDialog(
-            title = "Удалить замер?",
-            message = "Связанные цели по весу и замерам будут пересчитаны.",
-            confirmLabel = "Удалить",
+            title = stringResource(R.string.feat_meas_delete_title),
+            message = stringResource(R.string.feat_meas_delete_msg),
+            confirmLabel = stringResource(R.string.action_delete),
             isDestructive = true,
             onConfirm = { showDelete = false; viewModel.delete(onBack) },
             onDismiss = { showDelete = false },
