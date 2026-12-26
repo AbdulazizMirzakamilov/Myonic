@@ -27,6 +27,9 @@ keystore.properties
 *.ipr
 *.iws
 
+# Local promo assets
+promo/
+
 # Diagnostics / OS / Misc
 *.hprof
 *.log
