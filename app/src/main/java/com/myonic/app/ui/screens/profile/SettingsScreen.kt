@@ -209,13 +209,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun sendTestNotification() {
-        notificationService.showImmediate(
-            title = appStrings.get(R.string.feat_settings_test_notif_title),
-            body = appStrings.get(R.string.feat_settings_test_notif_body),
-        )
-    }
-
     fun createJsonBackup() = runBusy(appStrings.get(R.string.feat_settings_busy_json)) {
         val file = backupManager.createJsonBackupFile()
         refreshBackups()
@@ -497,10 +490,6 @@ fun SettingsScreen(
                             },
                             onPickTime = { timePickTarget = TimePickTarget.WEIGHT },
                         )
-                        TextButton(onClick = {
-                            requestNotifPermissionIfNeeded()
-                            viewModel.sendTestNotification()
-                        }) { Text(stringResource(R.string.feat_settings_send_test_notif)) }
                     }
                 }
             }

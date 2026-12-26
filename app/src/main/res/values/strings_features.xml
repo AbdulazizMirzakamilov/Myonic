@@ -59,7 +59,7 @@
     <string name="feat_program_desc_label">Description (optional)</string>
     <string name="feat_program_days_count">Workout days (%1$d)</string>
     <string name="feat_program_empty_edit_subtitle">Add your first workout day and choose exercises</string>
-    <string name="feat_program_empty_new_subtitle">Enter a name above and tap the button below — the program will be saved and the first day editor will open</string>
+    <string name="feat_program_empty_new_subtitle">Enter a name above and tap the button below. The program will be saved and the first day editor will open</string>
     <string name="feat_program_edit_day_cd">Edit day</string>
     <string name="feat_program_next_add_workout">Next: add workout</string>
     <string name="feat_program_save_exit">Save and exit</string>
@@ -198,7 +198,7 @@
     <string name="feat_progress_measure_btn">Log</string>
     <string name="feat_progress_goals_title">Goals &amp; targets</string>
     <string name="feat_progress_add_goal_short">+ Goal</string>
-    <string name="feat_progress_goals_empty_hint">Set a strength or body weight goal — progress updates automatically</string>
+    <string name="feat_progress_goals_empty_hint">Set a strength or body weight goal. Progress updates automatically</string>
     <string name="feat_progress_analytics_kicker">Analytics &amp; logs</string>
     <string name="feat_history_title">Workout history</string>
     <string name="feat_history_card_subtitle">Chronological list of sessions with search and plan vs. actual breakdown</string>
@@ -340,7 +340,7 @@
     <string name="feat_settings_import_json">Import JSON</string>
     <string name="feat_settings_local_json">JSON copy</string>
     <string name="feat_settings_sqlite_snap">.db3 snapshot</string>
-    <string name="feat_settings_backup_hint">Export/Import works with external JSON files. Local JSON copies and .db3 snapshots are saved below — you can restore or share any of them.</string>
+    <string name="feat_settings_backup_hint">Export and import work with external JSON files. Local JSON copies and .db3 snapshots are saved below so you can restore or share any of them.</string>
     <string name="feat_settings_restore_short">Restore</string>
     <string name="feat_settings_share_backup">Share backup</string>
     <string name="feat_settings_busy_json">Creating JSON backup…</string>
@@ -353,7 +353,7 @@
     <string name="feat_settings_msg_snapshot">Snapshot created: %1$s</string>
     <string name="feat_settings_msg_exported">Exported workouts: %1$d</string>
     <string name="feat_settings_msg_restored">Restored workouts: %1$d</string>
-    <string name="feat_settings_msg_sqlite_restored">SQLite database restored — restarting…</string>
+    <string name="feat_settings_msg_sqlite_restored">SQLite database restored. Restarting…</string>
     <string name="feat_settings_msg_wiped">All user data deleted</string>
     <string name="feat_settings_danger_zone">Danger zone</string>
     <string name="feat_settings_wipe_hint">Deletes all workouts, programs, goals, measurements, and records. Built-in 26 exercises are preserved.</string>
@@ -384,7 +384,7 @@
     <string name="feat_prof_no_workouts_yet">Complete your first workout to build your streak</string>
     <string name="feat_prof_top_lifts">Top lifts</string>
     <string name="feat_prof_see_all">See all</string>
-    <string name="feat_prof_top_lifts_empty">No personal records yet — log sets or add a PR</string>
+    <string name="feat_prof_top_lifts_empty">No personal records yet. Log sets or add a PR</string>
     <string name="feat_prof_volume_label">Volume</string>
     <string name="feat_prof_quick_access">Quick access</string>
     <string name="feat_prof_active_program">Active program</string>

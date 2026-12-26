@@ -32,7 +32,7 @@
     <string name="wk_welcome_dob_label">ДАТА РОЖДЕНИЯ</string>
     <string name="wk_welcome_dob_placeholder">Выбрать дату рождения</string>
     <string name="wk_welcome_continue">Продолжить</string>
-    <string name="wk_welcome_footer">Без аккаунтов, рекламы и облаков — 100% офлайн</string>
+    <string name="wk_welcome_footer">Без аккаунтов, рекламы и облаков. Все данные локально</string>
 
     <!-- Schedule -->
     <string name="wk_sched_start_workout">Начать тренировку</string>

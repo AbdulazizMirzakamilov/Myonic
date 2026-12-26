@@ -32,7 +32,7 @@
     <string name="wk_welcome_dob_label">DATE OF BIRTH</string>
     <string name="wk_welcome_dob_placeholder">Select date of birth</string>
     <string name="wk_welcome_continue">Continue</string>
-    <string name="wk_welcome_footer">No accounts, no ads, no cloud — 100% offline</string>
+    <string name="wk_welcome_footer">No accounts, no ads, no cloud. Local first</string>
 
     <!-- Schedule -->
     <string name="wk_sched_start_workout">Start workout</string>

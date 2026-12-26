@@ -25,6 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.myonic.app.R
@@ -80,8 +83,11 @@ fun UpdateAvailableDialog(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+                val formattedNotes = remember(info.releaseNotes) {
+                    if (info.releaseNotes.isBlank()) null else formatReleaseNotes(info.releaseNotes)
+                }
                 Text(
-                    text = info.releaseNotes.ifBlank { stringResource(R.string.feat_update_dialog_notes_empty) },
+                    text = formattedNotes ?: AnnotatedString(stringResource(R.string.feat_update_dialog_notes_empty)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -166,4 +172,61 @@ fun UpdateAvailableDialog(
             }
         },
     )
+}
+
+/**
+ * Renders lightweight GitHub Markdown release notes into clean text without raw #, **, or backticks.
+ */
+private fun formatReleaseNotes(raw: String): AnnotatedString = buildAnnotatedString {
+    val lines = raw.replace("\r\n", "\n").lines()
+    var wroteAny = false
+    lines.forEach { rawLine ->
+        val trimmed = rawLine.trim()
+        if (trimmed == "---" || trimmed == "***") {
+            return@forEach
+        }
+        if (trimmed.isEmpty()) {
+            if (wroteAny && !toAnnotatedString().text.endsWith("\n\n")) {
+                append('\n')
+            }
+            return@forEach
+        }
+        if (wroteAny) append('\n')
+        wroteAny = true
+
+        val isHeading = trimmed.startsWith("#")
+        val content = when {
+            isHeading -> trimmed.trimStart('#').trim()
+            trimmed.startsWith("- ") || trimmed.startsWith("* ") -> "• ${trimmed.drop(2).trim()}"
+            else -> trimmed
+        }
+
+        val startIdx = length
+        appendInlineMarkdown(content)
+        if (isHeading && length > startIdx) {
+            addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), startIdx, length)
+        }
+    }
+}
+
+private fun AnnotatedString.Builder.appendInlineMarkdown(text: String) {
+    val cleaned = text.replace("—", "-").replace("`", "")
+    var i = 0
+    while (i < cleaned.length) {
+        val boldStart = cleaned.indexOf("**", startIndex = i)
+        if (boldStart == -1) {
+            append(cleaned.substring(i))
+            break
+        }
+        val boldEnd = cleaned.indexOf("**", startIndex = boldStart + 2)
+        if (boldEnd == -1) {
+            append(cleaned.substring(i))
+            break
+        }
+        append(cleaned.substring(i, boldStart))
+        val spanStart = length
+        append(cleaned.substring(boldStart + 2, boldEnd))
+        addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), spanStart, length)
+        i = boldEnd + 2
+    }
 }

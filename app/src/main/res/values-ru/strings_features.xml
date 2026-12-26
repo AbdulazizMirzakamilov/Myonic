@@ -59,7 +59,7 @@
     <string name="feat_program_desc_label">Описание (опционально)</string>
     <string name="feat_program_days_count">Тренировочные дни (%1$d)</string>
     <string name="feat_program_empty_edit_subtitle">Добавьте первый тренировочный день и выберите упражнения</string>
-    <string name="feat_program_empty_new_subtitle">Введите название выше и нажмите кнопку ниже — программа сохранится, и откроется редактор первого дня</string>
+    <string name="feat_program_empty_new_subtitle">Введите название выше и нажмите кнопку ниже. Программа сохранится, и откроется редактор первого дня</string>
     <string name="feat_program_edit_day_cd">Редактировать день</string>
     <string name="feat_program_next_add_workout">Далее: добавить тренировку</string>
     <string name="feat_program_save_exit">Сохранить и выйти</string>
@@ -198,7 +198,7 @@
     <string name="feat_progress_measure_btn">Замер</string>
     <string name="feat_progress_goals_title">Цели и нормативы</string>
     <string name="feat_progress_add_goal_short">+ Цель</string>
-    <string name="feat_progress_goals_empty_hint">Поставьте силовую цель или цель по весу — прогресс обновляется сам</string>
+    <string name="feat_progress_goals_empty_hint">Поставьте силовую цель или цель по весу. Прогресс обновляется сам</string>
     <string name="feat_progress_analytics_kicker">Аналитика и журналы</string>
     <string name="feat_history_title">История тренировок</string>
     <string name="feat_history_card_subtitle">Хронологический список сессий с поиском и разбором план/факт</string>
@@ -340,7 +340,7 @@
     <string name="feat_settings_import_json">Импорт JSON</string>
     <string name="feat_settings_local_json">Копия JSON</string>
     <string name="feat_settings_sqlite_snap">Снимок .db3</string>
-    <string name="feat_settings_backup_hint">Экспорт/Импорт работает с внешними JSON-файлами. Локальные копии JSON и снимки .db3 сохраняются ниже — любую из них можно восстановить или отправить.</string>
+    <string name="feat_settings_backup_hint">Экспорт и импорт работают с внешними JSON-файлами. Локальные копии JSON и снимки .db3 сохраняются ниже: любую из них можно восстановить или отправить.</string>
     <string name="feat_settings_restore_short">Восст.</string>
     <string name="feat_settings_share_backup">Поделиться копией</string>
     <string name="feat_settings_busy_json">Создание JSON-копии...</string>
@@ -353,7 +353,7 @@
     <string name="feat_settings_msg_snapshot">Снимок создан: %1$s</string>
     <string name="feat_settings_msg_exported">Экспортировано тренировок: %1$d</string>
     <string name="feat_settings_msg_restored">Восстановлено тренировок: %1$d</string>
-    <string name="feat_settings_msg_sqlite_restored">База SQLite восстановлена — перезапуск...</string>
+    <string name="feat_settings_msg_sqlite_restored">База SQLite восстановлена. Перезапуск...</string>
     <string name="feat_settings_msg_wiped">Все пользовательские данные удалены</string>
     <string name="feat_settings_danger_zone">Опасная зона</string>
     <string name="feat_settings_wipe_hint">Удалит все тренировки, программы, цели, замеры и рекорды. Встроенные 26 упражнений сохранятся.</string>
@@ -384,7 +384,7 @@
     <string name="feat_prof_no_workouts_yet">Завершите первую тренировку, чтобы начать серию</string>
     <string name="feat_prof_top_lifts">Лучшие жимы и тяги</string>
     <string name="feat_prof_see_all">Все</string>
-    <string name="feat_prof_top_lifts_empty">Рекордов пока нет — запишите подходы или добавьте PR</string>
+    <string name="feat_prof_top_lifts_empty">Рекордов пока нет. Запишите подходы или добавьте PR</string>
     <string name="feat_prof_volume_label">Тоннаж</string>
     <string name="feat_prof_quick_access">Быстрый доступ</string>
     <string name="feat_prof_active_program">Активная программа</string>
