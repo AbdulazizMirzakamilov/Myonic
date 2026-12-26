@@ -30,7 +30,7 @@ object NotificationChannels {
             NotificationChannel(
                 MEASUREMENTS,
                 ctx.getString(R.string.notif_channel_measurements),
-                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply { description = ctx.getString(R.string.notif_channel_measurements_desc) },
             NotificationChannel(
                 REST,

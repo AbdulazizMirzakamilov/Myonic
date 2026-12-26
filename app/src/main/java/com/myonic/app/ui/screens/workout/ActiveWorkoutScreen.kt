@@ -73,6 +73,7 @@ import com.myonic.app.core.format.RussianPlural
 import com.myonic.app.core.haptics.HapticController
 import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.i18n.ExerciseLocalization
+import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.preferences.UserSettings
 import com.myonic.app.data.repository.ExerciseRepository
@@ -119,6 +120,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val programRepo: ProgramRepository,
     private val preferences: AppPreferences,
     private val controller: ActiveWorkoutController,
+    private val notificationService: MyonicNotificationService,
     private val haptics: HapticController,
     private val appStrings: AppStrings,
 ) : ViewModel() {
@@ -226,6 +228,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             controller.skipRestTimer()
             runCatching { sessionRepo.finishSession(sessionId, comment) }
                 .onSuccess { res ->
+                    runCatching { notificationService.syncScheduledReminders() }
                     haptics.success()
                     _events.trySend(ActiveWorkoutEvent.Finished(res.sessionId, res.cyclePrompt))
                 }
@@ -247,6 +250,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         viewModelScope.launch {
             controller.skipRestTimer()
             sessionRepo.discardSession(sessionId)
+            runCatching { notificationService.syncScheduledReminders() }
             onDone()
         }
     }

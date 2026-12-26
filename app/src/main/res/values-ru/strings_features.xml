@@ -415,4 +415,6 @@
     <string name="feat_update_err_no_apk">В этом релизе нет APK-файла</string>
     <string name="feat_update_err_too_large">Файл обновления слишком большой</string>
     <string name="feat_update_err_checksum">Ошибка проверки контрольной суммы (SHA-256 не совпал)</string>
+    <string name="feat_settings_exact_alarm_hint">Разрешите точные будильники, чтобы напоминания приходили вовремя.</string>
+    <string name="feat_settings_exact_alarm_btn">Разрешить</string>
 </resources>

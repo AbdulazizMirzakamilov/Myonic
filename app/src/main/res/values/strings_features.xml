@@ -415,4 +415,6 @@
     <string name="feat_update_err_no_apk">This release does not contain an APK file</string>
     <string name="feat_update_err_too_large">Update file is too large</string>
     <string name="feat_update_err_checksum">Checksum verification failed (SHA-256 mismatch)</string>
+    <string name="feat_settings_exact_alarm_hint">Allow exact alarms so reminders arrive right on time.</string>
+    <string name="feat_settings_exact_alarm_btn">Allow</string>
 </resources>

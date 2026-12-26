@@ -430,44 +430,20 @@ fun ScheduleScreen(
                 MyonicCard(contentPadding = PaddingValues(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    val pager = if (isMonthView) monthPagerState else weekPagerState
-                                    pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0))
-                                }
-                            },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.action_back))
-                        }
-                        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
-                            DayOfWeek.entries.forEach { d ->
-                                Text(
-                                    text = DateTimeUtils.dayOfWeekShort(d),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    val pager = if (isMonthView) monthPagerState else weekPagerState
-                                    pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(CALENDAR_PAGER_COUNT - 1))
-                                }
-                            },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.wk_sched_next))
+                        DayOfWeek.entries.forEach { d ->
+                            Text(
+                                text = DateTimeUtils.dayOfWeekShort(d),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
 
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     AnimatedContent(
                         targetState = isMonthView,
@@ -485,7 +461,6 @@ fun ScheduleScreen(
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
                                 ) {
                                     (0..6).forEach { offset ->
                                         val d = pageWeekStart.plusDays(offset.toLong())

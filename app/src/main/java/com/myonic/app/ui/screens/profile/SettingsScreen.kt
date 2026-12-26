@@ -71,7 +71,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.myonic.app.BuildConfig
@@ -209,6 +211,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun canScheduleExactAlarms(): Boolean = notificationService.canScheduleExactAlarms()
+    fun openExactAlarmSettings(activityContext: Context) = notificationService.openExactAlarmSettings(activityContext)
+
     fun createJsonBackup() = runBusy(appStrings.get(R.string.feat_settings_busy_json)) {
         val file = backupManager.createJsonBackupFile()
         refreshBackups()
@@ -292,6 +297,10 @@ fun SettingsScreen(
     var timePickTarget by remember { mutableStateOf<TimePickTarget?>(null) }
     var restoreCandidate by remember { mutableStateOf<BackupFileInfo?>(null) }
     var wipeStep by remember { mutableStateOf(0) }
+    var exactAlarmAllowed by remember { mutableStateOf(viewModel.canScheduleExactAlarms()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        exactAlarmAllowed = viewModel.canScheduleExactAlarms()
+    }
 
     val notifPermHint = stringResource(R.string.feat_settings_notif_perm_hint)
     val shareBackupTitle = stringResource(R.string.feat_settings_share_backup)
@@ -490,6 +499,29 @@ fun SettingsScreen(
                             },
                             onPickTime = { timePickTarget = TimePickTarget.WEIGHT },
                         )
+                        val anyReminderEnabled = settings.enableUpcomingReminders ||
+                            settings.enableMissedReminders ||
+                            settings.enableWeightReminders
+                        if (anyReminderEnabled && !exactAlarmAllowed) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.feat_settings_exact_alarm_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = { viewModel.openExactAlarmSettings(context) },
+                                ) {
+                                    Text(stringResource(R.string.feat_settings_exact_alarm_btn))
+                                }
+                            }
+                        }
                     }
                 }
             }

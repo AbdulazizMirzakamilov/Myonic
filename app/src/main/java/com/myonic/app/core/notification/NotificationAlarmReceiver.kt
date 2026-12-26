@@ -3,6 +3,7 @@ package com.myonic.app.core.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.myonic.app.core.haptics.HapticController
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.repository.BodyMeasurementRepository
@@ -82,8 +83,8 @@ class NotificationAlarmReceiver : BroadcastReceiver() {
                     // Always re-schedule the next upcoming day cleanly
                     notificationService.syncScheduledReminders()
                 }
-            } catch (_: Throwable) {
-                // Keep receiver crash-free on background wakeups
+            } catch (t: Throwable) {
+                Log.e("MyonicNotif", "Alarm handling failed for id=$id", t)
             } finally {
                 pendingResult.finish()
             }

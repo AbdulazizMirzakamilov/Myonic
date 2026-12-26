@@ -5,7 +5,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.myonic.app.MainActivity
 import com.myonic.app.R
@@ -170,6 +172,19 @@ class MyonicNotificationService @Inject constructor(
             context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
         } else {
             true
+        }
+    }
+
+    fun openExactAlarmSettings(activityContext: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching {
+                activityContext.startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:${activityContext.packageName}"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
         }
     }
 
