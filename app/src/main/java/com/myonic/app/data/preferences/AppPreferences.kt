@@ -38,7 +38,7 @@ enum class ThemeMode(val storageValue: Int, val label: String, val labelRes: Int
 data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
-    val useDynamicColors: Boolean = false,
+    val useDynamicColors: Boolean = true,
     val useAmoledDark: Boolean = false,
     val onboardingCompleted: Boolean = false,
     val showPrBadges: Boolean = true,
@@ -93,7 +93,7 @@ class AppPreferences @Inject constructor(
         UserSettings(
             themeMode = ThemeMode.fromStorage(prefs[Keys.THEME_MODE]),
             appLanguage = AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE] ?: LocaleHelper.readSavedLanguage(context).tag),
-            useDynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: false,
+            useDynamicColors = prefs[Keys.DYNAMIC_COLORS] ?: true,
             useAmoledDark = prefs[Keys.AMOLED_DARK] ?: false,
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             showPrBadges = prefs[Keys.SHOW_PR_BADGES] ?: true,

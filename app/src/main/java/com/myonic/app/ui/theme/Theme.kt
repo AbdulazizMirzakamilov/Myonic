@@ -92,7 +92,7 @@ object MyonicTheme {
 @Composable
 fun MyonicTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    useDynamicColors: Boolean = false,
+    useDynamicColors: Boolean = true,
     useAmoledDark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
