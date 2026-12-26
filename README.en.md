@@ -101,9 +101,13 @@ $env:ANDROID_HOME = 'C:\Users\Admin\AppData\Local\Android\Sdk'
 - CameraX `1.4.2`, ZXing `3.5.3` (offline QR codes), AppWidget (Material You)
 - Architecture: MVVM / UDF (`core`, `domain`, `data`, `ui`)
 
+## Credits
+
+The built-in **Texas Method** template (12/15-week adaptation and plateau rules) is based on a free program by coach [**Limar freedom**](https://t.me/fr33domchannel) (Telegram channel).
+
 ## License
 
-Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for details.
+The app's source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for details.
 
 <div align="center">
 <sub>Built for fast, focused, distraction-free lifting.</sub>

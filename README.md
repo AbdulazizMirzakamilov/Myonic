@@ -101,9 +101,13 @@ $env:ANDROID_HOME = 'C:\Users\Admin\AppData\Local\Android\Sdk'
 - CameraX `1.4.2`, ZXing `3.5.3` (офлайн QR-коды), AppWidget (Material You)
 - Архитектура: MVVM / UDF (`core`, `domain`, `data`, `ui`)
 
+## Благодарности
+
+Встроенный шаблон **Техасского метода** (адаптация на 12/15 недель и правила работы с плато) основан на бесплатной программе тренера [**Limar freedom**](https://t.me/fr33domchannel) (Telegram-канал).
+
 ## Лицензия
 
-Распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. Подробности в файле [LICENSE](LICENSE).
+Исходный код приложения распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)**. Подробности в файле [LICENSE](LICENSE).
 
 <div align="center">
 <sub>Сделано для быстрых и осознанных тренировок.</sub>
