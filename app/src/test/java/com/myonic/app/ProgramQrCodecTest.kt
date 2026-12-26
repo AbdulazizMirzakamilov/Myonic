@@ -112,6 +112,56 @@ class ProgramQrCodecTest {
     }
 
     @Test
+    fun encodeQrMatrix_decodesFromPaddedYPlaneEvenForDensePayload() {
+        val workouts = (1..3).map { day ->
+            SharedProgramWorkoutDto(
+                name = "День $day",
+                orderIndex = day,
+                defaultDayOfWeek = day * 2 - 1,
+                exercises = (1..5).map { idx ->
+                    SharedProgramExerciseDto(
+                        exerciseName = "Жим лёжа",
+                        orderIndex = idx,
+                        sets = 4,
+                        reps = 6,
+                        weight = 80.0 + idx * 2.5,
+                        restSeconds = 180,
+                    )
+                },
+            )
+        }
+        val root = MyonicProgramShareRoot(
+            exportedAtMillis = 0L,
+            program = SharedProgramDto(name = "Полная программа", workouts = workouts),
+        )
+        val payload = ProgramQrCodec.encodeToQrPayload(
+            compactJson.encodeToString(MyonicProgramShareRoot.serializer(), root)
+        )
+        assertTrue(ProgramQrCodec.fitsInQr(payload))
+
+        val matrix = ProgramQrCodec.encodeQrMatrix(payload)
+        val scale = 6
+        val w = matrix.width * scale
+        val h = matrix.height * scale
+        val rowStride = w + 32 // simulate OEM camera Y-plane row padding
+        val yPlane = ByteArray(rowStride * h) { 0xFF.toByte() }
+        for (my in 0 until matrix.height) {
+            for (mx in 0 until matrix.width) {
+                val lum: Byte = if (matrix.get(mx, my)) 0x10 else 0xF0.toByte()
+                for (dy in 0 until scale) {
+                    val rowOff = (my * scale + dy) * rowStride + mx * scale
+                    for (dx in 0 until scale) {
+                        yPlane[rowOff + dx] = lum
+                    }
+                }
+            }
+        }
+        val reader = ProgramQrCodec.createQrReader()
+        val decoded = ProgramQrCodec.decodeQrFromYPlane(yPlane, rowStride, w, h, reader)
+        assertEquals(payload, decoded)
+    }
+
+    @Test
     fun streakCalculator_handlesCurrentLastWeekAndGaps() {
         val zone = ZoneId.of("UTC")
         val today = LocalDate.of(2026, 12, 26) // Saturday, week starts Dec 21

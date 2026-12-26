@@ -7,17 +7,26 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
+import android.util.Size
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +39,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -43,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -72,6 +82,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
@@ -85,7 +96,7 @@ fun ProgramQrShareDialog(
     LaunchedEffect(result.payload, result.fitsInQr) {
         if (!result.fitsInQr) return@LaunchedEffect
         val generated = withContext(Dispatchers.Default) {
-            runCatching { ProgramQrCodec.renderQrBitmap(result.payload, sizePx = 760) }.getOrNull()
+            runCatching { ProgramQrCodec.renderQrBitmap(result.payload, targetSizePx = 960) }.getOrNull()
         }
         qrBitmap = generated
     }
@@ -99,29 +110,39 @@ fun ProgramQrShareDialog(
         }
     }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        title = {
-            Text(
-                text = result.title,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
-        text = {
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Text(
+                    text = result.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+
                 if (result.fitsInQr) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(0.86f)
+                            .fillMaxWidth()
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(20.dp))
                             .background(Color.White)
-                            .padding(14.dp),
+                            .padding(8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         val bmp = qrBitmap
@@ -175,14 +196,16 @@ fun ProgramQrShareDialog(
                         }
                     }
                 }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.action_close))
+                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_close))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -202,6 +225,7 @@ fun ProgramQrScanDialog(
 
     val invalidQrMsg = stringResource(R.string.feat_qr_invalid_code)
     val notFoundInImageMsg = stringResource(R.string.feat_qr_not_found_image)
+    val cameraErrorMsg = stringResource(R.string.feat_qr_camera_error)
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -238,15 +262,15 @@ fun ProgramQrScanDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -256,35 +280,20 @@ fun ProgramQrScanDialog(
                 )
 
                 if (hasPermission) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CameraQrPreview(
-                            onCodeDetected = { raw ->
-                                if (raw.trim().startsWith(ProgramQrCodec.PREFIX)) {
-                                    onQrScanned(raw.trim())
-                                    true
-                                } else {
-                                    statusMessage = invalidQrMsg
-                                    false
-                                }
-                            },
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize(0.68f)
-                                .border(
-                                    width = 2.dp,
-                                    color = Color.White.copy(alpha = 0.85f),
-                                    shape = RoundedCornerShape(18.dp),
-                                ),
-                        )
-                    }
+                    CameraQrPreview(
+                        onCodeDetected = { raw ->
+                            if (raw.trim().startsWith(ProgramQrCodec.PREFIX)) {
+                                onQrScanned(raw.trim())
+                                true
+                            } else {
+                                statusMessage = invalidQrMsg
+                                false
+                            }
+                        },
+                        onCameraError = { msg ->
+                            statusMessage = if (msg.isNullOrBlank()) cameraErrorMsg else "$cameraErrorMsg ($msg)"
+                        },
+                    )
                     Text(
                         text = stringResource(R.string.feat_qr_scan_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -363,8 +372,10 @@ fun ProgramQrScanDialog(
 @Composable
 private fun CameraQrPreview(
     onCodeDetected: (String) -> Boolean,
+    onCameraError: (String?) -> Unit,
 ) {
     val context = LocalContext.current
+    val appContext = remember(context) { context.applicationContext }
     val lifecycleOwner = LocalLifecycleOwner.current
     val previewView = remember {
         PreviewView(context).apply {
@@ -372,16 +383,21 @@ private fun CameraQrPreview(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
+            // TextureView clips cleanly inside Compose rounded Dialog containers across OEM skins
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             scaleType = PreviewView.ScaleType.FILL_CENTER
         }
     }
     val handled = remember { AtomicBoolean(false) }
-    val mainExecutor = remember(context) { ContextCompat.getMainExecutor(context) }
+    val mainExecutor = remember(appContext) { ContextCompat.getMainExecutor(appContext) }
+    var activeCamera by remember { mutableStateOf<Camera?>(null) }
+    var currentZoom by remember { mutableFloatStateOf(1f) }
+    var maxZoom by remember { mutableFloatStateOf(1f) }
 
     DisposableEffect(lifecycleOwner, previewView) {
         val analyzerExecutor = Executors.newSingleThreadExecutor()
         val reader = ProgramQrCodec.createQrReader()
-        val providerFuture = ProcessCameraProvider.getInstance(context)
+        val providerFuture = ProcessCameraProvider.getInstance(appContext)
         var boundProvider: ProcessCameraProvider? = null
         var disposed = false
 
@@ -391,17 +407,35 @@ private fun CameraQrPreview(
                 runCatching {
                     val provider = providerFuture.get()
                     boundProvider = provider
-                    val preview = Preview.Builder().build().also {
-                        it.surfaceProvider = previewView.surfaceProvider
-                    }
-                    val analysis = ImageAnalysis.Builder()
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+
+                    val resolutionSelector = ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .setResolutionStrategy(
+                            ResolutionStrategy(
+                                Size(1280, 960),
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                            )
+                        )
                         .build()
+
+                    val preview = Preview.Builder()
+                        .setResolutionSelector(resolutionSelector)
+                        .build()
+                        .also {
+                            it.surfaceProvider = previewView.surfaceProvider
+                        }
+                    val analysis = ImageAnalysis.Builder()
+                        .setResolutionSelector(resolutionSelector)
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .build()
+
                     analysis.setAnalyzer(analyzerExecutor) { image ->
                         try {
                             if (handled.get()) return@setAnalyzer
                             val plane = image.planes.firstOrNull() ?: return@setAnalyzer
                             val buffer = plane.buffer
+                            buffer.rewind()
                             val bytes = ByteArray(buffer.remaining())
                             buffer.get(bytes)
                             val decoded = ProgramQrCodec.decodeQrFromYPlane(
@@ -410,6 +444,7 @@ private fun CameraQrPreview(
                                 width = image.width,
                                 height = image.height,
                                 reader = reader,
+                                pixelStride = plane.pixelStride,
                             )
                             if (decoded != null) {
                                 mainExecutor.execute {
@@ -422,13 +457,34 @@ private fun CameraQrPreview(
                             image.close()
                         }
                     }
+
                     provider.unbindAll()
-                    provider.bindToLifecycle(
+                    val camera = provider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_BACK_CAMERA,
                         preview,
                         analysis,
                     )
+                    activeCamera = camera
+                    maxZoom = camera.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
+                    previewView.post {
+                        if (!disposed && previewView.width > 0 && previewView.height > 0) {
+                            val point = previewView.meteringPointFactory.createPoint(
+                                previewView.width / 2f,
+                                previewView.height / 2f,
+                            )
+                            val afAction = FocusMeteringAction.Builder(
+                                point,
+                                FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+                            ).setAutoCancelDuration(3, TimeUnit.SECONDS).build()
+                            runCatching { camera.cameraControl.startFocusAndMetering(afAction) }
+                        }
+                    }
+                }.onFailure { err ->
+                    Log.e("MyonicQr", "Failed to start QR camera", err)
+                    mainExecutor.execute {
+                        if (!disposed) onCameraError(err.localizedMessage)
+                    }
                 }
             },
             mainExecutor,
@@ -436,15 +492,68 @@ private fun CameraQrPreview(
 
         onDispose {
             disposed = true
+            activeCamera = null
             runCatching { boundProvider?.unbindAll() }
             analyzerExecutor.shutdown()
         }
     }
 
-    AndroidView(
-        factory = { previewView },
-        modifier = Modifier.fillMaxSize(),
-    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.Black)
+            .pointerInput(activeCamera) {
+                detectTapGestures { offset ->
+                    val cam = activeCamera ?: return@detectTapGestures
+                    val point = previewView.meteringPointFactory.createPoint(offset.x, offset.y)
+                    val action = FocusMeteringAction.Builder(
+                        point,
+                        FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+                    ).setAutoCancelDuration(3, TimeUnit.SECONDS).build()
+                    runCatching { cam.cameraControl.startFocusAndMetering(action) }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.76f)
+                .border(
+                    width = 2.dp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(18.dp),
+                ),
+        )
+        if (maxZoom >= 1.8f) {
+            val isZoomed = currentZoom > 1.2f
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp)
+                    .clip(RoundedCornerShape(100.dp))
+                    .background(Color.Black.copy(alpha = 0.58f))
+                    .clickable {
+                        val next = if (isZoomed) 1f else 2f.coerceAtMost(maxZoom)
+                        currentZoom = next
+                        activeCamera?.cameraControl?.setZoomRatio(next)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = if (isZoomed) "2x" else "1x",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
 }
 
 private fun decodeQrFromUri(context: android.content.Context, uri: Uri): String? {
@@ -456,10 +565,13 @@ private fun decodeQrFromUri(context: android.content.Context, uri: Uri): String?
 
     var sampleSize = 1
     val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
-    while (maxDim / sampleSize > 1280) {
+    while (maxDim / sampleSize > 1920) {
         sampleSize *= 2
     }
-    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    val opts = BitmapFactory.Options().apply {
+        inSampleSize = sampleSize
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
     val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
         BitmapFactory.decodeStream(stream, null, opts)
     } ?: return null

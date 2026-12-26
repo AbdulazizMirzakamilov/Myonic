@@ -429,6 +429,7 @@
     <string name="feat_qr_invalid_code">This is not a Myonic QR code.</string>
     <string name="feat_qr_not_found_image">No QR code found in this image.</string>
     <string name="feat_qr_camera_permission_msg">Camera access is needed to scan QR codes. You can also pick a screenshot from the gallery.</string>
+    <string name="feat_qr_camera_error">Could not start the camera.</string>
     <string name="feat_qr_open_settings">Open settings</string>
     <string name="feat_qr_from_gallery">Choose from gallery</string>
 

@@ -429,6 +429,7 @@
     <string name="feat_qr_invalid_code">Это не QR-код Myonic.</string>
     <string name="feat_qr_not_found_image">На изображении не найден QR-код.</string>
     <string name="feat_qr_camera_permission_msg">Нужен доступ к камере для сканирования QR-кода. Также можно выбрать скриншот из галереи.</string>
+    <string name="feat_qr_camera_error">Не удалось запустить камеру.</string>
     <string name="feat_qr_open_settings">Открыть настройки</string>
     <string name="feat_qr_from_gallery">Выбрать из галереи</string>
 
