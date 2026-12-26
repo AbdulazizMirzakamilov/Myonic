@@ -42,7 +42,7 @@ class ProfileRepository @Inject constructor(
     ) {
         val trimmed = name.trim().take(100)
         if (birthDate != null) {
-            require(birthDate.year >= UserProfileModel.MIN_BIRTH_YEAR && !birthDate.isAfter(LocalDate.now())) {
+            require(UserProfileModel.isValidBirthDate(birthDate)) {
                 appStrings.get(R.string.dom_profile_err_birthdate)
             }
         }

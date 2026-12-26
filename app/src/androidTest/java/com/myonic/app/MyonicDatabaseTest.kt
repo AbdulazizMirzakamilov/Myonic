@@ -312,4 +312,82 @@ class MyonicDatabaseTest {
             if (foreignDbFile.exists()) foreignDbFile.delete()
         }
     }
+
+    @Test
+    fun batchQueries_forSessionsRecordsAndGoalsWorkCorrectly() = runBlocking {
+        val ex1 = db.exerciseDao().insert(
+            ExerciseEntity(name = "Bench", type = ExerciseType.COMPOUND.dbValue, muscleGroup = MuscleGroup.CHEST.dbValue)
+        )
+        val ex2 = db.exerciseDao().insert(
+            ExerciseEntity(name = "Row", type = ExerciseType.COMPOUND.dbValue, muscleGroup = MuscleGroup.BACK.dbValue)
+        )
+        val s1 = db.sessionDao().insertSession(
+            WorkoutSessionEntity(title = "S1", startedAtMillis = 1000L, finishedAtMillis = 2000L)
+        )
+        val s2 = db.sessionDao().insertSession(
+            WorkoutSessionEntity(title = "S2", startedAtMillis = 3000L, finishedAtMillis = 4000L)
+        )
+        val we1 = db.sessionDao().insertWorkoutExercise(
+            WorkoutExerciseEntity(workoutSessionId = s1, exerciseId = ex1, orderIndex = 1)
+        )
+        db.sessionDao().insertWorkoutExercise(
+            WorkoutExerciseEntity(workoutSessionId = s2, exerciseId = ex2, orderIndex = 1)
+        )
+        val set1 = db.sessionDao().insertSet(
+            SetEntryEntity(workoutExerciseId = we1, setNumber = 1, weight = 100.0, reps = 5, completedAtMillis = 1500L)
+        )
+
+        val batchedWe = db.sessionDao().getExercisesForSessions(listOf(s1, s2))
+        assertEquals(2, batchedWe.size)
+
+        db.personalRecordDao().insert(
+            PersonalRecordEntity(
+                exerciseId = ex1,
+                type = RecordType.MAX_WEIGHT.dbValue,
+                weight = 100.0,
+                reps = 5,
+                achievedAtMillis = 1500L,
+                setEntryId = set1,
+            )
+        )
+        db.personalRecordDao().insert(
+            PersonalRecordEntity(
+                exerciseId = ex2,
+                type = RecordType.MAX_WEIGHT.dbValue,
+                weight = 80.0,
+                reps = 8,
+                achievedAtMillis = 3500L,
+                setEntryId = null,
+            )
+        )
+
+        val maxByEx = db.personalRecordDao().getMaxWeightsForExercises(listOf(ex1, ex2), RecordType.MAX_WEIGHT.dbValue)
+            .associate { it.exerciseId to it.maxWeight }
+        assertEquals(100.0, maxByEx[ex1]!!, 0.001)
+        assertEquals(80.0, maxByEx[ex2]!!, 0.001)
+
+        val prIdsForS1 = db.personalRecordDao().observePrSetIdsForSession(s1).first()
+        assertEquals(listOf(set1), prIdsForS1)
+
+        db.goalDao().insert(
+            GoalEntity(
+                title = "Active Goal", type = GoalType.EXERCISE_WEIGHT.dbValue, exerciseId = ex1,
+                startValue = 80.0, targetValue = 120.0, currentValue = 100.0,
+                status = GoalStatus.ACTIVE.dbValue, createdAtMillis = 100L,
+            )
+        )
+        db.goalDao().insert(
+            GoalEntity(
+                title = "Archived Goal", type = GoalType.EXERCISE_WEIGHT.dbValue, exerciseId = ex2,
+                startValue = 60.0, targetValue = 100.0, currentValue = 80.0,
+                status = GoalStatus.ARCHIVED.dbValue, createdAtMillis = 100L,
+            )
+        )
+        val nonArchived = db.goalDao().getByTypeExcludingStatus(
+            type = GoalType.EXERCISE_WEIGHT.dbValue,
+            excludedStatus = GoalStatus.ARCHIVED.dbValue,
+        )
+        assertEquals(1, nonArchived.size)
+        assertEquals("Active Goal", nonArchived.first().title)
+    }
 }

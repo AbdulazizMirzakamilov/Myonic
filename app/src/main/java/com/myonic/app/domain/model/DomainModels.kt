@@ -314,6 +314,17 @@ data class UserProfileModel(
         const val MIN_WEIGHT_KG = 20.0
         const val MAX_WEIGHT_KG = 350.0
         const val MIN_BIRTH_YEAR = 1900
+        const val MIN_AGE_YEARS = 10
+        const val MAX_AGE_YEARS = 100
+
+        fun minBirthDate(asOf: LocalDate = LocalDate.now()): LocalDate =
+            asOf.minusYears(MAX_AGE_YEARS.toLong())
+
+        fun maxBirthDate(asOf: LocalDate = LocalDate.now()): LocalDate =
+            asOf.minusYears(MIN_AGE_YEARS.toLong())
+
+        fun isValidBirthDate(date: LocalDate, asOf: LocalDate = LocalDate.now()): Boolean =
+            !date.isBefore(minBirthDate(asOf)) && !date.isAfter(maxBirthDate(asOf))
     }
 }
 

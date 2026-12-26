@@ -212,6 +212,11 @@ interface ScheduleDao {
     suspend fun deleteFuturePlannedForWorkout(workoutId: Long, fromDay: Long)
 }
 
+data class ExerciseMaxWeightRow(
+    val exerciseId: Long,
+    val maxWeight: Double,
+)
+
 data class CompletedSessionSummaryRow(
     val sessionId: Long,
     val title: String,
@@ -297,6 +302,9 @@ interface SessionDao {
 
     @Query("SELECT * FROM workout_exercises WHERE workoutSessionId = :sessionId ORDER BY orderIndex ASC")
     suspend fun getExercisesForSession(sessionId: Long): List<WorkoutExerciseEntity>
+
+    @Query("SELECT * FROM workout_exercises WHERE workoutSessionId IN (:sessionIds) ORDER BY workoutSessionId ASC, orderIndex ASC")
+    suspend fun getExercisesForSessions(sessionIds: List<Long>): List<WorkoutExerciseEntity>
 
     @Query("SELECT * FROM workout_exercises")
     suspend fun getAllWorkoutExercises(): List<WorkoutExerciseEntity>
@@ -397,6 +405,26 @@ interface PersonalRecordDao {
     @Query("SELECT MAX(weight) FROM personal_records WHERE exerciseId = :exerciseId AND type = :type")
     suspend fun getMaxWeight(exerciseId: Long, type: Int): Double?
 
+    @Query(
+        """
+        SELECT exerciseId, MAX(weight) AS maxWeight
+        FROM personal_records
+        WHERE type = :type AND exerciseId IN (:exerciseIds)
+        GROUP BY exerciseId
+        """
+    )
+    suspend fun getMaxWeightsForExercises(exerciseIds: List<Long>, type: Int): List<ExerciseMaxWeightRow>
+
+    @Query(
+        """
+        SELECT pr.setEntryId FROM personal_records pr
+        INNER JOIN set_entries se ON se.id = pr.setEntryId
+        INNER JOIN workout_exercises we ON we.id = se.workoutExerciseId
+        WHERE we.workoutSessionId = :sessionId AND pr.setEntryId IS NOT NULL
+        """
+    )
+    fun observePrSetIdsForSession(sessionId: Long): Flow<List<Long>>
+
     @Query("SELECT COUNT(*) FROM personal_records")
     fun observeCount(): Flow<Int>
 
@@ -490,6 +518,9 @@ interface GoalDao {
 
     @Query("SELECT * FROM goals WHERE status = 0 ORDER BY targetDateEpochDay ASC, id DESC")
     fun observeActive(): Flow<List<GoalEntity>>
+
+    @Query("SELECT * FROM goals WHERE type = :type AND status != :excludedStatus")
+    suspend fun getByTypeExcludingStatus(type: Int, excludedStatus: Int): List<GoalEntity>
 
     @Query("SELECT COUNT(*) FROM goals WHERE status = 0")
     fun observeActiveCount(): Flow<Int>

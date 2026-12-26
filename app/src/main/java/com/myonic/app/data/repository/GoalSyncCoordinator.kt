@@ -31,15 +31,22 @@ class GoalSyncCoordinator @Inject constructor(
         exerciseIds: Set<Long>? = null,
         revertAchievedIfUnmet: Boolean = true,
     ) = db.withTransaction {
-        val goals = goalDao.getAll().filter {
-            it.type == GoalType.EXERCISE_WEIGHT.dbValue &&
-                it.status != GoalStatus.ARCHIVED.dbValue &&
-                (exerciseIds == null || (it.exerciseId != null && it.exerciseId in exerciseIds))
+        val goals = goalDao.getByTypeExcludingStatus(
+            type = GoalType.EXERCISE_WEIGHT.dbValue,
+            excludedStatus = GoalStatus.ARCHIVED.dbValue,
+        ).filter {
+            exerciseIds == null || (it.exerciseId != null && it.exerciseId in exerciseIds)
+        }
+        if (goals.isEmpty()) return@withTransaction
+        val targetExIds = goals.mapNotNull { it.exerciseId }.distinct()
+        val maxByExercise = if (targetExIds.isEmpty()) emptyMap() else {
+            recordDao.getMaxWeightsForExercises(targetExIds, RecordType.MAX_WEIGHT.dbValue)
+                .associate { it.exerciseId to it.maxWeight }
         }
         val now = System.currentTimeMillis()
         goals.forEach { entity ->
             val exId = entity.exerciseId ?: return@forEach
-            val maxWeight = recordDao.getMaxWeight(exId, RecordType.MAX_WEIGHT.dbValue) ?: 0.0
+            val maxWeight = maxByExercise[exId] ?: 0.0
             applyValue(entity, maxWeight, now, revertAchievedIfUnmet)
         }
     }

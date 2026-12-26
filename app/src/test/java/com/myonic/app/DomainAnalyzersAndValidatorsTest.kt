@@ -9,6 +9,7 @@ import com.myonic.app.domain.model.GoalType
 import com.myonic.app.domain.model.MuscleGroup
 import com.myonic.app.domain.model.NotificationCategory
 import com.myonic.app.domain.model.SetEntryModel
+import com.myonic.app.domain.model.UserProfileModel
 import com.myonic.app.domain.model.WorkoutExerciseDetail
 import com.myonic.app.domain.model.WorkoutSessionFull
 import com.myonic.app.domain.notification.NotificationScheduleInput
@@ -182,5 +183,18 @@ class DomainAnalyzersAndValidatorsTest {
         } finally {
             Locale.setDefault(prev)
         }
+    }
+
+    @Test
+    fun userProfileModel_enforcesBirthDateAgeBounds() {
+        val today = java.time.LocalDate.of(2026, 12, 26)
+        assertTrue(UserProfileModel.isValidBirthDate(java.time.LocalDate.of(2000, 5, 10), today))
+        assertTrue(UserProfileModel.isValidBirthDate(today.minusYears(UserProfileModel.MIN_AGE_YEARS.toLong()), today))
+        assertTrue(UserProfileModel.isValidBirthDate(today.minusYears(UserProfileModel.MAX_AGE_YEARS.toLong()), today))
+
+        assertFalse(UserProfileModel.isValidBirthDate(today.plusDays(1), today))
+        assertFalse(UserProfileModel.isValidBirthDate(today.minusYears(UserProfileModel.MIN_AGE_YEARS.toLong()).plusDays(1), today))
+        assertFalse(UserProfileModel.isValidBirthDate(today.minusYears(UserProfileModel.MAX_AGE_YEARS.toLong()).minusDays(1), today))
+        assertFalse(UserProfileModel.isValidBirthDate(java.time.LocalDate.of(1900, 1, 1), today))
     }
 }

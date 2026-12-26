@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -97,20 +98,16 @@ class WorkoutSessionRepository @Inject constructor(
 
     fun observeSessionFull(sessionId: Long): Flow<WorkoutSessionFull?> {
         val hintCache = HashMap<Long, PreviousSetHint?>()
-        var cachedExercises: Map<Long, com.myonic.app.data.local.entity.ExerciseEntity> = emptyMap()
         return combine(
             sessionDao.observeSessionById(sessionId),
             sessionDao.observeExercisesForSession(sessionId),
             sessionDao.observeSetsForSession(sessionId),
-            recordDao.observeAll(),
-        ) { session, weList, sets, records ->
+            recordDao.observePrSetIdsForSession(sessionId),
+            exerciseDao.observeAll(),
+        ) { session, weList, sets, prSetIdList, allExercises ->
             if (session == null) return@combine null
-            val needsExRefresh = cachedExercises.isEmpty() || weList.any { it.exerciseId !in cachedExercises }
-            if (needsExRefresh) {
-                cachedExercises = exerciseDao.getAll().associateBy { it.id }
-            }
-            val exById = cachedExercises
-            val prSetIds = records.mapNotNull { it.setEntryId }.toSet()
+            val exById = allExercises.associateBy { it.id }
+            val prSetIds = prSetIdList.toSet()
             val setsByWe = sets.groupBy { it.workoutExerciseId }
 
             val exercises = weList.sortedBy { it.orderIndex }.map { we ->
@@ -445,16 +442,26 @@ class WorkoutSessionRepository @Inject constructor(
     /**
      * Consistent analytics summary: buckets weekly points by the SAME finishedAt local date used for filtering.
      */
-    suspend fun getAnalyticsSummary(period: AnalyticsPeriod): AnalyticsSummary {
+    suspend fun getAnalyticsSummary(period: AnalyticsPeriod): AnalyticsSummary = withContext(Dispatchers.IO) {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val fromDate = if (period.days > 0) today.minusDays(period.days.toLong() - 1) else null
         val fromMillis = fromDate?.let { DateTimeUtils.startOfDayEpochMillis(it, zone) } ?: 0L
 
-        val sessions = sessionDao.getCompletedSessions().filter { (it.finishedAtMillis ?: 0L) >= fromMillis }
+        val sessions = if (fromMillis > 0L) {
+            sessionDao.getCompletedInRange(fromMillis, Long.MAX_VALUE)
+        } else {
+            sessionDao.getCompletedSessions()
+        }
         val exById = exerciseDao.getAll().associateBy { it.id }
-        val allWe = sessionDao.getAllWorkoutExercises().groupBy { it.workoutSessionId }
-        val allSets = sessionDao.getAllSets().groupBy { it.workoutExerciseId }
+        val sessionIds = sessions.map { it.id }
+        val allWe = if (sessionIds.isEmpty()) emptyMap() else {
+            sessionDao.getExercisesForSessions(sessionIds).groupBy { it.workoutSessionId }
+        }
+        val weIds = allWe.values.flatten().map { it.id }
+        val allSets = if (weIds.isEmpty()) emptyMap() else {
+            sessionDao.getSetsForWorkoutExercises(weIds).groupBy { it.workoutExerciseId }
+        }
 
         var totalSets = 0
         var totalReps = 0
@@ -530,7 +537,7 @@ class WorkoutSessionRepository @Inject constructor(
 
         val prCount = recordDao.countSince(fromMillis)
 
-        return AnalyticsSummary(
+        AnalyticsSummary(
             totalWorkouts = sessions.size,
             totalSets = totalSets,
             totalReps = totalReps,

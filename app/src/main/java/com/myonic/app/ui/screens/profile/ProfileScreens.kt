@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -1218,16 +1219,38 @@ fun ProfileEditScreen(
     }
 
     if (showDatePicker) {
-        val initial = birthDate ?: LocalDate.of(2000, 1, 1)
+        val today = remember { LocalDate.now() }
+        val minDob = remember(today) { UserProfileModel.minBirthDate(today) }
+        val maxDob = remember(today) { UserProfileModel.maxBirthDate(today) }
+        val minMillis = remember(minDob) { minDob.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        val maxMillis = remember(maxDob) { maxDob.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        val initial = (birthDate ?: LocalDate.of(2000, 1, 1)).let {
+            when {
+                it.isBefore(minDob) -> minDob
+                it.isAfter(maxDob) -> maxDob
+                else -> it
+            }
+        }
         val state = rememberDatePickerState(
             initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            yearRange = minDob.year..maxDob.year,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis in minMillis..maxMillis
+
+                override fun isSelectableYear(year: Int): Boolean =
+                    year in minDob.year..maxDob.year
+            },
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        birthDateEpochDay = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+                        val picked = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                        if (UserProfileModel.isValidBirthDate(picked, today)) {
+                            birthDateEpochDay = picked.toEpochDay()
+                        }
                     }
                     showDatePicker = false
                 }) { Text(stringResource(R.string.action_done)) }

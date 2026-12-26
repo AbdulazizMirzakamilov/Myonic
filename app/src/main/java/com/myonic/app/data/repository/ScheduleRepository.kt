@@ -167,13 +167,18 @@ class ScheduleRepository @Inject constructor(
         val locale = appStrings.locale()
         val items = mutableListOf<CalendarWorkoutItem>()
 
-        // Completed sessions
+        // Completed sessions (batched to avoid N+1 queries)
+        val completedIds = completedSessions.map { it.id }
+        val weBySession = if (completedIds.isEmpty()) emptyMap() else {
+            sessionDao.getExercisesForSessions(completedIds).groupBy { it.workoutSessionId }
+        }
+        val allCompletedWeIds = weBySession.values.flatten().map { it.id }
+        val setsByWe = if (allCompletedWeIds.isEmpty()) emptyMap() else {
+            sessionDao.getSetsForWorkoutExercises(allCompletedWeIds).groupBy { it.workoutExerciseId }
+        }
         completedSessions.forEach { session ->
-            val weList = sessionDao.getExercisesForSession(session.id)
-            val sets = if (weList.isEmpty()) emptyList() else {
-                sessionDao.getSetsForWorkoutExercises(weList.map { it.id })
-            }
-            val setsByWe = sets.groupBy { it.workoutExerciseId }
+            val weList = weBySession[session.id].orEmpty()
+            val sets = weList.flatMap { setsByWe[it.id].orEmpty() }
             val finishedAt = session.finishedAtMillis ?: session.startedAtMillis
             val durationMin = ((finishedAt - session.startedAtMillis) / 60_000L).coerceAtLeast(0L)
             val totalVolume = sets.sumOf { it.weight * it.reps }
