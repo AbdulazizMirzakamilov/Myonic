@@ -356,7 +356,7 @@
     <string name="feat_settings_msg_sqlite_restored">База SQLite восстановлена. Перезапуск...</string>
     <string name="feat_settings_msg_wiped">Все пользовательские данные удалены</string>
     <string name="feat_settings_danger_zone">Опасная зона</string>
-    <string name="feat_settings_wipe_hint">Удалит все тренировки, программы, цели, замеры и рекорды. Встроенные 26 упражнений сохранятся.</string>
+    <string name="feat_settings_wipe_hint">Удалит все тренировки, программы, цели, замеры и рекорды. Встроенные упражнения сохранятся.</string>
     <string name="feat_settings_wipe_btn">Очистить все данные</string>
     <string name="feat_settings_about">О приложении</string>
     <string name="feat_settings_about_desc">Быстрый дневник силовых тренировок и прогрессии на Kotlin, Jetpack Compose и Material 3.</string>

@@ -356,7 +356,7 @@
     <string name="feat_settings_msg_sqlite_restored">SQLite database restored. Restarting…</string>
     <string name="feat_settings_msg_wiped">All user data deleted</string>
     <string name="feat_settings_danger_zone">Danger zone</string>
-    <string name="feat_settings_wipe_hint">Deletes all workouts, programs, goals, measurements, and records. Built-in 26 exercises are preserved.</string>
+    <string name="feat_settings_wipe_hint">Deletes all workouts, programs, goals, measurements, and records. Built-in exercises are preserved.</string>
     <string name="feat_settings_wipe_btn">Clear all data</string>
     <string name="feat_settings_about">About</string>
     <string name="feat_settings_about_desc">Fast strength training log and progression tracker built with Kotlin, Jetpack Compose, and Material 3.</string>

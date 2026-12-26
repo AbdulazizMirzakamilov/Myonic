@@ -36,10 +36,41 @@
 | --- | --- |
 | **Расписание и виджет** | Листание недель и месяцев свайпом, индикаторы статусов, перенос и отмена тренировок. Виджет на главный экран показывает ближайшую тренировку, серию недель и кнопку быстрого старта. |
 | **Активная тренировка** | Крупные кнопки веса и повторений, подсказки по прошлому разу, слайдер RPE, таймер отдыха с уведомлением и редактирование записанных подходов. |
-| **Программы и QR-обмен** | 26 встроенных упражнений плюс свои, конструктор с перетаскиванием и дублированием, обмен программами и тренировками через файл или **QR-код** (камера или скриншот из галереи, без интернета). Встроенный **Техасский метод** на 12 или 15 недель. |
+| **Программы и QR-обмен** | Встроенные и свои упражнения, конструктор с перетаскиванием и дублированием, обмен программами и тренировками через файл или **QR-код** (камера или скриншот из галереи, без интернета). Встроенный **Техасский метод** на 12 или 15 недель. |
 | **Прогресс и профиль** | Дашборд атлета с ритмом недели и серией тренировок, история, графики объёма и веса, реальные рекорды по максимальному весу, цели, замеры тела, калькулятор 1ПМ для жима (7 формул) и отправка карточки тренировки (PNG или текст). |
 | **Уведомления и стиль** | Напоминания о предстоящей и пропущенной тренировке и о взвешивании. Светлая, тёмная и AMOLED темы, **Material You** по умолчанию, русский и английский языки с переключением без перезапуска. |
 | **Приватность и копии** | Все данные хранятся локально на телефоне. Экспорт и восстановление полных копий в JSON и SQLite. |
+
+## Скриншоты
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="assets/screenshots/01_schedule.png"><img src="assets/screenshots/01_schedule.png" width="195" alt="Расписание" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/02_workout.png"><img src="assets/screenshots/02_workout.png" width="195" alt="Активная тренировка" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/03_programs.png"><img src="assets/screenshots/03_programs.png" width="195" alt="Программы" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/04_texas_method.png"><img src="assets/screenshots/04_texas_method.png" width="195" alt="Техасский метод" /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Расписание</sub></td>
+    <td align="center"><sub>Тренировка</sub></td>
+    <td align="center"><sub>Программы</sub></td>
+    <td align="center"><sub>Техасский метод</sub></td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="assets/screenshots/05_progress.png"><img src="assets/screenshots/05_progress.png" width="210" alt="Прогресс" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/06_profile.png"><img src="assets/screenshots/06_profile.png" width="210" alt="Профиль" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/07_settings.png"><img src="assets/screenshots/07_settings.png" width="210" alt="Настройки" /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Прогресс</sub></td>
+    <td align="center"><sub>Профиль</sub></td>
+    <td align="center"><sub>Настройки</sub></td>
+  </tr>
+</table>
+</div>
 
 ## Установка и обновления
 

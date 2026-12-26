@@ -36,10 +36,41 @@ No ads, no subscriptions, no accounts, no cloud.
 | --- | --- |
 | **Schedule & Widget** | Swipeable weekly and monthly calendar with status indicators, rescheduling, and cancellation. A home screen widget shows your next scheduled workout, week streak, and a quick start button. |
 | **Active Workout** | Large weight and rep steppers, last-session hints, RPE slider, rest timer with alerts, and editing of logged sets. |
-| **Programs & QR Sharing** | 26 built-in exercises plus custom ones, drag-and-drop program builder, duplication, and sharing via file or **QR code** (camera or gallery screenshot, completely offline). Built-in **Texas Method** (12 or 15 weeks). |
+| **Programs & QR Sharing** | Built-in and custom exercises, drag-and-drop program builder, duplication, and sharing via file or **QR code** (camera or gallery screenshot, completely offline). Built-in **Texas Method** (12 or 15 weeks). |
 | **Progress & Profile** | Athlete dashboard with weekly rhythm and streak, history, volume and body weight charts, actual max-weight PRs, goals, body measurements, a 7-formula bench press 1RM calculator, and workout share cards (PNG or text). |
 | **Reminders & Themes** | Upcoming workout, missed workout, and weigh-in reminders. Light, dark, and AMOLED themes, **Material You** enabled by default, and instant English/Russian switching without restart. |
 | **Privacy & Backups** | All workout data stays locally on your phone. Export and restore full backups as JSON or SQLite files. |
+
+## Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="assets/screenshots/01_schedule.png"><img src="assets/screenshots/01_schedule.png" width="195" alt="Schedule" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/02_workout.png"><img src="assets/screenshots/02_workout.png" width="195" alt="Active Workout" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/03_programs.png"><img src="assets/screenshots/03_programs.png" width="195" alt="Programs" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/04_texas_method.png"><img src="assets/screenshots/04_texas_method.png" width="195" alt="Texas Method" /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Schedule</sub></td>
+    <td align="center"><sub>Workout</sub></td>
+    <td align="center"><sub>Programs</sub></td>
+    <td align="center"><sub>Texas Method</sub></td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="assets/screenshots/05_progress.png"><img src="assets/screenshots/05_progress.png" width="210" alt="Progress" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/06_profile.png"><img src="assets/screenshots/06_profile.png" width="210" alt="Profile" /></a></td>
+    <td align="center" valign="top"><a href="assets/screenshots/07_settings.png"><img src="assets/screenshots/07_settings.png" width="210" alt="Settings" /></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Progress</sub></td>
+    <td align="center"><sub>Profile</sub></td>
+    <td align="center"><sub>Settings</sub></td>
+  </tr>
+</table>
+</div>
 
 ## Download & Updates
 
