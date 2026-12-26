@@ -33,9 +33,13 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.myonic.app.core.notification.MyonicNotificationService
+import com.myonic.app.core.update.AppUpdateInfo
+import com.myonic.app.core.update.AppUpdateManager
+import com.myonic.app.core.update.UpdateCheckResult
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.preferences.UserSettings
 import com.myonic.app.data.repository.ProfileRepository
+import com.myonic.app.ui.components.UpdateAvailableDialog
 import com.myonic.app.ui.navigation.MyonicAppShell
 import com.myonic.app.ui.screens.welcome.WelcomeScreen
 import com.myonic.app.ui.state.ActiveWorkoutController
@@ -52,6 +56,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var profileRepository: ProfileRepository
     @Inject lateinit var activeWorkoutController: ActiveWorkoutController
     @Inject lateinit var notificationService: MyonicNotificationService
+    @Inject lateinit var appUpdateManager: AppUpdateManager
 
     private val openSessionRequest = MutableStateFlow<Long?>(null)
     private val configVersion = mutableIntStateOf(0)
@@ -99,6 +104,23 @@ class MainActivity : ComponentActivity() {
                 lastSyncedLang = activeLang
             }
 
+            var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+            LaunchedEffect(currentSettings?.onboardingCompleted, currentSettings?.autoCheckUpdates) {
+                if (currentSettings?.onboardingCompleted == true && currentSettings.autoCheckUpdates) {
+                    val res = appUpdateManager.checkForUpdate(force = false)
+                    if (res is UpdateCheckResult.UpdateAvailable) {
+                        availableUpdate = res.info
+                        if (!appUpdateManager.wasVersionNotified(res.info.tagName)) {
+                            appUpdateManager.markVersionNotified(res.info.tagName)
+                            notificationService.showImmediate(
+                                title = localizedContext.getString(R.string.feat_update_notif_title, res.info.versionName),
+                                body = localizedContext.getString(R.string.feat_update_notif_body),
+                            )
+                        }
+                    }
+                }
+            }
+
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
                 LocalConfiguration provides localizedContext.resources.configuration,
@@ -143,6 +165,13 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
+                        }
+                        availableUpdate?.let { info ->
+                            UpdateAvailableDialog(
+                                info = info,
+                                updateManager = appUpdateManager,
+                                onDismiss = { availableUpdate = null },
+                            )
                         }
                     }
                 }

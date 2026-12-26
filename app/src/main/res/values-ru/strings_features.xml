@@ -364,7 +364,7 @@
     <string name="feat_settings_telegram_sub">\@amirzakamilov • связь и отзывы</string>
     <string name="feat_settings_license_title">Лицензия GNU GPL-3.0</string>
     <string name="feat_settings_license_sub">Открытый исходный код</string>
-    <string name="feat_settings_about_footer">Без рекламы, подписок, аккаунтов и доступа в интернет.</string>
+    <string name="feat_settings_about_footer">Без рекламы, подписок и аккаунтов. Интернет нужен только для проверки обновлений на GitHub.</string>
     <string name="feat_settings_open_link_error">Не удалось открыть ссылку</string>
     <string name="feat_settings_wait">Подождите</string>
     <string name="feat_settings_pick_time">Выберите время</string>
@@ -395,4 +395,24 @@
     <string name="feat_prof_edit_identity">Личные данные</string>
     <string name="feat_prof_edit_metrics">Параметры тела</string>
     <string name="feat_prof_bmi">ИМТ %1$s</string>
+    <string name="feat_update_auto_check">Автопроверка обновлений</string>
+    <string name="feat_update_auto_check_sub">Проверять GitHub Releases раз в день</string>
+    <string name="feat_update_check_btn">Проверить обновления</string>
+    <string name="feat_update_checking">Проверка обновлений...</string>
+    <string name="feat_update_up_to_date">У вас установлена последняя версия</string>
+    <string name="feat_update_notif_title">Доступно обновление Myonic v%1$s</string>
+    <string name="feat_update_notif_body">Откройте Myonic, чтобы скачать новую версию с GitHub.</string>
+    <string name="feat_update_dialog_title">Доступно обновление v%1$s</string>
+    <string name="feat_update_dialog_size">Размер файла: %1$s</string>
+    <string name="feat_update_dialog_notes_empty">На GitHub Releases доступна новая версия приложения.</string>
+    <string name="feat_update_dialog_downloading">Загрузка обновления... %1$d%%</string>
+    <string name="feat_update_dialog_download_btn">Скачать и установить</string>
+    <string name="feat_update_dialog_open_github">Открыть GitHub</string>
+    <string name="feat_update_dialog_later">Позже</string>
+    <string name="feat_update_grant_install_perm">Разрешите «Установку неизвестных приложений» для Myonic, затем нажмите «Скачать и установить» ещё раз.</string>
+    <string name="feat_update_err_http">GitHub вернул ошибку HTTP %1$d</string>
+    <string name="feat_update_err_network">Не удалось подключиться к GitHub</string>
+    <string name="feat_update_err_no_apk">В этом релизе нет APK-файла</string>
+    <string name="feat_update_err_too_large">Файл обновления слишком большой</string>
+    <string name="feat_update_err_checksum">Ошибка проверки контрольной суммы (SHA-256 не совпал)</string>
 </resources>

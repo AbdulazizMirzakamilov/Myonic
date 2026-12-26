@@ -364,7 +364,7 @@
     <string name="feat_settings_telegram_sub">\@amirzakamilov • contact &amp; feedback</string>
     <string name="feat_settings_license_title">GNU GPL-3.0 license</string>
     <string name="feat_settings_license_sub">Open source code</string>
-    <string name="feat_settings_about_footer">No ads, subscriptions, accounts, or internet access.</string>
+    <string name="feat_settings_about_footer">No ads, subscriptions, or accounts. Internet is used only to check GitHub Releases for updates.</string>
     <string name="feat_settings_open_link_error">Failed to open link</string>
     <string name="feat_settings_wait">Please wait</string>
     <string name="feat_settings_pick_time">Select time</string>
@@ -395,4 +395,24 @@
     <string name="feat_prof_edit_identity">Identity</string>
     <string name="feat_prof_edit_metrics">Body metrics</string>
     <string name="feat_prof_bmi">BMI %1$s</string>
+    <string name="feat_update_auto_check">Auto-check updates</string>
+    <string name="feat_update_auto_check_sub">Check GitHub Releases once a day</string>
+    <string name="feat_update_check_btn">Check for updates</string>
+    <string name="feat_update_checking">Checking for updates…</string>
+    <string name="feat_update_up_to_date">You are on the latest version</string>
+    <string name="feat_update_notif_title">Myonic update available: v%1$s</string>
+    <string name="feat_update_notif_body">Tap to open Myonic and download the new version from GitHub.</string>
+    <string name="feat_update_dialog_title">Update available: v%1$s</string>
+    <string name="feat_update_dialog_size">Download size: %1$s</string>
+    <string name="feat_update_dialog_notes_empty">A new version is available on GitHub Releases.</string>
+    <string name="feat_update_dialog_downloading">Downloading update… %1$d%%</string>
+    <string name="feat_update_dialog_download_btn">Download &amp; install</string>
+    <string name="feat_update_dialog_open_github">Open GitHub</string>
+    <string name="feat_update_dialog_later">Later</string>
+    <string name="feat_update_grant_install_perm">Allow “Install unknown apps” for Myonic, then tap Download &amp; install again.</string>
+    <string name="feat_update_err_http">GitHub returned HTTP %1$d</string>
+    <string name="feat_update_err_network">Could not reach GitHub</string>
+    <string name="feat_update_err_no_apk">This release does not contain an APK file</string>
+    <string name="feat_update_err_too_large">Update file is too large</string>
+    <string name="feat_update_err_checksum">Checksum verification failed (SHA-256 mismatch)</string>
 </resources>

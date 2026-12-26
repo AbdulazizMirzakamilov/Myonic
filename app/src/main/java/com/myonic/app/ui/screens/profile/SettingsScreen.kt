@@ -81,6 +81,9 @@ import com.myonic.app.core.i18n.AppLanguage
 import com.myonic.app.core.i18n.AppStrings
 import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.core.time.DateTimeUtils
+import com.myonic.app.core.update.AppUpdateInfo
+import com.myonic.app.core.update.AppUpdateManager
+import com.myonic.app.core.update.UpdateCheckResult
 import com.myonic.app.data.backup.BackupFileInfo
 import com.myonic.app.data.backup.DataBackupManager
 import com.myonic.app.data.preferences.AppPreferences
@@ -92,6 +95,7 @@ import com.myonic.app.ui.components.MyonicCard
 import com.myonic.app.ui.components.MyonicTopHeader
 import com.myonic.app.ui.components.SectionKicker
 import com.myonic.app.ui.components.StatusBadge
+import com.myonic.app.ui.components.UpdateAvailableDialog
 import com.myonic.app.ui.state.ActiveWorkoutController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -111,6 +115,7 @@ class SettingsViewModel @Inject constructor(
     private val notificationService: MyonicNotificationService,
     private val backupManager: DataBackupManager,
     private val activeWorkoutController: ActiveWorkoutController,
+    val appUpdateManager: AppUpdateManager,
     private val appStrings: AppStrings,
 ) : ViewModel() {
     val settings: StateFlow<UserSettings> = preferences.settings
@@ -124,6 +129,12 @@ class SettingsViewModel @Inject constructor(
 
     private val _backups = MutableStateFlow<List<BackupFileInfo>>(emptyList())
     val backups: StateFlow<List<BackupFileInfo>> = _backups.asStateFlow()
+
+    private val _availableUpdate = MutableStateFlow<AppUpdateInfo?>(null)
+    val availableUpdate: StateFlow<AppUpdateInfo?> = _availableUpdate.asStateFlow()
+
+    private val _checkingUpdates = MutableStateFlow(false)
+    val checkingUpdates: StateFlow<Boolean> = _checkingUpdates.asStateFlow()
 
     private val _messages = Channel<String>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
@@ -157,6 +168,25 @@ class SettingsViewModel @Inject constructor(
     }
     fun setWeightStep(step: Double) { viewModelScope.launch { preferences.setWeightStepKg(step) } }
     fun setDefaultRest(sec: Int) { viewModelScope.launch { preferences.setDefaultRestSeconds(sec) } }
+    fun setAutoCheckUpdates(enabled: Boolean) { viewModelScope.launch { preferences.setAutoCheckUpdates(enabled) } }
+
+    fun checkForUpdatesManually() {
+        if (_checkingUpdates.value) return
+        viewModelScope.launch {
+            _checkingUpdates.value = true
+            when (val res = appUpdateManager.checkForUpdate(force = true)) {
+                is UpdateCheckResult.UpdateAvailable -> _availableUpdate.value = res.info
+                UpdateCheckResult.UpToDate, UpdateCheckResult.Skipped ->
+                    _messages.trySend(appStrings.get(R.string.feat_update_up_to_date))
+                is UpdateCheckResult.Error -> _messages.trySend(res.message)
+            }
+            _checkingUpdates.value = false
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _availableUpdate.value = null
+    }
 
     fun setUpcomingReminder(enabled: Boolean, minutes: Int? = null) {
         viewModelScope.launch {
@@ -260,6 +290,8 @@ fun SettingsScreen(
     val busyMsg by viewModel.busyMessage.collectAsStateWithLifecycle()
     val dbSize by viewModel.dbSizeBytes.collectAsStateWithLifecycle()
     val backups by viewModel.backups.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+    val checkingUpdates by viewModel.checkingUpdates.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -685,6 +717,39 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
 
+                        SettingSwitchRow(
+                            title = stringResource(R.string.feat_update_auto_check),
+                            subtitle = stringResource(R.string.feat_update_auto_check_sub),
+                            checked = settings.autoCheckUpdates,
+                            onCheckedChange = viewModel::setAutoCheckUpdates,
+                        )
+
+                        FilledTonalButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.checkForUpdatesManually()
+                            },
+                            enabled = !checkingUpdates,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (checkingUpdates) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Spacer(Modifier.size(8.dp))
+                                Text(stringResource(R.string.feat_update_checking))
+                            } else {
+                                Text(stringResource(R.string.feat_update_check_btn))
+                            }
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -812,6 +877,14 @@ fun SettingsScreen(
             isDestructive = true,
             onConfirm = { wipeStep = 0; viewModel.wipeAllData() },
             onDismiss = { wipeStep = 0 },
+        )
+    }
+
+    availableUpdate?.let { info ->
+        UpdateAvailableDialog(
+            info = info,
+            updateManager = viewModel.appUpdateManager,
+            onDismiss = viewModel::dismissUpdateDialog,
         )
     }
 }

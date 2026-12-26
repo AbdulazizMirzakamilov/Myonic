@@ -30,3 +30,10 @@
 -keepclasseswithmembers class com.myonic.app.ui.navigation.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keep,includedescriptorclasses class com.myonic.app.core.update.**$$serializer { *; }
+-keepclassmembers class com.myonic.app.core.update.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.myonic.app.core.update.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}

@@ -53,6 +53,7 @@ data class UserSettings(
     val enableWeightReminders: Boolean = false,
     val weightReminderMinutes: Int = 8 * 60,
     val expandedProgramIds: Set<Long> = emptySet(),
+    val autoCheckUpdates: Boolean = true,
 )
 
 @Singleton
@@ -77,6 +78,7 @@ class AppPreferences @Inject constructor(
         val NOTIF_WEIGHT_ENABLED = booleanPreferencesKey("notif_weight_enabled")
         val NOTIF_WEIGHT_MINUTES = intPreferencesKey("notif_weight_minutes")
         val EXPANDED_PROGRAMS = stringPreferencesKey("expanded_program_ids")
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
     }
 
     val settings: Flow<UserSettings> = context.myonicDataStore.data
@@ -108,6 +110,7 @@ class AppPreferences @Inject constructor(
             enableWeightReminders = prefs[Keys.NOTIF_WEIGHT_ENABLED] ?: false,
             weightReminderMinutes = prefs[Keys.NOTIF_WEIGHT_MINUTES] ?: (8 * 60),
             expandedProgramIds = expandedIds,
+            autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
         )
     }
 
@@ -146,6 +149,10 @@ class AppPreferences @Inject constructor(
 
     suspend fun setWeightStepKg(step: Double) {
         context.myonicDataStore.edit { it[Keys.WEIGHT_STEP_KG] = step.coerceIn(0.5, 10.0) }
+    }
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) {
+        context.myonicDataStore.edit { it[Keys.AUTO_CHECK_UPDATES] = enabled }
     }
 
     suspend fun setSelectedProgramId(programId: Long) {
