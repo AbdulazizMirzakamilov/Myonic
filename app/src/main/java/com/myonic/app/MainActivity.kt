@@ -36,9 +36,11 @@ import com.myonic.app.core.notification.MyonicNotificationService
 import com.myonic.app.core.update.AppUpdateInfo
 import com.myonic.app.core.update.AppUpdateManager
 import com.myonic.app.core.update.UpdateCheckResult
+import com.myonic.app.core.widget.MyonicWorkoutWidget
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.preferences.UserSettings
 import com.myonic.app.data.repository.ProfileRepository
+import com.myonic.app.data.repository.WorkoutSessionRepository
 import com.myonic.app.ui.components.UpdateAvailableDialog
 import com.myonic.app.ui.navigation.MyonicAppShell
 import com.myonic.app.ui.screens.welcome.WelcomeScreen
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var preferences: AppPreferences
     @Inject lateinit var profileRepository: ProfileRepository
+    @Inject lateinit var sessionRepository: WorkoutSessionRepository
     @Inject lateinit var activeWorkoutController: ActiveWorkoutController
     @Inject lateinit var notificationService: MyonicNotificationService
     @Inject lateinit var appUpdateManager: AppUpdateManager
@@ -100,6 +103,7 @@ class MainActivity : ComponentActivity() {
                 if (lastSyncedLang != null && lastSyncedLang != activeLang) {
                     NotificationChannels.ensureAll(localizedContext)
                     runCatching { notificationService.syncScheduledReminders() }
+                    MyonicWorkoutWidget.refreshAll(this@MainActivity)
                 }
                 lastSyncedLang = activeLang
             }
@@ -186,10 +190,41 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleLaunchIntent(intent: Intent?) {
-        val sessionId = intent?.getLongExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID, 0L) ?: 0L
+        if (intent == null) return
+        val sessionId = intent.getLongExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID, 0L)
         if (sessionId > 0L) {
             openSessionRequest.value = sessionId
-            intent?.removeExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID)
+            intent.removeExtra(MyonicNotificationService.EXTRA_OPEN_SESSION_ID)
+            return
+        }
+        val quickStartWorkoutId = intent.getLongExtra(MyonicWorkoutWidget.EXTRA_QUICK_START_WORKOUT_ID, 0L)
+        val quickStartScheduledId = intent.getLongExtra(MyonicWorkoutWidget.EXTRA_QUICK_START_SCHEDULED_ID, 0L)
+        val quickStartFree = intent.getBooleanExtra(MyonicWorkoutWidget.EXTRA_QUICK_START_FREE, false)
+        if (quickStartWorkoutId > 0L || quickStartFree) {
+            intent.removeExtra(MyonicWorkoutWidget.EXTRA_QUICK_START_WORKOUT_ID)
+            intent.removeExtra(MyonicWorkoutWidget.EXTRA_QUICK_START_SCHEDULED_ID)
+            intent.removeExtra(MyonicWorkoutWidget.EXTRA_QUICK_START_FREE)
+            lifecycleScope.launch {
+                val active = runCatching { sessionRepository.getActiveSession() }.getOrNull()
+                if (active != null) {
+                    openSessionRequest.value = active.id
+                } else {
+                    val createdId = runCatching {
+                        if (quickStartWorkoutId > 0L) {
+                            sessionRepository.startFromProgramWorkout(
+                                programWorkoutId = quickStartWorkoutId,
+                                scheduledWorkoutId = quickStartScheduledId.takeIf { it > 0L },
+                            )
+                        } else {
+                            sessionRepository.startEmptySession()
+                        }
+                    }.getOrNull()
+                    if (createdId != null && createdId > 0L) {
+                        openSessionRequest.value = createdId
+                        MyonicWorkoutWidget.refreshAll(this@MainActivity)
+                    }
+                }
+            }
         }
     }
 
@@ -206,6 +241,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         activeWorkoutController.syncOnResume()
+        MyonicWorkoutWidget.refreshAll(this)
         lifecycleScope.launch {
             runCatching { notificationService.syncScheduledReminders() }
         }

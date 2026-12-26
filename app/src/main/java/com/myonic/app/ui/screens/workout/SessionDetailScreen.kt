@@ -52,6 +52,7 @@ import com.myonic.app.core.format.Formatters
 import com.myonic.app.core.i18n.ExerciseLocalization
 import com.myonic.app.core.share.WorkoutShareHelper
 import com.myonic.app.core.time.DateTimeUtils
+import com.myonic.app.data.backup.ProgramShareManager
 import com.myonic.app.data.repository.WorkoutSessionRepository
 import com.myonic.app.domain.analysis.PlanFactAnalyzer
 import com.myonic.app.domain.model.ComplianceTone
@@ -61,6 +62,7 @@ import com.myonic.app.ui.components.MyonicTopHeader
 import com.myonic.app.ui.components.SectionKicker
 import com.myonic.app.ui.components.StatTile
 import com.myonic.app.ui.components.StatusBadge
+import com.myonic.app.ui.screens.programs.ProgramQrShareDialog
 import com.myonic.app.ui.theme.MyonicTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -73,10 +75,14 @@ import javax.inject.Inject
 class SessionDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     sessionRepo: WorkoutSessionRepository,
+    private val programShareManager: ProgramShareManager,
 ) : ViewModel() {
     val sessionId: Long = savedStateHandle.get<Long>("sessionId") ?: 0L
     val session: StateFlow<WorkoutSessionFull?> = sessionRepo.observeSessionFull(sessionId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    suspend fun exportQr(session: WorkoutSessionFull): Result<ProgramShareManager.QrExportResult> =
+        runCatching { programShareManager.exportSessionQrPayload(session) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,6 +99,7 @@ fun SessionDetailScreen(
     val report = remember(session) { session?.let { PlanFactAnalyzer.analyze(it) } }
     val semantic = MyonicTheme.semantic
     var showShareSheet by remember { mutableStateOf(false) }
+    var qrResult by remember { mutableStateOf<ProgramShareManager.QrExportResult?>(null) }
 
     val freeContainer = MaterialTheme.colorScheme.surfaceContainerHigh
     val freeContent = MaterialTheme.colorScheme.onSurfaceVariant
@@ -351,8 +358,33 @@ fun SessionDetailScreen(
                 ) {
                     Text(stringResource(R.string.wk_share_text), fontWeight = FontWeight.SemiBold)
                 }
+                FilledTonalButton(
+                    onClick = {
+                        showShareSheet = false
+                        scope.launch {
+                            viewModel.exportQr(s)
+                                .onSuccess { qrResult = it }
+                                .onFailure {
+                                    snackbarHostState.showSnackbar(context.getString(R.string.feat_programs_share_error))
+                                }
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_qr_code), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.feat_qr_share_btn), fontWeight = FontWeight.SemiBold)
+                }
             }
         }
+    }
+
+    qrResult?.let { res ->
+        ProgramQrShareDialog(
+            result = res,
+            onDismiss = { qrResult = null },
+        )
     }
 }
 

@@ -67,4 +67,32 @@ class AppUpdateManagerTest {
         assertNull(AppUpdateManager.parseReleaseJson(sameJson, "1.0.0"))
         assertNull(AppUpdateManager.parseReleaseJson("{broken", "1.0.0"))
     }
+
+    @Test
+    fun selectLocalizedReleaseNotes_splitsBilingualFormatsAndFallsBackSafely() {
+        val bilingualColon = """
+            Что нового:
+            - Улучшен календарь
+
+            English:
+            - Improved calendar
+        """.trimIndent()
+        assertEquals("Что нового:\n- Улучшен календарь", AppUpdateManager.selectLocalizedReleaseNotes(bilingualColon, isRussian = true))
+        assertEquals("- Improved calendar", AppUpdateManager.selectLocalizedReleaseNotes(bilingualColon, isRussian = false))
+
+        val bilingualMarkdown = """
+            ## Русский
+            - Новый виджет
+
+            ---
+            ## English
+            - New widget
+        """.trimIndent()
+        assertEquals("- Новый виджет", AppUpdateManager.selectLocalizedReleaseNotes(bilingualMarkdown, isRussian = true))
+        assertEquals("- New widget", AppUpdateManager.selectLocalizedReleaseNotes(bilingualMarkdown, isRussian = false))
+
+        val singleLang = "- Bug fixes only"
+        assertEquals(singleLang, AppUpdateManager.selectLocalizedReleaseNotes(singleLang, isRussian = true))
+        assertEquals(singleLang, AppUpdateManager.selectLocalizedReleaseNotes(singleLang, isRussian = false))
+    }
 }

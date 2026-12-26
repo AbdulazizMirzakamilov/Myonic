@@ -154,15 +154,10 @@ class ProfileViewModel @Inject constructor(
         val sessionDates = sessions.map { DateTimeUtils.instantToLocalDate(it.finishedAtEpochMillis) }
         val thisWeekDates = sessionDates.filter { !it.isBefore(weekStart) && !it.isAfter(weekEnd) }
 
-        val activeWeekStarts = sessionDates
-            .map { it.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) }
-            .toSet()
-        var streak = 0
-        var cursor = if (weekStart in activeWeekStarts) weekStart else weekStart.minusWeeks(1)
-        while (cursor in activeWeekStarts) {
-            streak++
-            cursor = cursor.minusWeeks(1)
-        }
+        val streak = com.myonic.app.domain.analysis.WorkoutStreakCalculator.computeWeekStreak(
+            finishedAtMillis = sessions.map { it.finishedAtEpochMillis },
+            today = today,
+        )
 
         val bigThreePriority = mapOf(
             "Приседания со штангой" to 0,

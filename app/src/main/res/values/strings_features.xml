@@ -417,4 +417,27 @@
     <string name="feat_update_err_checksum">Checksum verification failed (SHA-256 mismatch)</string>
     <string name="feat_settings_exact_alarm_hint">Allow exact alarms so reminders arrive right on time.</string>
     <string name="feat_settings_exact_alarm_btn">Allow</string>
+
+    <!-- QR exchange -->
+    <string name="feat_qr_share_title">Share via QR code</string>
+    <string name="feat_qr_share_btn">QR code</string>
+    <string name="feat_qr_share_hint">Ask a friend to scan this code in Myonic to copy the program or workout offline.</string>
+    <string name="feat_qr_too_large">This program is too large for a single QR code. Share it as a file instead.</string>
+    <string name="feat_qr_share_as_file">Share as file</string>
+    <string name="feat_qr_scan_title">Scan QR code</string>
+    <string name="feat_qr_scan_hint">Point the camera at a Myonic QR code.</string>
+    <string name="feat_qr_invalid_code">This is not a Myonic QR code.</string>
+    <string name="feat_qr_not_found_image">No QR code found in this image.</string>
+    <string name="feat_qr_camera_permission_msg">Camera access is needed to scan QR codes. You can also pick a screenshot from the gallery.</string>
+    <string name="feat_qr_open_settings">Open settings</string>
+    <string name="feat_qr_from_gallery">Choose from gallery</string>
+
+    <!-- Home screen widget -->
+    <string name="feat_widget_description">Next scheduled workout, week streak, and quick start button.</string>
+    <string name="feat_widget_today">Today</string>
+    <string name="feat_widget_tomorrow">Tomorrow</string>
+    <string name="feat_widget_active_subtitle">Workout in progress</string>
+    <string name="feat_widget_resume">Resume</string>
+    <string name="feat_widget_empty_title">Free workout</string>
+    <string name="feat_widget_empty_subtitle">No scheduled workouts ahead</string>
 </resources>

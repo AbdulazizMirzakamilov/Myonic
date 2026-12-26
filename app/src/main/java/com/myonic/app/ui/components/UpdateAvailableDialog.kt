@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.myonic.app.R
 import com.myonic.app.core.format.Formatters
+import com.myonic.app.core.i18n.LocaleHelper
 import com.myonic.app.core.update.AppUpdateInfo
 import com.myonic.app.core.update.AppUpdateManager
 import kotlinx.coroutines.launch
@@ -83,8 +85,11 @@ fun UpdateAvailableDialog(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                val formattedNotes = remember(info.releaseNotes) {
-                    if (info.releaseNotes.isBlank()) null else formatReleaseNotes(info.releaseNotes)
+                val activeLocale = LocalConfiguration.current.locales.get(0) ?: LocaleHelper.currentLocale(context)
+                val isRussian = LocaleHelper.isRussian(activeLocale)
+                val formattedNotes = remember(info.releaseNotes, isRussian) {
+                    val localized = AppUpdateManager.selectLocalizedReleaseNotes(info.releaseNotes, isRussian)
+                    if (localized.isBlank()) null else formatReleaseNotes(localized)
                 }
                 Text(
                     text = formattedNotes ?: AnnotatedString(stringResource(R.string.feat_update_dialog_notes_empty)),

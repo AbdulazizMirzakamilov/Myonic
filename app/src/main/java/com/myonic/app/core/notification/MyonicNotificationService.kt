@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import com.myonic.app.MainActivity
 import com.myonic.app.R
 import com.myonic.app.core.i18n.AppStrings
+import com.myonic.app.core.widget.MyonicWorkoutWidget
 import com.myonic.app.data.preferences.AppPreferences
 import com.myonic.app.data.repository.BodyMeasurementRepository
 import com.myonic.app.data.repository.ScheduleRepository
@@ -40,6 +41,7 @@ class MyonicNotificationService @Inject constructor(
     private val syncMutex = Mutex()
 
     suspend fun syncScheduledReminders() = syncMutex.withLock {
+        MyonicWorkoutWidget.refreshAll(context)
         NotificationChannels.ensureAll(context)
         val settings = preferences.settings.first()
         cancelScheduledReminders()

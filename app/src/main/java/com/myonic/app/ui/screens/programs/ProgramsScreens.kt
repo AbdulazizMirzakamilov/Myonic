@@ -164,6 +164,42 @@ class ProgramsViewModel @Inject constructor(
         }
     }
 
+    fun importProgramFromQr(payload: String) {
+        viewModelScope.launch {
+            runCatching {
+                val (id, name) = programShareManager.importProgramFromQrPayload(payload)
+                preferences.setProgramExpanded(id, true)
+                name
+            }.onSuccess { name ->
+                _messages.emit(appStrings.get(R.string.feat_programs_imported, name))
+            }.onFailure { err ->
+                _messages.emit(err.message ?: appStrings.get(R.string.feat_programs_import_error))
+            }
+        }
+    }
+
+    fun prepareProgramQr(
+        programId: Long,
+        onReady: (ProgramShareManager.QrExportResult) -> Unit,
+    ) {
+        viewModelScope.launch {
+            runCatching { programShareManager.exportProgramQrPayload(programId) }
+                .onSuccess(onReady)
+                .onFailure { err ->
+                    _messages.emit(err.message ?: appStrings.get(R.string.feat_programs_share_error))
+                }
+        }
+    }
+
+    fun shareProgramFile(context: Context, programId: Long) {
+        viewModelScope.launch {
+            runCatching { programShareManager.shareProgramFile(context, programId) }
+                .onFailure { err ->
+                    _messages.emit(err.message ?: appStrings.get(R.string.feat_programs_share_error))
+                }
+        }
+    }
+
     fun toggleExpanded(programId: Long) {
         viewModelScope.launch { preferences.toggleProgramExpanded(programId) }
     }
@@ -270,6 +306,18 @@ class ProgramEditViewModel @Inject constructor(
         }
     }
 
+    fun prepareQr(
+        onReady: (ProgramShareManager.QrExportResult) -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        if (currentProgramId <= 0L) return
+        viewModelScope.launch {
+            runCatching { programShareManager.exportProgramQrPayload(currentProgramId) }
+                .onSuccess(onReady)
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_programs_share_error)) }
+        }
+    }
+
     fun delete(onDone: () -> Unit) {
         viewModelScope.launch {
             if (currentProgramId > 0L) {
@@ -285,6 +333,7 @@ class WorkoutEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val programRepo: ProgramRepository,
     exerciseRepo: ExerciseRepository,
+    private val programShareManager: ProgramShareManager,
     private val appStrings: AppStrings,
 ) : ViewModel() {
     val programId: Long = savedStateHandle.get<Long>("programId") ?: 0L
@@ -349,6 +398,18 @@ class WorkoutEditViewModel @Inject constructor(
         viewModelScope.launch {
             if (currentWorkoutId > 0L) programRepo.deleteWorkout(currentWorkoutId)
             onDone()
+        }
+    }
+
+    fun prepareWorkoutQr(
+        onReady: (ProgramShareManager.QrExportResult) -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        if (currentWorkoutId <= 0L) return
+        viewModelScope.launch {
+            runCatching { programShareManager.exportWorkoutQrPayload(currentWorkoutId) }
+                .onSuccess(onReady)
+                .onFailure { onError(it.message ?: appStrings.get(R.string.feat_programs_share_error)) }
         }
     }
 }
@@ -440,7 +501,10 @@ fun ProgramsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val conflict by viewModel.conflict.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var showQrScanner by remember { mutableStateOf(false) }
+    var qrShareTarget by remember { mutableStateOf<Pair<Long, ProgramShareManager.QrExportResult>?>(null) }
     val importProgramLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::importProgram) }
@@ -483,13 +547,21 @@ fun ProgramsScreen(
                     title = stringResource(R.string.nav_programs),
                     subtitle = stringResource(R.string.feat_programs_subtitle),
                     trailing = {
-                        IconButton(
-                            onClick = { importProgramLauncher.launch(arrayOf("application/json", "*/*")) },
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_download),
-                                contentDescription = stringResource(R.string.feat_programs_import),
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { showQrScanner = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_qr_scan),
+                                    contentDescription = stringResource(R.string.feat_qr_scan_title),
+                                )
+                            }
+                            IconButton(
+                                onClick = { importProgramLauncher.launch(arrayOf("application/json", "*/*")) },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_download),
+                                    contentDescription = stringResource(R.string.feat_programs_import),
+                                )
+                            }
                         }
                     },
                 )
@@ -548,10 +620,33 @@ fun ProgramsScreen(
                         onStartWorkout = { wId -> viewModel.requestStartWorkout(wId, onOpenActiveWorkout) },
                         onOpenTexasSettings = { onOpenTexasMethod(pw.program.id) },
                         onSelectWeek = { week -> viewModel.setCycleWeek(pw.program.id, week) },
+                        onShowQr = {
+                            viewModel.prepareProgramQr(pw.program.id) { res ->
+                                qrShareTarget = pw.program.id to res
+                            }
+                        },
                     )
                 }
             }
         }
+    }
+
+    if (showQrScanner) {
+        ProgramQrScanDialog(
+            onQrScanned = { payload ->
+                showQrScanner = false
+                viewModel.importProgramFromQr(payload)
+            },
+            onDismiss = { showQrScanner = false },
+        )
+    }
+
+    qrShareTarget?.let { (programId, res) ->
+        ProgramQrShareDialog(
+            result = res,
+            onDismiss = { qrShareTarget = null },
+            onShareFile = { viewModel.shareProgramFile(context, programId) },
+        )
     }
 
     conflict?.let { (_, active) ->
@@ -581,6 +676,7 @@ private fun ProgramAccordionCard(
     onStartWorkout: (Long) -> Unit,
     onOpenTexasSettings: () -> Unit,
     onSelectWeek: (Int) -> Unit,
+    onShowQr: () -> Unit,
 ) {
     val activeDays = remember(data.workouts) {
         data.workouts.mapNotNull { it.workout.defaultDayOfWeek }.toSet()
@@ -818,6 +914,13 @@ private fun ProgramAccordionCard(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.feat_programs_add_workout_short), maxLines = 1) }
+                    IconButton(onClick = onShowQr) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_qr_code),
+                            contentDescription = stringResource(R.string.feat_qr_share_title),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     TextButton(onClick = onEditProgram) { Text(stringResource(R.string.action_edit)) }
                 }
             }
@@ -849,6 +952,7 @@ fun ProgramEditScreen(
     var initializedFromDb by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var qrResult by remember { mutableStateOf<ProgramShareManager.QrExportResult?>(null) }
 
     LaunchedEffect(initial) {
         if (!initializedFromDb) {
@@ -1057,6 +1161,25 @@ fun ProgramEditScreen(
                             Text(stringResource(R.string.action_share), maxLines = 1)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.prepareQr(
+                                onReady = { qrResult = it },
+                                onError = { msg -> error = msg },
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_qr_code),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.feat_qr_share_btn), maxLines = 1)
+                    }
                 }
                 item {
                     FilledTonalButton(
@@ -1081,6 +1204,14 @@ fun ProgramEditScreen(
             isDestructive = true,
             onConfirm = { confirmDelete = false; viewModel.delete(onBack) },
             onDismiss = { confirmDelete = false },
+        )
+    }
+
+    qrResult?.let { res ->
+        ProgramQrShareDialog(
+            result = res,
+            onDismiss = { qrResult = null },
+            onShareFile = { viewModel.share(context) { msg -> error = msg } },
         )
     }
 }
@@ -1132,6 +1263,7 @@ fun WorkoutEditScreen(
     var showPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var workoutQrResult by remember { mutableStateOf<ProgramShareManager.QrExportResult?>(null) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         LazyColumn(
@@ -1152,12 +1284,27 @@ fun WorkoutEditScreen(
                     onBack = onBack,
                     trailing = {
                         if (workoutId > 0L) {
-                            IconButton(onClick = { confirmDelete = true }) {
-                                Icon(
-                                    painterResource(R.drawable.ic_delete),
-                                    contentDescription = stringResource(R.string.feat_workout_delete_cd),
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.prepareWorkoutQr(
+                                            onReady = { workoutQrResult = it },
+                                            onError = { msg -> error = msg },
+                                        )
+                                    },
+                                ) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_qr_code),
+                                        contentDescription = stringResource(R.string.feat_qr_share_title),
+                                    )
+                                }
+                                IconButton(onClick = { confirmDelete = true }) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_delete),
+                                        contentDescription = stringResource(R.string.feat_workout_delete_cd),
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                }
                             }
                         }
                     },
@@ -1408,6 +1555,13 @@ fun WorkoutEditScreen(
             isDestructive = true,
             onConfirm = { confirmDelete = false; viewModel.deleteWorkout(onBack) },
             onDismiss = { confirmDelete = false },
+        )
+    }
+
+    workoutQrResult?.let { res ->
+        ProgramQrShareDialog(
+            result = res,
+            onDismiss = { workoutQrResult = null },
         )
     }
 }

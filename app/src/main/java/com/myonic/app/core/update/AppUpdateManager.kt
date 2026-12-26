@@ -280,6 +280,35 @@ class AppUpdateManager @Inject constructor(
             return false
         }
 
+        private val englishSectionRegex = Regex("""(?imu)^(?:#{1,6}\s*)?english\s*:?\s*$""")
+        private val russianHeadingRegex = Regex("""(?imu)^(?:#{1,6}\s*)?(?:русский|russian)\s*:?\s*$""")
+
+        /**
+         * Picks only the Russian or English section from bilingual GitHub release notes.
+         * Falls back to the original text if no explicit English marker is present or a side is blank.
+         */
+        fun selectLocalizedReleaseNotes(raw: String, isRussian: Boolean): String {
+            val normalized = raw.replace("\r\n", "\n").trim()
+            if (normalized.isEmpty()) return ""
+            val match = englishSectionRegex.find(normalized) ?: return normalized
+            val before = normalized.substring(0, match.range.first)
+                .trimEnd()
+                .removeSuffix("---")
+                .removeSuffix("***")
+                .trim()
+                .let { section ->
+                    val lines = section.lines()
+                    if (lines.isNotEmpty() && russianHeadingRegex.matches(lines.first().trim())) {
+                        lines.drop(1).joinToString("\n").trim()
+                    } else {
+                        section
+                    }
+                }
+            val after = normalized.substring(match.range.last + 1).trim()
+            val selected = if (isRussian) before else after
+            return selected.ifBlank { normalized }
+        }
+
         private fun parseVersionParts(raw: String): List<Int> {
             val clean = raw.trim()
                 .removePrefix("v")

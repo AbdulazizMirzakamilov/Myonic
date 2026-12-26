@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import androidx.room.withTransaction
 import com.myonic.app.R
 import com.myonic.app.core.i18n.AppStrings
+import com.myonic.app.core.share.ProgramQrCodec
 import com.myonic.app.data.local.MyonicDatabase
 import com.myonic.app.data.local.entity.ExerciseEntity
 import com.myonic.app.data.local.entity.ProgramCycleEntity
@@ -15,6 +16,7 @@ import com.myonic.app.data.local.entity.ProgramWorkoutEntity
 import com.myonic.app.data.local.entity.TrainingProgramEntity
 import com.myonic.app.data.repository.normalizeKey
 import com.myonic.app.domain.model.ProgramCycleModel
+import com.myonic.app.domain.model.WorkoutSessionFull
 import com.myonic.app.domain.program.TexasMethodEngine
 import com.myonic.app.domain.program.TexasMethodOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -93,6 +95,100 @@ class ProgramShareManager @Inject constructor(
         encodeDefaults = true
     }
 
+    private val compactJson = Json {
+        prettyPrint = false
+        ignoreUnknownKeys = true
+        encodeDefaults = false
+    }
+
+    data class QrExportResult(
+        val title: String,
+        val payload: String,
+        val fitsInQr: Boolean,
+    )
+
+    suspend fun exportProgramQrPayload(programId: Long): QrExportResult = withContext(Dispatchers.IO) {
+        val root = buildShareRoot(programId).copy(exportedAtMillis = 0L)
+        val encoded = compactJson.encodeToString(MyonicProgramShareRoot.serializer(), root)
+        val payload = ProgramQrCodec.encodeToQrPayload(encoded)
+        QrExportResult(
+            title = root.program.name,
+            payload = payload,
+            fitsInQr = ProgramQrCodec.fitsInQr(payload),
+        )
+    }
+
+    suspend fun exportWorkoutQrPayload(programWorkoutId: Long): QrExportResult = withContext(Dispatchers.IO) {
+        val root = buildWorkoutShareRoot(programWorkoutId)
+        val encoded = compactJson.encodeToString(MyonicProgramShareRoot.serializer(), root)
+        val payload = ProgramQrCodec.encodeToQrPayload(encoded)
+        QrExportResult(
+            title = root.program.name,
+            payload = payload,
+            fitsInQr = ProgramQrCodec.fitsInQr(payload),
+        )
+    }
+
+    suspend fun exportSessionQrPayload(session: WorkoutSessionFull): QrExportResult = withContext(Dispatchers.IO) {
+        val exById = db.exerciseDao().getAll().associateBy { it.id }
+        val exercises = session.exercises
+            .filter { !it.isSkipped }
+            .sortedBy { it.order }
+            .mapIndexed { idx, ex ->
+                val entity = exById[ex.exerciseId]
+                val setsCount = ex.sets.size.takeIf { it > 0 } ?: (ex.plannedSets ?: 1)
+                val firstSet = ex.sets.firstOrNull()
+                val reps = firstSet?.reps ?: (ex.plannedReps ?: 1)
+                val weight = ex.sets.maxOfOrNull { it.weight }?.takeIf { it > 0.0 } ?: ex.plannedWeight
+                SharedProgramExerciseDto(
+                    exerciseName = ex.exerciseName,
+                    exerciseType = entity?.type ?: 0,
+                    muscleGroup = entity?.muscleGroup ?: ex.muscleGroup.dbValue,
+                    secondaryMuscleGroup = entity?.secondaryMuscleGroup,
+                    orderIndex = idx + 1,
+                    sets = setsCount.coerceAtLeast(1),
+                    reps = reps.coerceAtLeast(1),
+                    repsMax = ex.plannedRepsMax,
+                    weight = weight,
+                    rpe = ex.plannedRpe,
+                    rpeMax = ex.plannedRpeMaxDouble,
+                    restSeconds = ex.plannedRestSeconds,
+                    notes = ex.notes,
+                )
+            }
+        val title = session.title.trim().ifBlank { appStrings.get(R.string.dom_free_workout) }
+        val root = MyonicProgramShareRoot(
+            exportedAtMillis = 0L,
+            program = SharedProgramDto(
+                name = title,
+                description = session.comment.trim(),
+                workouts = listOf(
+                    SharedProgramWorkoutDto(
+                        name = title,
+                        orderIndex = 1,
+                        exercises = exercises,
+                    )
+                ),
+            ),
+        )
+        val encoded = compactJson.encodeToString(MyonicProgramShareRoot.serializer(), root)
+        val payload = ProgramQrCodec.encodeToQrPayload(encoded)
+        QrExportResult(
+            title = title,
+            payload = payload,
+            fitsInQr = ProgramQrCodec.fitsInQr(payload),
+        )
+    }
+
+    suspend fun importProgramFromQrPayload(rawPayload: String): Pair<Long, String> = withContext(Dispatchers.IO) {
+        val text = runCatching {
+            ProgramQrCodec.decodeFromQrPayload(rawPayload)
+        }.getOrElse {
+            throw IllegalArgumentException(appStrings.get(R.string.dom_prog_share_err_format))
+        }
+        importProgramJsonText(text)
+    }
+
     suspend fun exportProgramToShareFile(programId: Long): File = withContext(Dispatchers.IO) {
         val root = buildShareRoot(programId)
         val encoded = json.encodeToString(MyonicProgramShareRoot.serializer(), root)
@@ -139,6 +235,10 @@ class ProgramShareManager @Inject constructor(
             out.toString(Charsets.UTF_8.name())
         } ?: error(appStrings.get(R.string.dom_prog_share_err_read))
 
+        importProgramJsonText(text)
+    }
+
+    suspend fun importProgramJsonText(text: String): Pair<Long, String> = withContext(Dispatchers.IO) {
         val root = runCatching {
             json.decodeFromString(MyonicProgramShareRoot.serializer(), text)
         }.getOrElse {
@@ -295,6 +395,47 @@ class ProgramShareManager @Inject constructor(
                         },
                     )
                 },
+            ),
+        )
+    }
+
+    private suspend fun buildWorkoutShareRoot(programWorkoutId: Long): MyonicProgramShareRoot = db.withTransaction {
+        val programDao = db.programDao()
+        val exerciseDao = db.exerciseDao()
+        val workout = programDao.getWorkoutById(programWorkoutId)
+            ?: error(appStrings.get(R.string.dom_err_workout_not_found))
+        val exById = exerciseDao.getAll().associateBy { it.id }
+        val pExercises = programDao.getExercisesForWorkout(workout.id).sortedBy { it.orderIndex }
+
+        MyonicProgramShareRoot(
+            exportedAtMillis = 0L,
+            program = SharedProgramDto(
+                name = workout.name,
+                workouts = listOf(
+                    SharedProgramWorkoutDto(
+                        name = workout.name,
+                        orderIndex = 1,
+                        defaultDayOfWeek = workout.defaultDayOfWeek,
+                        exercises = pExercises.map { pe ->
+                            val ex = exById[pe.exerciseId]
+                            SharedProgramExerciseDto(
+                                exerciseName = ex?.name ?: appStrings.get(R.string.dom_default_exercise),
+                                exerciseType = ex?.type ?: 0,
+                                muscleGroup = ex?.muscleGroup ?: 0,
+                                secondaryMuscleGroup = ex?.secondaryMuscleGroup,
+                                orderIndex = pe.orderIndex,
+                                sets = pe.sets,
+                                reps = pe.reps,
+                                repsMax = pe.repsMax,
+                                weight = pe.weight,
+                                rpe = pe.rpe,
+                                rpeMax = pe.rpeMax,
+                                restSeconds = pe.restSeconds,
+                                notes = pe.notes,
+                            )
+                        },
+                    )
+                ),
             ),
         )
     }

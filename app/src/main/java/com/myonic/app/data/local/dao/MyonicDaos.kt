@@ -278,6 +278,9 @@ interface SessionDao {
     @Query("SELECT COUNT(*) FROM workout_sessions WHERE finishedAtMillis IS NOT NULL")
     fun observeCompletedCount(): Flow<Int>
 
+    @Query("SELECT finishedAtMillis FROM workout_sessions WHERE finishedAtMillis IS NOT NULL")
+    suspend fun getCompletedFinishTimestamps(): List<Long>
+
     @Query("SELECT COUNT(*) FROM workout_sessions WHERE finishedAtMillis IS NOT NULL AND finishedAtMillis >= :fromMillis")
     suspend fun countCompletedSince(fromMillis: Long): Int
 
